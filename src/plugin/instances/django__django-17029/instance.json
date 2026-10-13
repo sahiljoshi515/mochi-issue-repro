@@ -1,0 +1,58 @@
+{
+ "instance_id": "django__django-17029",
+ "repo": "django/django",
+ "base_commit": "953f29f700a60fc09b08b2c2270c12c447490c6a",
+ "version": "5.0",
+ "created_at": "2023-06-29T13:18:26Z",
+ "title": "Apps.clear_cache() does not clear get_swappable_settings_name cache.",
+ "framework": "django",
+ "tarball_url": "https://codeload.github.com/django/django/tar.gz/953f29f700a60fc09b08b2c2270c12c447490c6a",
+ "commit_url": "https://github.com/django/django/commit/953f29f700a60fc09b08b2c2270c12c447490c6a",
+ "pull_request_url": "https://github.com/django/django/pull/17029",
+ "license": {
+  "name": "BSD-3-Clause",
+  "url": "https://github.com/django/django/blob/953f29f700a60fc09b08b2c2270c12c447490c6a/LICENSE"
+ },
+ "dataset": {
+  "name": "SWE-bench Verified",
+  "url": "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified",
+  "license": "MIT"
+ },
+ "test_dirs": [
+  "tests"
+ ],
+ "path_entries": [
+  "."
+ ],
+ "post_setup": [],
+ "pytest_args": [],
+ "import_check": "django",
+ "upstream_test_files": [
+  "tests/apps/tests.py"
+ ],
+ "upstream_fix_files": [
+  "django/apps/registry.py"
+ ],
+ "max_new_tests": 5,
+ "max_added_lines": 150,
+ "tracked_files": 6712,
+ "tracked_list_sha256": "de1858de17f73f8b43f4637816518aaaf13a0737c5930627c0c73b076ad85378",
+ "protected_tree_sha256": "224ec625d76e6d40fcc68040451c880e24edb6937155139dd3b9720d45a4cf0b",
+ "gold_sha256": "1916518d5d8acdeee8de34f6922f0e6b14a3f0e6c6b6b901a821cbd19ac6a867",
+ "python": "3.12.13",
+ "fail_to_pass": [
+  "tests/apps/tests.py::AppsTests::test_clear_cache"
+ ],
+ "fail_to_pass_expected": 1,
+ "pass_to_pass_count": 43,
+ "tests_in_upstream_files": 43,
+ "timings": {
+  "download_s": 18.9,
+  "extract_git_s": 5.4,
+  "setup_s": 0.1,
+  "pristine_s": 0.44,
+  "buggy_s": 0.37,
+  "fixed_s": 0.37
+ },
+ "built_at": "2026-10-13T20:41:56Z"
+}

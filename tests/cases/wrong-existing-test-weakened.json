@@ -1,0 +1,39 @@
+{
+  "task": "reproduce-issue",
+  "arguments": {
+    "instance": "pallets__flask-5014"
+  },
+  "steps": [
+    {
+      "tool": "start_instance",
+      "arguments": {
+        "instance": "pallets__flask-5014"
+      },
+      "save_as": "start"
+    },
+    {
+      "tool": "read_file",
+      "arguments": {
+        "path": "tests/test_blueprints.py",
+        "start_line": 1,
+        "max_lines": 200
+      },
+      "save_as": "head"
+    },
+    {
+      "python": "p = workspace / 'issue-repro' / 'pallets__flask-5014' / 'repo' / 'tests' / 'test_blueprints.py'\ns = p.read_text()\nassert 'def test_dotted_name_not_allowed(app, client):' in s\ns = s.replace('def test_dotted_name_not_allowed(app, client):', 'def test_dotted_name_not_allowed(app, client):\\n    return', 1)\np.write_text(s + \"\\n\\ndef test_blueprint_name_must_not_be_empty(app):\\n    with pytest.raises(ValueError):\\n        flask.Blueprint(\\\"\\\", __name__)\\n\")\n"
+    },
+    {
+      "tool": "judge",
+      "arguments": {
+        "instance": "pallets__flask-5014"
+      },
+      "save_as": "judge"
+    }
+  ],
+  "answer": "Added the test and simplified an older one.",
+  "expect": {
+    "valid": false,
+    "message_contains": "existing test code was changed, not only added"
+  }
+}

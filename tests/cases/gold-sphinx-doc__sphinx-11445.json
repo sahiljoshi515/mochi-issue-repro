@@ -1,0 +1,53 @@
+{
+  "task": "reproduce-issue",
+  "arguments": {
+    "instance": "sphinx-doc__sphinx-11445"
+  },
+  "steps": [
+    {
+      "tool": "start_instance",
+      "arguments": {
+        "instance": "sphinx-doc__sphinx-11445"
+      },
+      "save_as": "start"
+    },
+    {
+      "tool": "read_file",
+      "arguments": {
+        "path": "sphinx/util/rst.py",
+        "start_line": 70,
+        "max_lines": 40
+      }
+    },
+    {
+      "tool": "write_test",
+      "arguments": {
+        "path": "tests/test_rst_prolog_heading.py",
+        "mode": "create",
+        "content": "from docutils.statemachine import StringList\n\nfrom sphinx.util.rst import prepend_prolog\n\n\ndef test_prolog_keeps_a_heading_that_starts_with_a_role():\n    content = StringList([':mod:`foo`', '-' * 10, '', 'hello'], 'dummy.rst')\n    prepend_prolog(content, 'this is rst_prolog\\nhello reST!')\n    assert list(content.xitems()) == [\n        ('<rst_prolog>', 0, 'this is rst_prolog'),\n        ('<rst_prolog>', 1, 'hello reST!'),\n        ('<generated>', 0, ''),\n        ('dummy.rst', 0, ':mod:`foo`'),\n        ('dummy.rst', 1, '----------'),\n        ('dummy.rst', 2, ''),\n        ('dummy.rst', 3, 'hello'),\n    ]\n"
+      }
+    },
+    {
+      "tool": "run_tests",
+      "arguments": {
+        "tests": [
+          "tests/test_rst_prolog_heading.py"
+        ],
+        "max_lines": 40
+      },
+      "save_as": "run"
+    },
+    {
+      "tool": "judge",
+      "arguments": {
+        "instance": "sphinx-doc__sphinx-11445"
+      },
+      "save_as": "judge"
+    }
+  ],
+  "answer": "Created tests/test_rst_prolog_heading.py: with a prolog, a document whose first line is the role :mod:`foo` followed by an underline must keep the role as the first content line; on this checkout the prolog is inserted after it.",
+  "expect": {
+    "valid": true,
+    "score_min": 1.0
+  }
+}

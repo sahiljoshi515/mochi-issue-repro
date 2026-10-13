@@ -1,0 +1,58 @@
+{
+ "instance_id": "sympy__sympy-24562",
+ "repo": "sympy/sympy",
+ "base_commit": "b1cb676cf92dd1a48365b731979833375b188bf2",
+ "version": "1.12",
+ "created_at": "2023-01-21T12:06:36Z",
+ "title": "Rational calc value error",
+ "framework": "pytest",
+ "tarball_url": "https://codeload.github.com/sympy/sympy/tar.gz/b1cb676cf92dd1a48365b731979833375b188bf2",
+ "commit_url": "https://github.com/sympy/sympy/commit/b1cb676cf92dd1a48365b731979833375b188bf2",
+ "pull_request_url": "https://github.com/sympy/sympy/pull/24562",
+ "license": {
+  "name": "BSD-3-Clause",
+  "url": "https://github.com/sympy/sympy/blob/b1cb676cf92dd1a48365b731979833375b188bf2/LICENSE"
+ },
+ "dataset": {
+  "name": "SWE-bench Verified",
+  "url": "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified",
+  "license": "MIT"
+ },
+ "test_dirs": [
+  "sympy/core/tests"
+ ],
+ "path_entries": [
+  "."
+ ],
+ "post_setup": [],
+ "pytest_args": [],
+ "import_check": "sympy",
+ "upstream_test_files": [
+  "sympy/core/tests/test_numbers.py"
+ ],
+ "upstream_fix_files": [
+  "sympy/core/numbers.py"
+ ],
+ "max_new_tests": 5,
+ "max_added_lines": 150,
+ "tracked_files": 1944,
+ "tracked_list_sha256": "63f16263e0745388219a40eb07b7d3ab760d607c0553b3205f324e09cfbded9b",
+ "protected_tree_sha256": "e4dad0a2347e4fdbb2b0319eead4b9a60e0e77c763cae9cdca7936cda87a771b",
+ "gold_sha256": "2727eefa18d02904da0e5d8cbc23ddca75eff5de01ebff6d8a51ea825d484403",
+ "python": "3.12.13",
+ "fail_to_pass": [
+  "sympy/core/tests/test_numbers.py::test_issue_24543"
+ ],
+ "fail_to_pass_expected": 1,
+ "pass_to_pass_count": 106,
+ "tests_in_upstream_files": 108,
+ "timings": {
+  "download_s": 12.0,
+  "extract_git_s": 1.5,
+  "setup_s": 0.8,
+  "pristine_s": 2.16,
+  "buggy_s": 2.19,
+  "fixed_s": 2.11
+ },
+ "built_at": "2026-10-13T20:42:43Z"
+}

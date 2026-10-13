@@ -1,0 +1,60 @@
+{
+ "instance_id": "django__django-16429",
+ "repo": "django/django",
+ "base_commit": "6c86495bcee22eac19d7fb040b2988b830707cbd",
+ "version": "4.2",
+ "created_at": "2023-01-05T11:41:37Z",
+ "title": "timesince() raises TypeError with USE_TZ=True and >1 month interval.",
+ "framework": "django",
+ "tarball_url": "https://codeload.github.com/django/django/tar.gz/6c86495bcee22eac19d7fb040b2988b830707cbd",
+ "commit_url": "https://github.com/django/django/commit/6c86495bcee22eac19d7fb040b2988b830707cbd",
+ "pull_request_url": "https://github.com/django/django/pull/16429",
+ "license": {
+  "name": "BSD-3-Clause",
+  "url": "https://github.com/django/django/blob/6c86495bcee22eac19d7fb040b2988b830707cbd/LICENSE"
+ },
+ "dataset": {
+  "name": "SWE-bench Verified",
+  "url": "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified",
+  "license": "MIT"
+ },
+ "test_dirs": [
+  "tests"
+ ],
+ "path_entries": [
+  "."
+ ],
+ "post_setup": [],
+ "pytest_args": [],
+ "import_check": "django",
+ "upstream_test_files": [
+  "tests/utils_tests/test_timesince.py"
+ ],
+ "upstream_fix_files": [
+  "django/utils/timesince.py"
+ ],
+ "max_new_tests": 5,
+ "max_added_lines": 150,
+ "tracked_files": 6663,
+ "tracked_list_sha256": "6883cbc087f7b47063083ff738657747d9f3b9937c84073277372850365fb499",
+ "protected_tree_sha256": "995393b6db30911e90e7bcde80b6e12824c07981f0ddd8fd6aaccdab14f17f28",
+ "gold_sha256": "2e868e782c287a4e430f143fa41afa8c033b2e05992ca773009f4b0d5bc2780f",
+ "python": "3.12.13",
+ "fail_to_pass": [
+  "tests/utils_tests/test_timesince.py::TZAwareTimesinceTests::test_depth",
+  "tests/utils_tests/test_timesince.py::TZAwareTimesinceTests::test_other_units",
+  "tests/utils_tests/test_timesince.py::TZAwareTimesinceTests::test_thousand_years_ago"
+ ],
+ "fail_to_pass_expected": 4,
+ "pass_to_pass_count": 17,
+ "tests_in_upstream_files": 17,
+ "timings": {
+  "download_s": 15.4,
+  "extract_git_s": 5.4,
+  "setup_s": 0.1,
+  "pristine_s": 0.44,
+  "buggy_s": 0.4,
+  "fixed_s": 0.4
+ },
+ "built_at": "2026-10-13T20:40:40Z"
+}

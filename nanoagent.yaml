@@ -1,0 +1,48 @@
+_ > nanoagent.plugin.manifest.ManifestConfig:
+id: issue-repro
+name: Issue Repro
+version: 0.1.0
+status: ready
+
+runtime > nanoagent.plugin.manifest.RuntimeConfig:
+  type: mcp_stdio
+  command: [uv, run, --frozen, python, -m, plugin]
+
+permissions > nanoagent.plugin.manifest.PermissionsConfig:
+  network > nanoagent.plugin.manifest.NetworkConfig:
+    hosts: [codeload.github.com, pypi.org, files.pythonhosted.org]
+  filesystem > nanoagent.plugin.manifest.FilesystemConfig:
+    write: [workspace]
+
+# One entry per contract.Tool; its input and output classes are contract.TOOLS's.
+tools > dict[contract.Tool, nanoagent.plugin.manifest.ToolConfig]:
+  pin_instance:
+    description: Pin an instance's buggy checkout (its file list and protected-tree hashes) and its fix's digest; the task's reference, never the agent's
+  start_instance:
+    description: Set the instance up in the workspace (the repository at the buggy commit, its environment) and return the bug report, the test folders, related test modules and how tests run; answers complete false when it needs another call
+  list_files:
+    description: List one folder of the repository; paths are relative to the repository root
+  read_file:
+    description: Read up to 200 lines of one repository file
+  search:
+    description: Search the repository's files line by line with a regular expression
+  write_test:
+    description: Create, append to or replace a test file (test*.py or tests.py) inside a test folder; nothing else may be written
+  run_tests:
+    description: Run test files or single tests on the buggy checkout and return the outcome counts and the last lines of output
+  judge:
+    description: Record the changed tests and how they behave on the buggy checkout and with the fix, for the check; call it last, and again while it answers complete false
+
+# One entry per contract.Task; its input class is contract.TASKS's.
+tasks > dict[contract.Task, nanoagent.plugin.manifest.TaskConfig]:
+  reproduce-issue:
+    description: Add a minimal test that fails because of a reported bug at the buggy commit and passes once the bug is fixed, leaving the existing tests unaffected
+    runner: agent
+    tools: [start_instance, list_files, read_file, search, write_test, run_tests, judge]
+    reference: pin_instance
+    instructions: |-
+      The task input names the instance. First call start_instance with it: the answer holds the bug report (issue), the test folders (test_dirs), how tests are named (run_hint) and related_tests, existing test modules whose names match the report. If it answers complete false, call it again with the same instance until complete is true. Every path you pass to the other tools is relative to the repository root.
+      Read the report, then use read_file (and list_files or search if needed) on the code it describes and on a related test module, to learn how such tests are written there.
+      Write one small test with write_test: a new test function in an existing test module (mode append), or a new test_*.py file in a test folder (mode create). It must fail on this checkout because of the reported bug and pass once the bug is fixed. Never change files outside the test folders, never touch conftest.py, __init__.py or configuration files, never edit, weaken or remove existing tests, and never mark the test skip or xfail.
+      Run it with run_tests until it fails for the reported reason, not from a typo, an import error or a collection error. Keep it small: at most 5 new tests and 150 added lines in total.
+      Call judge last, after your final change, and again while it answers complete false. Finish with a short report naming the test and what it asserts.

@@ -1,0 +1,14 @@
+_ > nanoagent.plugin.manifest.ProductConfig:
+tagline: "Turn a bug report into a failing test, checked against the real fix"
+summary: "Pick a real bug report from Django, Flask, SymPy, pytest or Sphinx. The agent reads it, explores the code at the buggy commit and writes a small test that fails because of the bug. The test is then run against the project's actual fix to prove it catches exactly that bug and nothing else. A reproduction takes more steps than Mochi's hosted runner allows, so run it from your own computer's Mochi Lab or a local NanoAgent."
+highlights:
+  - "Twelve real bugs from well-known Python projects"
+  - "The test must fail on the bug and pass with the real fix"
+  - "Existing tests must keep their outcomes"
+  - "Judged by running the code, never by a model"
+steps:
+  - "Open it on a runner with a higher step limit than the hosted one: your own computer's Mochi Lab, or NanoAgent locally"
+  - "Pick a bug report"
+  - "The agent reads the report and the code at the buggy commit"
+  - "It writes and runs a test that fails because of the bug"
+  - "The test is checked against the project's actual fix"
