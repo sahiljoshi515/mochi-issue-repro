@@ -105,7 +105,7 @@ def roots(workspace):
     base = Path(workspace) / TASK_DIR
     if not base.is_dir():
         return []
-    return sorted(path for path in base.iterdir() if (path / READY).is_file())
+    return sorted(path for path in base.iterdir() if (path / JUDGE_DIR / READY).is_file())
 
 
 def read_json(path):

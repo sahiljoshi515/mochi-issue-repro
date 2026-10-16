@@ -202,7 +202,7 @@ def test_checks_tool_outputs(tmp_path: Path, monkeypatch) -> None:
     assert check("pin_instance", {"instance": "pallets__flask-5014"}, pin)
     assert not check("pin_instance", {"instance": "pallets__flask-5014"}, pin | {"gold_sha256": "nope"})
     assert not check("pin_instance", {"instance": "pallets__flask-5014"}, pin | {"test_dirs": []})
-    start = json.loads((root / "ready.json").read_text())["output"]
+    start = json.loads((root / ".judge" / "ready.json").read_text())["output"]
     assert check("start_instance", {"instance": "pallets__flask-5014"}, start)
     assert not check("start_instance", {"instance": "pallets__flask-5014"}, start | {"root": "issue-repro/other"})
     assert not check("start_instance", {"instance": "pallets__flask-5014"}, start | {"framework": "nose"})

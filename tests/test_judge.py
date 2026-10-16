@@ -6,10 +6,11 @@ from __future__ import annotations
 import hashlib
 import importlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
-from synthetic import BUGGY, FIXED, arguments, make_instance, reference
+from synthetic import BUGGY, FIXED, arguments, fake_venv, make_instance, reference
 
 import verifier
 from contract import RunTestsInput, WriteMode, WriteTestInput
@@ -19,6 +20,7 @@ from plugin.judge import judge
 from plugin.testing import run_tests
 
 plugin_judge = importlib.import_module("plugin.judge")  # the package exports the function `judge`, so the module is fetched by name
+plugin_repo_module = importlib.import_module("plugin.repo")
 
 GOOD = "\n\ndef test_add_sums():\n    assert add(2, 3) == 5\n"
 TASK = "reproduce-issue"
@@ -191,6 +193,24 @@ def test_judge_resumes_across_calls_and_recovers_a_cut_stage(tmp_path: Path, mon
     assert judged.complete and judged.non_test_changes == []
     assert (repo / "calc" / "__init__.py").read_text() == BUGGY
     assert verifier.verify_task(TASK, arguments(), reference(), str(workspace))["valid"] is True
+
+
+def test_tools_rebuild_a_missing_environment(tmp_path: Path, monkeypatch) -> None:
+    workspace, root = make_instance(tmp_path, monkeypatch)
+    layout = plugin_repo_module.layout_of(workspace, "pallets__flask-5014")
+    write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=GOOD), workspace)
+    # The synthetic instance pins nothing, so a real rebuild would lack pytest: the rebuild is stood in for,
+    # and what is tested is that the tools notice the missing environment and rebuild it before running.
+    rebuilds = []
+    monkeypatch.setattr(plugin_repo_module, "setup_venv", lambda layout, instance: (rebuilds.append(instance.id), fake_venv(layout, instance)))
+    shutil.rmtree(layout.scratch)  # as a later process (a restart, a copied workspace) would find it
+    ran = run_tests(RunTestsInput(tests=["tests/test_calc.py"], max_lines=30), workspace)
+    assert ran.failed == 1 and (layout.venv / "bin" / "python").is_file() and rebuilds == ["pallets__flask-5014"]
+    shutil.rmtree(layout.scratch)
+    judged, verdict = judge_and_verify(workspace)
+    assert rebuilds == ["pallets__flask-5014"] * 2
+    assert judged.complete and verdict["valid"] is True, verdict
+    assert sorted(path.name for path in root.iterdir()) == [".judge", "repo"]
 
 
 def test_tool_output_checks_follow_the_judgement(tmp_path: Path, monkeypatch) -> None:

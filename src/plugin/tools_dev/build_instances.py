@@ -13,6 +13,7 @@ and ``ui/instances.js``, and prints the timings.
 
 from __future__ import annotations
 
+import importlib
 import json
 import shutil
 import sys
@@ -26,17 +27,21 @@ from plugin import instances
 from plugin.common import clean_env, find_uv, run, scrub, sha256_bytes, tree_hash, venv_python
 from plugin.judge import apply_patch
 from plugin.repo import (
+    check_workspace_sizes,
     digests,
     download,
     extract,
     git_status,
     init_git,
+    layout_of,
     post_setup,
     protected_paths,
     setup_venv,
     tracked_files,
 )
 from plugin.testing import run_suite
+
+plugin_repo = importlib.import_module("plugin.repo")
 
 DATASET = {
     "name": "SWE-bench Verified",
@@ -150,11 +155,14 @@ def build(row: dict, build_dir: Path) -> dict:
     owner, name = row["repo"].split("/")
     test_patch_files = patch_files(row["test_patch"])
     test_dirs = recipe["test_dirs"] or sorted({path.rsplit("/", 1)[0] for path in test_patch_files})
-    root = build_dir / instance_id
+    layout = layout_of(build_dir, instance_id)
+    root = layout.root
     if root.exists():
         shutil.rmtree(root)
+    if layout.scratch.exists():
+        shutil.rmtree(layout.scratch)
     root.mkdir(parents=True)
-    repo = root / "repo"
+    repo = layout.repo
     folder = instances.INSTANCES_DIR / instance_id
     if folder.exists():
         shutil.rmtree(folder)
@@ -168,7 +176,10 @@ def build(row: dict, build_dir: Path) -> dict:
     extract(data, repo)
     post_setup(repo, tuple((item["path"], item["content"]) for item in recipe.get("post_setup", [])))
     files, tracked_sha, protected_sha = digests(repo, tuple(test_dirs))
+    check_workspace_sizes(repo)
     init_git(repo)
+    check_workspace_sizes(repo / ".git")
+    largest = max(((repo / path).stat().st_size, path) for path in files)
     timings["extract_git_s"] = round(time.perf_counter() - started - timings["download_s"], 1)
 
     # Resolve the loose requirements once, then pin what came out.
@@ -215,6 +226,7 @@ def build(row: dict, build_dir: Path) -> dict:
         "max_new_tests": MAX_NEW_TESTS,
         "max_added_lines": MAX_ADDED_LINES,
         "tracked_files": len(files),
+        "largest_file": {"path": largest[1], "bytes": largest[0]},
         "tracked_list_sha256": tracked_sha,
         "protected_tree_sha256": protected_sha,
         "gold_sha256": sha256_bytes(row["patch"].encode("utf-8")),
@@ -225,13 +237,13 @@ def build(row: dict, build_dir: Path) -> dict:
 
     # The real set-up, timed as start_instance does it.
     started = time.perf_counter()
-    setup_venv(root, instance)
+    setup_venv(layout, instance)
     timings["setup_s"] = round(time.perf_counter() - started, 1)
     if timings["download_s"] + timings["extract_git_s"] + timings["setup_s"] > SETUP_LIMIT:
         raise RuntimeError(f"set-up over {SETUP_LIMIT}s: {timings}")
 
     def suite(label: str) -> dict[str, str]:
-        found = run_suite(instance, root, test_patch_files, timeout=TEST_LIMIT + 30, tail=30, label=label)
+        found = run_suite(instance, layout, test_patch_files, timeout=TEST_LIMIT + 30, tail=30, label=label)
         timings[f"{label}_s"] = found.seconds
         if not found.recorded or found.timed_out:
             raise RuntimeError(f"{label} run recorded nothing (exit {found.exit_code}): {found.output}")
@@ -277,6 +289,7 @@ def build(row: dict, build_dir: Path) -> dict:
     )
     (folder / "instance.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     shutil.rmtree(root, ignore_errors=True)
+    shutil.rmtree(layout.scratch, ignore_errors=True)
     return record
 
 
@@ -300,6 +313,7 @@ def write_ui(records: list[dict]) -> None:
 
 def main(argv: list[str]) -> int:
     dataset, build_dir, wanted = Path(argv[0]), Path(argv[1]), argv[2:]
+    plugin_repo.SCRATCH_BASE = build_dir / "scratch"  # environments next to the build, not in the system temp folder
     rows = {row["instance_id"]: row for row in json.loads(dataset.read_text(encoding="utf-8"))}
     results = []
     for instance_id in wanted or sorted(rows):

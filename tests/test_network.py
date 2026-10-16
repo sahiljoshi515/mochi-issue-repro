@@ -38,6 +38,10 @@ def test_flask_instance_end_to_end(tmp_path: Path) -> None:
     assert again == started
     judgement = workspace / started.root / ".judge"
     assert (judgement / "tracked.txt").is_file()
+    root = workspace / started.root
+    assert sorted(path.name for path in root.iterdir()) == [".judge", "repo"]
+    biggest = max(path.stat().st_size for path in root.rglob("*") if path.is_file())
+    assert biggest <= 8 * 1024 * 1024
     write_test(WriteTestInput(path="tests/test_blueprints.py", mode=WriteMode.APPEND, content=TEST), workspace)
     ran = run_tests(RunTestsInput(tests=["tests/test_blueprints.py::test_blueprint_name_must_not_be_empty"], max_lines=20), workspace)
     assert ran.failed == 1 and ran.passed == 0, ran

@@ -39,8 +39,8 @@ LINE_WIDTH = 200
 
 
 def list_files(given: ListFilesInput, workspace: Path) -> ListFilesOutput:
-    _, root = current(workspace)
-    repo = root / "repo"
+    _, layout = current(workspace)
+    repo = layout.repo
     if not 1 <= given.max_entries <= MAX_ENTRIES:
         raise ValueError(f"max_entries must be 1 to {MAX_ENTRIES}")
     rel = given.path.strip().strip("/")
@@ -62,8 +62,8 @@ def list_files(given: ListFilesInput, workspace: Path) -> ListFilesOutput:
 
 
 def read_file(given: ReadFileInput, workspace: Path) -> ReadFileOutput:
-    _, root = current(workspace)
-    path = confine(root / "repo", given.path)
+    _, layout = current(workspace)
+    path = confine(layout.repo, given.path)
     if not path.is_file():
         raise FileNotFoundError(f"no such file: {given.path!r}")
     if given.start_line < 1:
@@ -94,8 +94,8 @@ def read_file(given: ReadFileInput, workspace: Path) -> ReadFileOutput:
 
 
 def search(given: SearchInput, workspace: Path) -> SearchOutput:
-    _, root = current(workspace)
-    repo = root / "repo"
+    _, layout = current(workspace)
+    repo = layout.repo
     if not given.pattern or len(given.pattern) > 300:
         raise ValueError("pattern must be 1 to 300 characters")
     if not 1 <= given.max_hits <= MAX_HITS:
@@ -160,8 +160,8 @@ def test_path_problem(path: str, test_dirs: tuple[str, ...]) -> str | None:
 
 
 def write_test(given: WriteTestInput, workspace: Path) -> WriteTestOutput:
-    instance, root = current(workspace)
-    repo = root / "repo"
+    instance, layout = current(workspace)
+    repo = layout.repo
     rel = given.path.strip().strip("/")
     path = confine(repo, rel)
     problem = test_path_problem(rel, instance.test_dirs)

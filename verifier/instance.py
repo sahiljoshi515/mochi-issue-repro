@@ -41,8 +41,8 @@ def verify_start_output(input_value, output_value, workspace):
     if any(path_problem(path) for path in output_value.related_tests):
         return result(False, "related tests must be paths inside the repository")
     root = Path(workspace) / expected
-    if not (root / READY).is_file() or not (root / JUDGE_DIR / TRACKED).is_file() or not (root / "repo").is_dir():
-        return result(False, "the task folder is incomplete: ready.json, .judge/tracked.txt and repo/ must exist")
+    if not (root / JUDGE_DIR / READY).is_file() or not (root / JUDGE_DIR / TRACKED).is_file() or not (root / "repo").is_dir():
+        return result(False, "the task folder is incomplete: .judge/ready.json, .judge/tracked.txt and repo/ must exist")
     if output_value.framework not in ("pytest", "django"):
         return result(False, "framework must be pytest or django")
     if not output_value.issue.strip() or not output_value.test_dirs:

@@ -5,6 +5,7 @@ interpreter), so the file tools, the judge and the verifier run end to end witho
 from __future__ import annotations
 
 import difflib
+import importlib
 import json
 import shutil
 import sys
@@ -16,6 +17,8 @@ from contract import InstanceInput, PinOutput
 from plugin import instances
 from plugin.common import RUNNERS_DIR
 from plugin.repo import digests, init_git, tracked_text
+
+plugin_repo = importlib.import_module("plugin.repo")
 
 INSTANCE = "pallets__flask-5014"  # an id the contract knows; the synthetic content stands in for it
 BUGGY = '"""A tiny calculator."""\n\n\ndef add(a, b):\n    return a - b  # the bug\n\n\ndef mul(a, b):\n    return a * b\n'
@@ -73,18 +76,13 @@ def make_instance(tmp_path: Path, monkeypatch, *, instance_id: str = INSTANCE) -
     }
     (folder / "instance.json").write_text(json.dumps(record), encoding="utf-8")
     monkeypatch.setattr(instances, "INSTANCES_DIR", instances_dir)
+    monkeypatch.setattr(plugin_repo, "SCRATCH_BASE", tmp_path / "scratch")  # the scratch folder stays under the test's path
+    layout = plugin_repo.layout_of(workspace, instance_id)
     judge_dir = root / ".judge"
     judge_dir.mkdir(parents=True)
     (judge_dir / "tracked.txt").write_text(tracked_text(files), encoding="utf-8")
     init_git(repo)
-    venv = root / ".venv"
-    (venv / "bin").mkdir(parents=True)
-    # A wrapper, not a symlink: a symlink would resolve to the base interpreter and lose this venv (and its pytest).
-    python = venv / "bin" / "python"
-    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
-    python.chmod(0o755)
-    for runner in ("nanoagent_pytest_json.py", "nanoagent_django_runner.py"):
-        shutil.copyfile(RUNNERS_DIR / runner, venv / runner)
+    fake_venv(layout, instances.load(instance_id))
     output = {
         "root": f"issue-repro/{instance_id}",
         "repo": "example/calc",
@@ -99,8 +97,25 @@ def make_instance(tmp_path: Path, monkeypatch, *, instance_id: str = INSTANCE) -
         "complete": True,
         "next": "",
     }
-    (root / "ready.json").write_text(json.dumps({"instance": instance_id, "output": output}), encoding="utf-8")
+    (judge_dir / "ready.json").write_text(json.dumps({"instance": instance_id, "output": output}), encoding="utf-8")
     return workspace, root
+
+
+def fake_venv(layout, instance) -> None:
+    """A stand-in for the scratch environment: this interpreter (which has pytest) behind a wrapper,
+    the runners and the marker, as setup_venv would leave them."""
+    venv = layout.venv
+    if venv.exists():
+        shutil.rmtree(venv)
+    (venv / "bin").mkdir(parents=True)
+    # A wrapper, not a symlink: a symlink would resolve to the base interpreter and lose this venv (and its pytest).
+    python = venv / "bin" / "python"
+    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
+    python.chmod(0o755)
+    for runner in ("nanoagent_pytest_json.py", "nanoagent_django_runner.py"):
+        shutil.copyfile(RUNNERS_DIR / runner, venv / runner)
+    marker = {"instance": instance.id, "requirements_sha256": plugin_repo.requirements_sha256(instance), "repo": str(layout.repo.resolve())}
+    (venv / plugin_repo.VENV_MARKER).write_text(json.dumps(marker), encoding="utf-8")
 
 
 def reference(instance_id: str = INSTANCE) -> PinOutput:

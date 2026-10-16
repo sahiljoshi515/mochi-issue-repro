@@ -14,13 +14,29 @@ it, and the verifier only reads what the judge recorded.
 | Tool | Does | Code |
 |---|---|---|
 | `pin_instance` | The task's reference, never the agent's: downloads the buggy commit into its own scratch workspace and pins the list of the checkout's files, the hash of every protected file, the fix's digest and the limits | `src/plugin/repo.py` |
-| `start_instance` | Sets the instance up at `issue-repro/<instance>/` in six stages (download, extract, git baseline, environment, pinned install, finish), each recorded in `progress.json`: a call past its 140 s budget answers `complete: false` and the next call carries on. Returns the bug report, the test folders, how tests are named and up to 10 existing test modules whose names match words of the report. Once set up, every call returns the same answer | `src/plugin/repo.py` |
+| `start_instance` | Sets the instance up in six stages (download, extract, git baseline, environment, pinned install, finish), each recorded in `.judge/setup-progress.json`: a call past its 140 s budget answers `complete: false` and the next call carries on. The checkout goes to `issue-repro/<instance>/repo/`; the environment, the downloaded archive, the subprocess home and the run records go to a scratch folder outside the workspace (see Layout) and are rebuilt from the pins whenever a later process finds them missing. Returns the bug report, the test folders, how tests are named and up to 10 existing test modules whose names match words of the report. Once set up, every call returns the same answer | `src/plugin/repo.py` |
 | `list_files` | One folder of the repository, up to 500 entries | `src/plugin/files.py` |
 | `read_file` | Up to 200 lines of one file | `src/plugin/files.py` |
 | `search` | A regular expression over the files a glob selects, up to 50 hits | `src/plugin/files.py` |
 | `write_test` | Creates, appends to or replaces a `test*.py` / `tests.py` file inside a test folder, at most 64 KB; refuses `conftest.py`, `__init__.py`, configuration files and anything outside the test folders | `src/plugin/files.py` |
 | `run_tests` | Runs up to 20 test files or single tests (`tests/test_x.py::TestClass::test_name`) on the buggy checkout, 120 s at most, and returns the outcome counts, the failing tests and the last lines of output | `src/plugin/testing.py` |
 | `judge` | Records what changed and how the changed tests behave: pristine (baseline), on the buggy checkout, with the fix applied, and on a decoy, in stages recorded in `.judge/progress.json` (a call past its budget answers `complete: false`; the next call resumes, and first undoes anything a cut-short stage left in the tree); writes `.judge/judgement.json` and tells the agent only that it recorded, which files changed and how many tests it judged | `src/plugin/judge.py` |
+
+**Where files go.** The host copies a run's workspace into every later run
+through an API that refuses files over 10 MB, so the workspace holds only the
+checkout (`issue-repro/<instance>/repo/`, one commit, loose git objects, no
+automatic packing) and the judge's folder (`.judge/`: `tracked.txt`,
+`ready.json`, `issue.md`, progress files, `judgement.json`, `tests.diff`).
+The virtual environment, the downloaded archive (deleted after extraction),
+the subprocess home and the run records live in
+`<temp dir>/nanoagent-issue-repro-<sha256 of the workspace path>/<instance>/`
+(the sandbox home on the macOS sandbox, `/tmp` on the hosted runner); a
+marker there names the checkout and the pins it serves, and `start_instance`,
+`run_tests` and `judge` rebuild it when it is missing, inside their budget.
+No file over 8 MB is written into the workspace: the archive's members are
+checked before extraction, the checkout and `.git` after, and tests are
+capped at 64 KB. Scratch folders of other workspaces untouched for a day are
+removed.
 
 Every path an agent passes is relative to the repository root. Tool outputs
 are compact (reads of at most 200 lines and 8 KB, 50 search hits of at most
@@ -227,7 +243,7 @@ call at all.
 ├── .gitignore
 ├── .env             # environment variable NAMEs this plugin needs (none here)
 ├── run.sh           # exits 0 when this environment can run the plugin
-├── src/plugin/      # the MCP server (__main__.py, its IMPLEMENTATIONS), common.py, repo.py, files.py, testing.py, judge.py
+├── src/plugin/      # the MCP server (__main__.py, its IMPLEMENTATIONS), common.py, repo.py (layout, set-up, pin), files.py, testing.py, judge.py
 │   ├── runners/     # the pytest JSON plugin and the Django adapter, copied into each instance's environment
 │   ├── instances/   # one folder per instance: instance.json, issue.md, requirements.txt, gold.patch, gold_test.patch
 │   └── tools_dev/   # build_instances.py (development only)

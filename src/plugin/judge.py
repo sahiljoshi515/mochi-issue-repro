@@ -19,8 +19,20 @@ from pathlib import Path
 
 from contract import InstanceInput, JudgeOutput
 from plugin import instances
-from plugin.common import JUDGE_DIR, is_protected, scrub, sha256_file, tree_hash
-from plugin.repo import TRACKED, current, git, git_bytes, git_env, git_status, pristine_bytes, protected_paths
+from plugin.common import is_protected, scrub, sha256_file, tree_hash
+from plugin.repo import (
+    TRACKED,
+    Layout,
+    current,
+    ensure_venv,
+    git,
+    git_bytes,
+    git_env,
+    git_home,
+    git_status,
+    pristine_bytes,
+    protected_paths,
+)
 from plugin.testing import Outcomes, run_suite
 
 BUDGET = 140.0  # one call's budget: the whole judge fits one tool call unless the runs are slow
@@ -98,11 +110,10 @@ def count_added(repo: Path, item_path: str, tracked: bool, exists: bool) -> int:
     return int(first) if first.isdigit() else 0
 
 
-def collect(instance: instances.Instance, root: Path) -> dict:
+def collect(instance: instances.Instance, layout: Layout) -> dict:
     """The collect stage: what changed, the new tests, and the hashes everything else is held to."""
-    repo = root / "repo"
-    judge_dir = root / JUDGE_DIR
-    tracked_file = judge_dir / TRACKED
+    repo = layout.repo
+    tracked_file = layout.judge_dir / TRACKED
     tracked_list = tracked_file.read_text(encoding="utf-8").splitlines() if tracked_file.is_file() else []
     protected = protected_paths(tracked_list, instance.test_dirs)
     changed: list[Changed] = []
@@ -176,7 +187,7 @@ def sign(record: dict, key: str) -> str:
 
 def apply_patch(repo: Path, patch: bytes, *, reverse: bool = False) -> None:
     command = ["git", "apply", "--whitespace=nowarn", *(["-R"] if reverse else []), "-"]
-    completed = subprocess.run(command, cwd=str(repo), env=git_env(repo.parent), input=patch, capture_output=True, timeout=60, check=False)
+    completed = subprocess.run(command, cwd=str(repo), env=git_env(git_home(repo)), input=patch, capture_output=True, timeout=60, check=False)
     if completed.returncode:
         text = (completed.stderr or completed.stdout).decode("utf-8", errors="replace")
         raise RuntimeError(f"the fix does not {'revert' if reverse else 'apply'} cleanly: {scrub(text, (str(repo), 'repo'))[:300]}")
@@ -191,10 +202,10 @@ def restore_protected(repo: Path, paths: list[str]) -> None:
             (repo / path).unlink(missing_ok=True)
 
 
-def save_tests(root: Path, changed: list[Changed]) -> dict[str, bytes | None]:
+def save_tests(layout: Layout, changed: list[Changed]) -> dict[str, bytes | None]:
     """Copy the agent's tracked test files aside (on disk too, for a call cut short mid-stage)."""
-    repo = root / "repo"
-    saved_dir = root / JUDGE_DIR / SAVED
+    repo = layout.repo
+    saved_dir = layout.judge_dir / SAVED
     if saved_dir.exists():
         shutil.rmtree(saved_dir)
     saved: dict[str, bytes | None] = {}
@@ -214,10 +225,10 @@ def save_tests(root: Path, changed: list[Changed]) -> dict[str, bytes | None]:
     return saved
 
 
-def restore_tests(root: Path, saved: dict[str, bytes | None] | None = None) -> None:
+def restore_tests(layout: Layout, saved: dict[str, bytes | None] | None = None) -> None:
     """Put the agent's test files back, from memory or from the copies on disk."""
-    repo = root / "repo"
-    saved_dir = root / JUDGE_DIR / SAVED
+    repo = layout.repo
+    saved_dir = layout.judge_dir / SAVED
     if saved is None:
         listing_file = saved_dir / "listing.json"
         if not listing_file.is_file():
@@ -234,12 +245,12 @@ def restore_tests(root: Path, saved: dict[str, bytes | None] | None = None) -> N
     shutil.rmtree(saved_dir, ignore_errors=True)
 
 
-def recover(root: Path, instance: instances.Instance, stage: str) -> None:
+def recover(layout: Layout, instance: instances.Instance, stage: str) -> None:
     """Undo what a call cut short in ``stage`` may have left in the tree."""
     if stage == "baseline":
-        restore_tests(root)
+        restore_tests(layout)
     elif stage in ("fixed", "decoy"):
-        restore_protected(root / "repo", instance.gold_files)
+        restore_protected(layout.repo, instance.gold_files)
 
 
 def write_diff(repo: Path, changed: list[Changed], target: Path) -> None:
@@ -251,7 +262,7 @@ def write_diff(repo: Path, changed: list[Changed], target: Path) -> None:
         if not item.tracked and item.exists:
             completed = subprocess.run(
                 ["git", "diff", "--no-index", "--", "/dev/null", item.path],
-                cwd=str(repo), env=git_env(repo.parent), capture_output=True, timeout=60, check=False,
+                cwd=str(repo), env=git_env(git_home(repo)), capture_output=True, timeout=60, check=False,
             )  # fmt: skip
             parts.append(completed.stdout)
     text = b"".join(parts)[:MAX_DIFF_BYTES].decode("utf-8", errors="replace")
@@ -303,12 +314,25 @@ def outcomes_to(found: Outcomes) -> dict:
 # ----- The tool -----
 
 
+def unfinished(changed: list[Changed], non_test: list[str], new_list: list[str], baseline: int, done: list[str], started: float) -> JudgeOutput:
+    return JudgeOutput(
+        recorded=False,
+        changed_test_files=[item.path for item in changed],
+        non_test_changes=non_test,
+        judged_tests=len(new_list),
+        baseline_tests=baseline,
+        complete=False,
+        next=f"Judging is not finished (runs done: {', '.join(done) or 'none'}): call judge again to continue.",
+        seconds=round(time.perf_counter() - started, 1),
+    )
+
+
 def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
-    instance, root = current(workspace)
+    instance, layout = current(workspace)
     if instance.id != given.instance.value:
         raise RuntimeError(f"this workspace holds {instance.id}, not {given.instance.value}: a task works on one instance")
-    repo = root / "repo"
-    judge_dir = root / JUDGE_DIR
+    repo = layout.repo
+    judge_dir = layout.judge_dir
     judge_dir.mkdir(exist_ok=True)
     started = time.perf_counter()
 
@@ -316,15 +340,16 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
         return BUDGET - (time.perf_counter() - started)
 
     # A call cut short mid-stage may have left the tree changed: undo that before looking at it.
-    earlier = load_progress(judge_dir, "")
     try:
         earlier = json.loads((judge_dir / PROGRESS).read_text(encoding="utf-8")) if (judge_dir / PROGRESS).is_file() else {}
     except ValueError:
         earlier = {}
     if isinstance(earlier, dict) and earlier.get("in_progress"):
-        recover(root, instance, str(earlier["in_progress"]))
+        recover(layout, instance, str(earlier["in_progress"]))
+    # A later process finds the scratch environment missing: rebuilt from the pins, inside this call's budget.
+    rebuilt = ensure_venv(layout, instance)
 
-    found = collect(instance, root)
+    found = collect(instance, layout)
     changed = [Changed(**item) for item in found["changed"]]
     non_test: list[str] = found["non_test"]
     new_list: list[str] = found["new_tests"]
@@ -350,17 +375,17 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
 
     def run_label(label: str, targets: list[str], cap: float) -> None:
         limit = min(cap, remaining() - 5)
-        result = run_suite(instance, root, targets, timeout=max(limit, 5.0), tail=20, label=f"judge-{label}")
+        result = run_suite(instance, layout, targets, timeout=max(limit, 5.0), tail=20, label=f"judge-{label}")
         runs[label] = result
         if result.timed_out:
             timeouts.append(label)
 
     def stage(label: str) -> None:
         if label == "baseline":
-            saved = save_tests(root, changed)
+            saved = save_tests(layout, changed)
             git(repo, "checkout", "HEAD", "--", *saved)
             run_label(label, list(saved), FILE_RUN_CAP)
-            restore_tests(root, saved)
+            restore_tests(layout, saved)
         elif label == "buggy":
             run_label(label, [item.path for item in changed if item.exists], FILE_RUN_CAP)
         elif label == "fixed":
@@ -399,7 +424,8 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
     if non_test:
         skipped[:] = sorted(set(skipped) | set(RUNS))
     else:
-        first = True
+        # Rebuilding the environment may have used most of the budget: then this call runs no stage.
+        first = not rebuilt
         for label in RUNS:
             if label in progress["runs"] or label in skipped:
                 continue
@@ -410,16 +436,7 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
             if not first and remaining() < cap + MARGIN:
                 save_progress(judge_dir, progress)
                 done = [name for name in RUNS if name in progress["runs"] or name in skipped]
-                return JudgeOutput(
-                    recorded=False,
-                    changed_test_files=[item.path for item in changed],
-                    non_test_changes=non_test,
-                    judged_tests=len(new_list),
-                    baseline_tests=len(runs["baseline"].outcomes),
-                    complete=False,
-                    next=f"Judging is not finished (runs done: {', '.join(done) or 'none'}): call judge again to continue.",
-                    seconds=round(time.perf_counter() - started, 1),
-                )
+                return unfinished(changed, non_test, new_list, len(runs["baseline"].outcomes), done, started)
             first = False
             progress["in_progress"] = label
             save_progress(judge_dir, progress)

@@ -1,7 +1,7 @@
 _ > nanoagent.plugin.manifest.ManifestConfig:
 id: issue-repro
 name: Issue Repro
-version: 0.1.0
+version: 0.1.1
 status: ready
 
 runtime > nanoagent.plugin.manifest.RuntimeConfig:

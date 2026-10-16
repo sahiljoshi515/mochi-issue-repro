@@ -157,7 +157,7 @@ export default async function page({ plugin }) {
     const { option } = progress;
     if (outcome.verdict?.details) {
       const root = `issue-repro/${option.id}`;
-      const [diff, issue] = await Promise.all([readQuietly(`${root}/.judge/tests.diff`), readQuietly(`${root}/issue.md`)]);
+      const [diff, issue] = await Promise.all([readQuietly(`${root}/.judge/tests.diff`), readQuietly(`${root}/.judge/issue.md`)]);
       shown = { option, verdict: outcome.verdict, answer: outcome.answer, diff, issue, seconds: outcome.seconds };
       const again = h("button", { type: "button", class: "button small", onclick: () => start(option) }, icon("refresh", { size: 15 }), "Run again");
       show(resultCard(shown, { actions: [again] }));
