@@ -4,7 +4,7 @@
     uv run --frozen python -m plugin.tools_dev.make_catalog                 # offer those whose gold also passed
                                                                              # the harness (V4-V6), with fit tags
 
-The fit tag comes from the timing pass (build/harness/timing.json: one case at a time, under
+The fit tag comes from the timing pass (build/harness/fit.json: one case at a time, under
 seatbelt, from a cold cache): "hosted" when the answer key, set-up, a test run and judging take
 at most 60 s of tool time, set-up at most 45 s and judging at most 40 s, each in one call;
 "local" otherwise. An instance whose test modules took more than three quarters of the judge's
@@ -20,7 +20,7 @@ import time
 
 from plugin import catalog
 from plugin.judge import FILE_RUN_CAP
-from plugin.tools_dev.shared import BUILD, DATA, REASONS, ROOT, load_dataset, log, read_json, write_json
+from plugin.tools_dev.shared import BUILD, DATA, FIT_FILE, REASONS, ROOT, load_dataset, log, read_json, write_json
 
 LICENSES = {
     "django/django": "BSD-3-Clause", "sympy/sympy": "BSD-3-Clause", "sphinx-doc/sphinx": "BSD-2-Clause", "pytest-dev/pytest": "MIT",
@@ -46,12 +46,17 @@ def fit_of(timing: dict | None) -> tuple[str, str]:
     if not timing:
         return "local", "Not measured on a hosted run yet: treat it as local runner only."
     tool = timing["tool_s"]
-    hosted = tool <= HOSTED["tool_s"] and timing["setup_s"] <= HOSTED["setup_s"] and timing["judge_s"] <= HOSTED["judge_s"] and timing["single_calls"]
-    if hosted:
+    over = [
+        *([f"{tool:.0f} s of tool time in all (a hosted run allows about {HOSTED['tool_s']:.0f} s)"] if tool > HOSTED["tool_s"] else []),
+        *([f"set-up took {timing['setup_s']:.0f} s (about {HOSTED['setup_s']:.0f} s fit)"] if timing["setup_s"] > HOSTED["setup_s"] else []),
+        *([f"judging took {timing['judge_s']:.0f} s (about {HOSTED['judge_s']:.0f} s fit)"] if timing["judge_s"] > HOSTED["judge_s"] else []),
+        *(["set-up or judging needed more than one call"] if not timing["single_calls"] else []),
+    ]
+    if not over:
         return "hosted", f"Fits a hosted run: about {tool:.0f} s of tool time measured (set-up {timing['setup_s']:.0f} s, judging {timing['judge_s']:.0f} s)."
     return "local", (
-        f"Local runner only: the answer key, set-up and judging took about {tool:.0f} s, more than a hosted run's 180 s leaves "
-        "beside the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600."
+        f"Local runner only: {'; '.join(over)}, which leaves too little of a hosted run's 180 s for the model. "
+        "Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600."
     )
 
 
@@ -62,7 +67,7 @@ def main(argv: list[str]) -> int:
     meta = read_json(BUILD / "dataset.json")
     envs = catalog.read("envs.json")["envs"]
     gold_pass = read_json(BUILD / "harness" / "gold.json", {})
-    timing = read_json(BUILD / "harness" / "timing.json", {})
+    timing = read_json(FIT_FILE, {})
     offered, rejected = {}, {}
     for row in load_dataset():
         instance = row["instance_id"]

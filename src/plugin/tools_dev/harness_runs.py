@@ -28,7 +28,7 @@ import threading
 import time
 from pathlib import Path
 
-from plugin.tools_dev.shared import BUILD, HARNESS, NANOAGENT, ROOT, log, read_json, write_json
+from plugin.tools_dev.shared import BUILD, FIT_FILE, HARNESS, NANOAGENT, ROOT, log, read_json, write_json
 
 CASES = Path(os.environ.get("ISSUE_REPRO_CASES", Path.home() / "mochi-dev" / "runs" / "issue-repro" / "cases"))
 LOAD_SAMPLES = BUILD / "harness" / "timing-load.jsonl"
@@ -302,6 +302,16 @@ def load_during(case_out: Path, samples: list[dict]) -> dict | None:
     return {"mean_1m": round(sum(inside) / len(inside), 2), "max_1m": max(inside), "samples": len(inside)}
 
 
+def fit_timings(out: Path, results: dict[str, dict]) -> dict[str, dict]:
+    """Each valid timing case's seconds with the load average sampled while it ran."""
+    samples = [json.loads(line) for line in LOAD_SAMPLES.read_text(encoding="utf-8").splitlines() if line.strip()] if LOAD_SAMPLES.is_file() else []
+    return {
+        name: {**value["timing"], "load": load_during(out / name, samples)}
+        for name, value in results.items()
+        if value.get("timing") and value.get("valid")
+    }
+
+
 def collect(out: Path) -> dict[str, dict]:
     found = {}
     for case_out in sorted(path for path in out.iterdir() if path.is_dir()):
@@ -370,13 +380,7 @@ def main(argv: list[str]) -> int:
                 sampler.join()
     results = collect(out)
     if args.which == "timing":
-        samples = [json.loads(line) for line in LOAD_SAMPLES.read_text(encoding="utf-8").splitlines() if line.strip()] if LOAD_SAMPLES.is_file() else []
-        timing = {
-            name: {**value["timing"], "load": load_during(out / name, samples)}
-            for name, value in results.items()
-            if value.get("timing") and value.get("valid")
-        }
-        write_json(BUILD / "harness" / "timing.json", {**read_json(BUILD / "harness" / "timing.json", {}), **timing})
+        write_json(FIT_FILE, {**read_json(FIT_FILE, {}), **fit_timings(out, results)})
     write_json(BUILD / "harness" / f"{name}.json", {**read_json(BUILD / "harness" / f"{name}.json", {}), **results})
     valid = sum(1 for value in results.values() if value.get("valid"))
     log(f"{name}: {valid}/{len(results)} valid")

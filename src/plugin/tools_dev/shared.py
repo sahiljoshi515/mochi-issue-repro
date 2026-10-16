@@ -25,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]  # the plugin folder
 DATA = ROOT / "src" / "plugin" / "data"
 BUILD = Path(os.environ.get("ISSUE_REPRO_BUILD", Path.home() / "mochi-dev" / "runs" / "issue-repro" / "build"))
+FIT_FILE = BUILD / "harness" / "fit.json"  # the timing pass's seconds and load per instance: the fit tags
 DATASET_FILE = Path(os.environ.get("SWEBENCH_VERIFIED", Path.home() / "mochi-dev" / "var" / "swebench_verified.json"))
 NANOAGENT = Path(os.environ.get("NANOAGENT_HOME", Path.home() / "mochi-dev" / "rushlab" / "nanoagent"))
 HARNESS = Path(os.environ.get("NANOAGENT_HARNESS", Path.home() / "mochi-dev" / "harness"))

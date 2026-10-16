@@ -350,7 +350,12 @@ def finish_venv(layout: Layout, instance: Instance) -> None:
         shutil.copyfile(RUNNERS_DIR / runner, layout.venv / runner)
     check = run([venv_python(layout.venv), "-c", f"import {instance.env.import_check}"], cwd=layout.repo, env=env, timeout=60)
     if check.exit_code:
-        raise RuntimeError(f"the repository does not import once set up: {scrub(check.output, (str(layout.repo), 'repo'))[-600:]}")
+        text = scrub(
+            check.output,
+            *((str(path), name) for path, name in ((layout.repo.resolve(), "repo"), (layout.repo, "repo"), (layout.base.resolve(), "<scratch>"), (layout.base, "<scratch>"))),
+        )
+        shown = text if len(text) <= 900 else f"{text[:300]} ... {text[-600:]}"  # where the import started, and how it failed
+        raise RuntimeError(f"the repository does not import once set up: {shown}")
     marker = {"instance": instance.id, "lock_sha256": sha256_bytes(lock_text(instance).encode()), "repo": str(layout.repo.resolve())}
     (layout.venv / VENV_MARKER).write_text(json.dumps(marker), encoding="utf-8")
 
