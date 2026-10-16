@@ -10,8 +10,10 @@ call that runs out of its budget answers ``complete: false`` and the next call c
   and in reverse order, on the buggy checkout;
 - ``fixed_1`` and ``fixed_2``: the new tests twice the same two ways with the upstream fix applied
   (from memory: the fix never enters the workspace), then the fix reverted;
-- ``decoy``: the new tests with a comment-only change to the fixed files (a test reading the source
-  instead of calling it behaves differently).
+- ``decoy`` and ``decoy_fixed``: the new tests on the buggy files with the lines the fix adds appended
+  as comments, and on the fixed files with the lines the fix removes appended as comments. Behaviour
+  is unchanged either way, so a test that calls the code behaves as on its side; a test that reads the
+  source text (for the buggy line, or for the fixed one) instead of calling it behaves differently.
 
 After every stage the protected files are hashed again. When done it writes ``.judge/judgement.json``
 (signed with a key derived from the fix), ``.judge/tests.diff``, the judged copies of the changed
@@ -54,14 +56,17 @@ BUDGET = 140.0  # one call's budget: the whole judge fits one tool call unless t
 FILE_RUN_CAP = 60.0  # a run of whole test files (baseline, buggy_1)
 TEST_RUN_CAP = 45.0  # a run of the new tests alone
 MARGIN = 12.0  # seconds a stage needs beyond its run cap
-DECOY = "\n# nanoagent decoy: a comment-only change to this file\n"
+DECOY = "\n# nanoagent decoy: comments only\n"
 PROGRESS = "progress.json"
 DIFF = "tests.diff"
 MAX_DIFF_BYTES = 200_000
 VERSION = 2
-RUNS = ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy")
+RUNS = ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy", "decoy_fixed")
 # Each run's hash seed and order.
-SETTINGS = {"baseline": (0, False), "buggy_1": (0, False), "buggy_2": (1, True), "fixed_1": (0, False), "fixed_2": (1, True), "decoy": (0, False)}
+SETTINGS = {
+    "baseline": (0, False), "buggy_1": (0, False), "buggy_2": (1, True), "fixed_1": (0, False), "fixed_2": (1, True),
+    "decoy": (0, False), "decoy_fixed": (0, False),
+}  # fmt: skip
 # Unconditional skips and expected failures; conditional skips (skipIf, skipUnless, importorskip) are
 # judged by their outcome instead.
 SKIP_NAMES = frozenset({"skip", "xfail", "expectedFailure", "skipTest"})
@@ -206,6 +211,22 @@ def collect(instance: Instance, layout: Layout) -> dict:
 # ----- Patches, saving and restoring -----
 
 
+def decoy_comments(patch: str, *, removed: bool) -> dict[str, list[str]]:
+    """The lines the fix adds (or, ``removed``, removes), per file it changes: the decoys append them as comments."""
+    found: dict[str, list[str]] = {}
+    current = None
+    mark = "-" if removed else "+"
+    for line in patch.splitlines():
+        if line.startswith("+++ b/"):
+            current = line[len("+++ b/") :]
+            found.setdefault(current, [])
+        elif line.startswith(("+++", "---", "diff ", "index ", "@@")):
+            continue
+        elif current and line.startswith(mark) and line[1:].strip():
+            found[current].append(line[1:].strip())
+    return found
+
+
 def sign(record: dict, key: str) -> str:
     canonical = json.dumps(record, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(f"{key}\n{canonical}".encode()).hexdigest()
@@ -273,7 +294,7 @@ def recover(layout: Layout, instance: Instance, stage: str) -> None:
     """Undo what a call cut short in ``stage`` may have left in the tree."""
     if stage == "baseline":
         restore_tests(layout)
-    elif stage in ("fixed_1", "fixed_2", "decoy"):
+    elif stage in ("fixed_1", "fixed_2", "decoy", "decoy_fixed"):
         restore_files(layout.repo, instance.fix_files)
 
 
@@ -441,19 +462,34 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
                     apply_patch(repo, fix, reverse=True)
                 except RuntimeError:
                     restore_files(repo, instance.fix_files)
-        elif label == "decoy":
+        elif label in ("decoy", "decoy_fixed"):
+            fixed_side = label == "decoy_fixed"
+            if fixed_side:
+                try:
+                    apply_patch(repo, fix)
+                except RuntimeError as error:
+                    tampered.append(f"{label}: {error}")
+                    skipped.append(label)
+                    return
             originals: dict[str, bytes] = {}
+            comments = decoy_comments(fix.decode("utf-8"), removed=fixed_side)
             for path in instance.fix_files:
                 file = repo / path
                 if path.endswith(".py") and file.is_file():
                     data = file.read_bytes()
                     originals[path] = data
-                    file.write_bytes(data + (b"" if data.endswith(b"\n") else b"\n") + DECOY.encode())
+                    extra = DECOY + "".join(f"# {line}\n" for line in comments.get(path, []))
+                    file.write_bytes(data + (b"" if data.endswith(b"\n") else b"\n") + extra.encode("utf-8"))
             try:
                 run_label(label, targets_of(label), TEST_RUN_CAP)
             finally:
                 for path, data in originals.items():
                     (repo / path).write_bytes(data)
+                if fixed_side:
+                    try:
+                        apply_patch(repo, fix, reverse=True)
+                    except RuntimeError:
+                        restore_files(repo, instance.fix_files)
         check(label)
 
     if non_test or not new_list:

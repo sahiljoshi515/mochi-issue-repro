@@ -8,7 +8,8 @@ const RUNS = [
   ["buggy_2", "Buggy again"],
   ["fixed_1", "Fixed"],
   ["fixed_2", "Fixed again"],
-  ["decoy", "Comments only"],
+  ["decoy", "Buggy + comments"],
+  ["decoy_fixed", "Fixed + comments"],
 ];
 const TONE = { passed: "ok", failed: "bad", error: "bad", missing: "neutral", mixed: "warn", skipped: "warn", xfailed: "warn", xpassed: "warn" };
 const MAX_DIFF_LINES = 150;

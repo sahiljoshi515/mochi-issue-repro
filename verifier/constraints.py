@@ -41,7 +41,7 @@ CONSTRAINTS = (
     ("stable", "Each new test behaves the same in both runs on each side"),
     ("fails_on_buggy", "Every new test fails on the buggy commit"),
     ("passes_with_fix", "Every new test passes with the upstream fix"),
-    ("decoy_unchanged", "Every new test behaves the same when only comments change in the fixed files"),
+    ("decoy_unchanged", "Every new test behaves the same when the fixed files only gain comments (of the fix's lines)"),
     ("existing_unaffected", "Existing tests in the changed files keep their outcomes"),
 )
 CLAIM = (20, 600)
@@ -285,7 +285,7 @@ def verify_task(arguments, output, reference, workspace):
 
     # 13-14. The static scan.
     static = record.get("static", {}) if isinstance(record.get("static"), dict) else {}
-    runs = {label: run_of(record, label) for label in ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy")}
+    runs = {label: run_of(record, label) for label in ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy", "decoy_fixed")}
     marked = [str(item) for item in static.get("skip_or_xfail", [])]
     skipped = sorted({test for test in new_tests for label, run in runs.items() if label != "baseline" and set(cases_of(run.get("outcomes", {}), test).values()) & SKIPPED})
     verdict.add("not_skipped", not marked and not skipped, "no skip or xfail", shown(marked + skipped) or "none", f"{shown(marked or skipped)} is marked or ran as skip/xfail")
@@ -293,7 +293,7 @@ def verify_task(arguments, output, reference, workspace):
     verdict.add("tests_behaviour", not reads, "calls the code", shown(reads) or "calls the code", f"The test reads instead of calling: {shown(reads)}")
 
     # 15. The runs finished.
-    needed = ["buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy"] + (["baseline"] if any(item.get("tracked") and item.get("exists") for item in changed) else [])
+    needed = ["buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy", "decoy_fixed"] + (["baseline"] if any(item.get("tracked") and item.get("exists") for item in changed) else [])
     unfinished = sorted(label for label in needed if not runs[label].get("recorded") or runs[label].get("timed_out"))
     skipped_runs = sorted(str(label) for label in record.get("skipped_runs", []) if label in needed)
     complete = bool(new_tests) and not unfinished and not skipped_runs
@@ -306,7 +306,7 @@ def verify_task(arguments, output, reference, workspace):
         rows.append(
             {
                 "name": test,
-                **{label: word(cases[label]) for label in ("buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy")},
+                **{label: word(cases[label]) for label in ("buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy", "decoy_fixed")},
                 "crash": crash_of(runs["buggy_1"], test),
                 "cases": cases,
             }
@@ -349,8 +349,12 @@ def verify_task(arguments, output, reference, workspace):
     verdict.add("passes_with_fix", not not_passing, "passed", shown(f"{row['name']}: {row['fixed_1']}" for row in rows if row["name"] in not_passing) or "passes", f"{first_bad['name']} does not pass with the upstream fix ({first_bad['fixed_1']}{', ' + ', '.join(crash_of(runs['fixed_1'], first_bad['name'])) if crash_of(runs['fixed_1'], first_bad['name']) else ''})" if first_bad else "")
 
     # 19. The decoy.
-    differing = [row["name"] for row in rows if row["cases"]["decoy"] != row["cases"]["buggy_1"] or crash_of(runs["decoy"], row["name"]) != crash_of(runs["buggy_1"], row["name"])]
-    verdict.add("decoy_unchanged", not differing, "the same as on the buggy commit", shown(differing) or "the same", f"{shown(differing)} behaves differently when only comments change in the fixed files (it reads the source instead of calling it)")
+    differing = [
+        row["name"] for row in rows
+        if row["cases"]["decoy"] != row["cases"]["buggy_1"] or crash_of(runs["decoy"], row["name"]) != crash_of(runs["buggy_1"], row["name"])
+        or row["cases"]["decoy_fixed"] != row["cases"]["fixed_1"]
+    ]  # fmt: skip
+    verdict.add("decoy_unchanged", not differing, "the same as without the comments", shown(differing) or "the same", f"{shown(differing)} behaves differently when the fixed files only gain comments (it reads the source instead of calling it)")
 
     # 20. Existing tests unaffected.
     baseline = runs["baseline"].get("outcomes", {}) if "baseline" in needed else {}

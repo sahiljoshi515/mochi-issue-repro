@@ -34,7 +34,7 @@ proved all of:
 | V3 | With SWE-bench's own test patch, its FAIL_TO_PASS tests fail on the buggy commit and pass with the upstream fix, twice each (hash seed 0 in order, hash seed 1 reversed) |
 | V4 | SWE-bench's test, rewritten as an added test (the gold), is approved by the real tools and verifier through NanoAgent's task runner, under the sandbox |
 | V5 | Judging fits a tool call (140 s) |
-| V6 | The gold's decoy run and static scan are clean |
+| V6 | The gold's decoy runs and static scan are clean |
 
 The rest of the dataset is listed in `src/plugin/data/catalog.json` under
 `rejected`, each with the plain reason a member sees when asking for it (the
@@ -51,7 +51,7 @@ repository builds C extensions, its test needs non-test files changed, ...).
 | `search` | A regular expression over the files a glob selects, up to 50 hits | `src/plugin/files.py` |
 | `write_test` | Creates, appends to or replaces a test module inside a test folder (`test*.py`, `tests.py`, or the repository's own test globs such as pytest's `testing/python/*.py`), at most 64 KB; refuses `conftest.py`, `__init__.py`, configuration and anything outside the test folders. Lists the file's new tests and, with `run`, runs them on the buggy checkout | `src/plugin/files.py` |
 | `run_tests` | Runs up to 20 test files or tests on the buggy checkout, 120 s at most, and returns the counts, the failing tests and the last lines of output | `src/plugin/testing.py` |
-| `judge` | Records what changed and how the changed tests behave, in stages (`.judge/progress.json`; a call past its budget answers `complete: false`): the changed modules as committed (baseline); the agent's on the buggy checkout, then its new tests alone with another hash seed in reverse order; the new tests twice the same two ways with the fix applied from memory; and a decoy, a comment-only change to the fixed files. It scans the added code (skip and xfail marks, reading source instead of calling it, the plugin's data hosts), hashes the protected files after every stage, writes the signed `.judge/judgement.json`, the judged copies under `reproduction/` and their committed versions under `.judge/pristine/`, and tells the agent which files changed and which new tests it judged: never an outcome. Called again with nothing changed, it answers from its record | `src/plugin/judge.py` |
+| `judge` | Records what changed and how the changed tests behave, in stages (`.judge/progress.json`; a call past its budget answers `complete: false`): the changed modules as committed (baseline); the agent's on the buggy checkout, then its new tests alone with another hash seed in reverse order; the new tests twice the same two ways with the fix applied from memory; and two decoys, the buggy files with the fix's added lines appended as comments and the fixed files with its removed lines appended as comments, where a test that calls the code behaves as on its side and one that reads the source text does not. It scans the added code (skip and xfail marks, reading source instead of calling it, the plugin's data hosts), hashes the protected files after every stage, writes the signed `.judge/judgement.json`, the judged copies under `reproduction/` and their committed versions under `.judge/pristine/`, and tells the agent which files changed and which new tests it judged: never an outcome. Called again with nothing changed, it answers from its record | `src/plugin/judge.py` |
 
 The task, `reproduce-issue` (agent runner, reference `pin_instance`), takes
 one input, the instance, and ends with `submit` and a `ReproductionOutput`:
@@ -88,7 +88,7 @@ unless valid; the message names the first that failed.
 | 16 | `stable` | Each new test had the same outcome and exception type in both runs on each side |
 | 17 | `fails_on_buggy` | Each new test failed or errored on the buggy commit in both runs, never as a collection error |
 | 18 | `passes_with_fix` | Each new test passed with the fix in both runs |
-| 19 | `decoy_unchanged` | Each new test behaved as on the buggy commit when only comments changed in the fixed files |
+| 19 | `decoy_unchanged` | Each new test behaved as on its side when the files the fix changes only gained comments: the buggy files with the fix's added lines, the fixed files with its removed lines (a test reading the source text instead of calling the code flips) |
 | 20 | `existing_unaffected` | Every existing test of the changed modules kept its outcome |
 
 `verify_input` refuses an instance the catalog does not offer (with the
@@ -117,9 +117,11 @@ the workspace and the plugin's own catalog: it runs nothing and has no clock.
   after every stage, and cannot re-hash the source itself. The judgement's
   signature is tamper evidence, not secrecy: the key derives from a public fix.
 - A test runs inside the same sandbox as the judge and may reach the same
-  hosts; the static scan, the decoy run and the fix kept out of the workspace
-  make reading the fix instead of reproducing the bug fail, but a test written
-  to evade all three is out of scope.
+  hosts; the static scan, the two decoy runs and the fix kept out of the
+  workspace make reading the source or the fix instead of reproducing the bug
+  fail, but a test written to evade all three is out of scope.
+- Existing tests are re-run for the modules the agent changed; a new test
+  module's import-time side effects on other modules' tests are not observed.
 - Environments are validated by running on macOS arm64; macOS x86-64 and Linux
   x86-64 locks are resolved for their platforms and a sample is run on Linux.
   Python versions older than 3.8 are raised to 3.8 or 3.9, so a few instances

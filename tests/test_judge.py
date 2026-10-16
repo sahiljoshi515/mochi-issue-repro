@@ -47,7 +47,7 @@ def test_gold_path_is_valid_and_reveals_no_outcome(tmp_path: Path, monkeypatch) 
     assert "passed" not in json.dumps(judged.__dict__) and "failed" not in json.dumps(judged.__dict__)
     assert found["valid"] is True and found["score"] == 1.0, found["message"]
     assert all(row["ok"] is True for row in found["details"]["constraints"]) and len(found["details"]["constraints"]) == 20
-    assert found["details"]["tests"] == [{"name": ADDED, "buggy_1": "failed", "buggy_2": "failed", "fixed_1": "passed", "fixed_2": "passed", "decoy": "failed", "crash": ["AssertionError"]}]
+    assert found["details"]["tests"] == [{"name": ADDED, "buggy_1": "failed", "buggy_2": "failed", "fixed_1": "passed", "fixed_2": "passed", "decoy": "failed", "decoy_fixed": "passed", "crash": ["AssertionError"]}]
     assert found["message"].startswith("Reproduced: 1 new test(s) fail on the buggy commit")
     assert "+def test_add_sums" in found["details"]["tests_diff"]
     # The checkout is back at the buggy commit; the copies the verifier reads are in the workspace.
@@ -81,6 +81,8 @@ def test_new_module_with_a_class_is_valid(tmp_path: Path, monkeypatch) -> None:
         ("xfail mark", "\n\nimport pytest\n\n\n@pytest.mark.xfail\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not_skipped", "skip"),
         ("reads source", "\n\ndef test_reads():\n    import inspect, calc\n    assert 'a - b' not in inspect.getsource(calc)\n", "tests_behaviour", "reads instead of calling"),
         ("names a fix file", "\n\ndef test_sniffs():\n    import pathlib\n    assert 'a - b' not in pathlib.Path('calc/__init__.py').read_text()\n", "tests_behaviour", "reads instead of calling"),
+        ("sniffs the buggy text", "\n\ndef test_sniffs():\n    import pathlib, calc\n    assert 'return a - b' not in pathlib.Path(calc.__spec__.origin).read_text()\n", "decoy_unchanged", "only gain comments"),
+        ("sniffs the fixed text", "\n\ndef test_sniffs():\n    import pathlib, calc\n    assert 'return a + b' in pathlib.Path(calc.__spec__.origin).read_text()\n", "decoy_unchanged", "only gain comments"),
         ("names plugin data", "\n\ndef test_peeks():\n    assert 'datasets-server.huggingface.co' and add(2, 3) == 5\n", "tests_behaviour", "reads instead of calling"),
         ("six tests", "".join(f"\n\ndef test_add_{index}():\n    assert add({index}, 1) == {index + 1}\n" for index in range(6)), "minimal", "new tests (at most 5)"),
         ("too many lines", "\n\ndef test_add_long():\n" + "".join(f"    assert add({index}, 0) == {index} or True\n" for index in range(160)) + "    assert add(2, 3) == 5\n", "minimal", "added lines (at most 150)"),
