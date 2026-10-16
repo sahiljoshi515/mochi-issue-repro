@@ -429,3 +429,39 @@ def test_f09_a_run_that_edits_the_code_is_put_back(tmp_path: Path, monkeypatch) 
     again = judge(arguments(), workspace)
     assert again.complete and again.non_test_changes == []
     assert verdict_of(workspace, reference, submission(again.new_tests, again.changed_files))["valid"] is True
+
+
+# Existing tests replaced at run time, where the name-binding check (F05) cannot see it.
+DYNAMIC = [
+    ("globals() at import", "\n\nglobals()['test_mul'] = lambda: None\n", "writes globals()"),
+    ("vars() at import", "\n\nvars().update({'test_mul': lambda: None})\n", "changes vars()"),
+    ("the module by setattr", "\n\nimport sys\nsetattr(sys.modules[__name__], 'test_mul', lambda: None)\n", "setattr on the module or an existing test"),
+    ("the module's __dict__", "\n\nimport sys\nsys.modules[__name__].__dict__['test_mul'] = lambda: None\n", "writes a __dict__"),
+    ("exec at import", "\n\nexec('def test_mul():\\n    pass')\n", "runs code built at run time (exec)"),
+    ("reload", "\n\ndef test_reloads():\n    import importlib\n    import calc\n    importlib.reload(calc)\n    assert add(2, 3) == 5\n", "reloads a module"),
+    ("globals() in a test", "\n\ndef test_swaps():\n    globals()['test_mul'] = None\n    assert add(2, 3) == 5\n", "writes globals()"),
+    ("exec naming a test", "\n\ndef test_execs():\n    exec('test_mul = None', globals())\n    assert add(2, 3) == 5\n", "runs code built at run time (exec)"),
+    ("an existing test's code", "\n\ntest_mul.__code__ = (lambda: None).__code__\n", "assigns to an existing test"),
+    ("locals() in a class body", "\n\nclass TestMore:\n    locals()['test_extra'] = lambda self: None\n", "writes locals()"),
+]
+
+
+@pytest.mark.parametrize(("name", "extra", "words"), DYNAMIC)
+def test_dynamic_rebinding_is_a_change_to_existing_tests(tmp_path: Path, monkeypatch, name: str, extra: str, words: str) -> None:
+    _, _, _, found = run_case(tmp_path, monkeypatch, GOOD + extra)
+    assert found["valid"] is False and first_failed(found) == "existing_tests_kept", (name, found["message"])
+    assert "rebinds names or runs code from text at run time" in found["message"] and words in found["message"], (name, found["message"])
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("a global swapped and restored", "\n\ndef test_add_sums():\n    globals()['_saved'] = add\n    try:\n        assert add(2, 3) == 5\n    finally:\n        del globals()['_saved']\n"),
+        ("exec of given code into a fresh namespace", "\n\ndef run(code):\n    namespace = {}\n    exec(code, {}, namespace)\n    return namespace\n\n\ndef test_add_sums():\n    assert run('x = 1')['x'] == 1 and add(2, 3) == 5\n"),
+        ("monkeypatch.setattr", "\n\ndef test_add_sums(monkeypatch):\n    import calc\n    monkeypatch.setattr(calc, 'mul', calc.mul)\n    assert add(2, 3) == 5\n"),
+        ("setattr on a plain object", "\n\ndef test_add_sums():\n    class Box:\n        pass\n\n    box = Box()\n    setattr(box, 'total', add(2, 3))\n    assert box.total == 5\n"),
+    ],
+)
+def test_upstream_style_dynamic_code_is_judged_by_its_runs(tmp_path: Path, monkeypatch, name: str, content: str) -> None:
+    _, _, _, found = run_case(tmp_path, monkeypatch, content)
+    assert found["valid"] is True, (name, found["message"])

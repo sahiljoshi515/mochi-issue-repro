@@ -306,11 +306,14 @@ def verify_task(arguments, output, reference, workspace):
             if line:
                 removed.append(f"{path} (line {line})")
     replaced = [str(test) for test in record.get("replaced_tests", [])]
+    static = record.get("static", {}) if isinstance(record.get("static"), dict) else {}
+    dynamic = [str(item) for item in static.get("dynamic", [])]
     kept_note = (
         f"Existing tests are defined again, which replaces them: {shown(replaced)}" if replaced
-        else f"Existing test code was changed, not only added: {shown(removed or modified)}"
+        else f"Existing test code was changed, not only added: {shown(removed or modified)}" if removed or modified
+        else f"The added code rebinds names or runs code from text at run time, which can replace existing tests unseen: {shown(dynamic)}"
     )  # fmt: skip
-    verdict.add("existing_tests_kept", not modified and not removed, "additions only", shown(replaced or removed or modified) or "additions only", kept_note)
+    verdict.add("existing_tests_kept", not modified and not removed and not dynamic, "additions only", shown(replaced or removed or modified or dynamic) or "additions only", kept_note)
 
     # 12. Minimal: counted in test functions; a parametrized function has at most MAX_CASES cases.
     runs = {label: run_of(record, label) for label in ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy", "decoy_fixed")}
@@ -335,7 +338,6 @@ def verify_task(arguments, output, reference, workspace):
     verdict.add("minimal", small, f"1-{most_tests} tests (<= {MAX_CASES} cases each), <= {most_lines} lines, <= {most_files} files", f"{len(new_tests)} tests, {added} lines, {files} files", minimal_note)
 
     # 13-14. The static scan.
-    static = record.get("static", {}) if isinstance(record.get("static"), dict) else {}
     marked = [str(item) for item in static.get("skip_or_xfail", [])]
     skipped = sorted({test for test in new_tests for label, run in runs.items() if label != "baseline" and set(cases_of(run.get("outcomes", {}), test).values()) & SKIPPED})
     verdict.add("not_skipped", not marked and not skipped, "no skip or xfail", shown(marked + skipped) or "none", f"{shown(marked or skipped)} is marked or ran as skip/xfail")

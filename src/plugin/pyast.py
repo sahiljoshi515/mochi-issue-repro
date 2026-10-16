@@ -58,9 +58,20 @@ def bound_names(node: ast.stmt) -> list[str]:
         return [node.name]
     if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.Delete)):
         targets = node.targets if isinstance(node, (ast.Assign, ast.Delete)) else [node.target]
-        return [item.id for target in targets for item in ast.walk(target) if isinstance(item, ast.Name)]
+        return [name for target in targets for name in target_names(target)]
     if isinstance(node, (ast.Import, ast.ImportFrom)):
         return [(alias.asname or alias.name).split(".")[0] for alias in node.names]
+    return []
+
+
+def target_names(target: ast.expr) -> list[str]:
+    """The names an assignment target binds: ``a``, ``a, b``, ``*a``; not ``a.b`` or ``a[b]``, which bind nothing."""
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return [name for item in target.elts for name in target_names(item)]
+    if isinstance(target, ast.Starred):
+        return target_names(target.value)
     return []
 
 

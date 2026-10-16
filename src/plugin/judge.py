@@ -26,6 +26,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import time
@@ -36,7 +37,7 @@ from contract import InstanceInput, JudgeOutput
 from plugin import catalog, pythons, upstream
 from plugin.catalog import Instance
 from plugin.common import is_protected, scrub, sha256_bytes, sha256_file, tree_hash
-from plugin.pyast import added_nodes, collect_test_ids, preserved, shadowed
+from plugin.pyast import added_nodes, collect_test_ids, holds_tests, preserved, shadowed
 from plugin.repo import (
     JUDGEMENT,
     Layout,
@@ -78,6 +79,12 @@ SKIP_MARKS = frozenset({"skip", "xfail", "expectedFailure"})
 SOURCE_READERS = frozenset({"getsource", "getsourcelines", "getsourcefile", "linecache", "co_code", "__code__"})
 # Where this plugin's own data lives: a test has no business naming it.
 DATA_MARKERS = ("datasets-server.huggingface.co", "huggingface.co", "codeload.github.com", "releases.astral.sh", "nanoagent", ".judge", "judgement.json")
+# Ways added code could replace an existing test unseen (a passing test swapped for a passing no-op keeps
+# its outcome): namespaces reached through these calls, the mapping methods that change them, and
+# builtins that run code built at run time.
+NAMESPACE_CALLS = frozenset({"globals", "vars", "locals"})
+MAPPING_WRITES = frozenset({"update", "setdefault", "pop", "popitem", "clear", "__setitem__", "__delitem__"})
+CODE_RUNNERS = frozenset({"exec", "eval", "compile"})
 
 
 @dataclass
@@ -169,9 +176,107 @@ def names_fix_file(text: str, fix_file: str) -> bool:
     return False
 
 
-def scan(path: str, nodes: list[ast.stmt], fix_files: tuple[str, ...]) -> dict[str, list[str]]:
-    """What the added code of ``path`` does that a reproducing test must not."""
+def is_sys_modules(node: ast.AST) -> bool:
+    return isinstance(node, ast.Attribute) and node.attr == "modules" and isinstance(node.value, ast.Name) and node.value.id == "sys"
+
+
+def namespace_of(node: ast.AST) -> str:
+    """The namespace an expression stands for (``globals()``, ``vars()``, ``locals()``, a ``__dict__``
+    or ``sys.modules``), or ''."""
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in NAMESPACE_CALLS:
+        return f"{node.func.id}()"
+    if isinstance(node, ast.Attribute) and node.attr == "__dict__":
+        return "a __dict__"
+    return "sys.modules" if is_sys_modules(node) else ""
+
+
+def dynamic_rebinding(nodes: list[ast.stmt], existing: set[str]) -> list[tuple[int, str]]:
+    """Added code that could replace an existing test where the name-binding check cannot see it.
+
+    Anywhere: ``setattr``/``delattr`` on the module or on an ``existing`` test (a test function or a
+    class holding tests), attribute assignments to such a test, and ``reload``. At import time (module
+    level or a class body, where tests are bound): any write through ``globals()``, ``vars()``,
+    ``locals()``, a ``__dict__`` or ``sys.modules``, and any ``exec``, ``eval`` or ``compile``. Inside a
+    function: such a write only with a computed key or a test's name (upstream tests swap other globals
+    and restore them), and code run from text only when that text names a test (upstream helpers exec
+    serialized code they are given)."""
+    inside: set[int] = set()  # nodes that run when a function is called, not at import time
+    for root in nodes:
+        for item in ast.walk(root):
+            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                for statement in item.body if isinstance(item.body, list) else [item.body]:
+                    inside.update(id(sub) for sub in ast.walk(statement))
+
+    def test_like(text: str) -> bool:
+        return text in existing or text.lower().startswith("test")
+
+    def risky_key(node: ast.AST | None) -> bool:
+        """A key that may name a test: computed, or a literal test name."""
+        return not (isinstance(node, ast.Constant) and isinstance(node.value, str)) or test_like(node.value)
+
+    def names_a_test(node: ast.AST) -> bool:
+        texts = [item.value for item in ast.walk(node) if isinstance(item, ast.Constant) and isinstance(item.value, str)]
+        return any(re.search(r"\btest", text, re.IGNORECASE) or any(name in text for name in existing) for text in texts)
+
+    def mapping_write_risky(call: ast.Call) -> bool:
+        method = call.func.attr if isinstance(call.func, ast.Attribute) else ""
+        if method in ("clear", "popitem"):
+            return True
+        if method == "update":
+            keys: list[ast.AST | None] = []
+            for argument in call.args:
+                if not isinstance(argument, ast.Dict):
+                    return True
+                keys += argument.keys
+            return any(key is None or risky_key(key) for key in keys) or any(keyword.arg is None or test_like(keyword.arg) for keyword in call.keywords)
+        return not call.args or risky_key(call.args[0])
+
+    def module_like(node: ast.AST) -> bool:
+        for item in ast.walk(node):
+            if is_sys_modules(item) or (isinstance(item, ast.Name) and item.id == "__name__"):
+                return True
+            if isinstance(item, ast.Call) and (
+                (isinstance(item.func, ast.Name) and item.func.id == "__import__") or (isinstance(item.func, ast.Attribute) and item.func.attr == "import_module")
+            ):
+                return True
+        return False
+
+    def on_existing(node: ast.AST) -> bool:
+        while isinstance(node, ast.Attribute):
+            node = node.value
+        return isinstance(node, ast.Name) and node.id in existing
+
+    found: list[tuple[int, str]] = []
+    for root in nodes:
+        for item in ast.walk(root):
+            line = getattr(item, "lineno", 0)
+            at_import = id(item) not in inside
+            if isinstance(item, ast.Subscript) and isinstance(item.ctx, (ast.Store, ast.Del)) and namespace_of(item.value):
+                if at_import or risky_key(item.slice):
+                    found.append((line, f"writes {namespace_of(item.value)}"))
+            elif isinstance(item, ast.Call) and isinstance(item.func, ast.Attribute) and item.func.attr in MAPPING_WRITES and namespace_of(item.func.value):
+                if at_import or mapping_write_risky(item):
+                    found.append((line, f"changes {namespace_of(item.func.value)}"))
+            elif isinstance(item, ast.Call) and isinstance(item.func, ast.Name) and item.func.id in CODE_RUNNERS:
+                if at_import or (item.args and names_a_test(item.args[0])):
+                    found.append((line, f"runs code built at run time ({item.func.id})"))
+            elif isinstance(item, ast.Call) and (
+                (isinstance(item.func, ast.Name) and item.func.id == "reload")
+                or (isinstance(item.func, ast.Attribute) and item.func.attr == "reload" and isinstance(item.func.value, ast.Name) and item.func.value.id in ("importlib", "imp"))
+            ):
+                found.append((line, "reloads a module"))
+            elif isinstance(item, ast.Call) and isinstance(item.func, ast.Name) and item.func.id in ("setattr", "delattr") and item.args and (module_like(item.args[0]) or on_existing(item.args[0])):
+                found.append((line, f"{item.func.id} on the module or an existing test"))
+            elif isinstance(item, ast.Attribute) and isinstance(item.ctx, (ast.Store, ast.Del)) and on_existing(item):
+                found.append((line, "assigns to an existing test"))
+    return sorted(set(found))
+
+
+def scan(path: str, nodes: list[ast.stmt], fix_files: tuple[str, ...], existing: set[str] | None = None) -> dict[str, list[str]]:
+    """What the added code of ``path`` does that a reproducing test must not. ``existing`` names the
+    module's existing tests (test functions and classes holding tests) the added code could reach."""
     skip, reads, hosts = [f"{path}:{line}: {name}" for line, name in skip_marks(nodes)], [], []
+    dynamic = [f"{path}:{line}: {what}" for line, what in dynamic_rebinding(nodes, existing or set())]
     fix_paths = [item for item in fix_files if item.endswith(".py")]
     for node in nodes:
         for line, name in names_in(node):
@@ -183,7 +288,7 @@ def scan(path: str, nodes: list[ast.stmt], fix_files: tuple[str, ...]) -> dict[s
                 reads.append(f"{path}:{line}: names a file the fix changes")
             if any(marker in lowered for marker in DATA_MARKERS):
                 hosts.append(f"{path}:{line}: names the plugin's own data")
-    return {"skip_or_xfail": sorted(set(skip)), "reads_source": sorted(set(reads)), "hosts": sorted(set(hosts))}
+    return {"skip_or_xfail": sorted(set(skip)), "reads_source": sorted(set(reads)), "hosts": sorted(set(hosts)), "dynamic": dynamic}
 
 
 def collect(instance: Instance, layout: Layout) -> dict:
@@ -215,7 +320,7 @@ def collect(instance: Instance, layout: Layout) -> dict:
     syntax_errors: list[str] = []
     modified_existing: list[str] = []
     replaced: list[str] = []  # existing tests an addition binds again (the later binding wins)
-    static: dict[str, list[str]] = {"skip_or_xfail": [], "reads_source": [], "hosts": []}
+    static: dict[str, list[str]] = {"skip_or_xfail": [], "reads_source": [], "hosts": [], "dynamic": []}
     for item in changed:
         if not item.exists:
             continue
@@ -226,6 +331,7 @@ def collect(instance: Instance, layout: Layout) -> dict:
             syntax_errors.append(item.path)
             continue
         before: set[str] = set()
+        existing: set[str] = set()  # the committed module's test functions and classes holding tests
         added: list[ast.stmt] = list(tree.body)
         if item.tracked:
             old = pristine_bytes(repo, item.path)
@@ -244,8 +350,9 @@ def collect(instance: Instance, layout: Layout) -> dict:
                     if again:
                         modified_existing.append(item.path)
                 added = added_nodes(old_tree.body, tree.body)
+                existing = {node.name for node in old_tree.body if holds_tests(node)}
         new_tests |= collect_test_ids(item.path, source) - before
-        for key, found in scan(item.path, added, instance.fix_files).items():
+        for key, found in scan(item.path, added, instance.fix_files, existing).items():
             static[key] += found
     fingerprint = hashlib.sha256(json.dumps([[item.path, item.sha256, item.exists] for item in changed] + [non_test], sort_keys=True).encode()).hexdigest()
     return {

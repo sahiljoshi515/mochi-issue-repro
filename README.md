@@ -102,7 +102,7 @@ unless valid; the message names the first that failed.
 | 8 | `submission_matches` | The submission lists exactly the judged new tests and changed files |
 | 9 | `only_test_files` | Only test modules inside the test folders changed; nothing was deleted |
 | 10 | `source_untouched` | The protected tree hashed as the pin after every judged stage, and no judged run changed or left a file outside the test folders (the judge puts such files back after the stage, and `run_tests`/`write_test` after their runs, so later calls start from the buggy commit; only judged runs fail this check) |
-| 11 | `existing_tests_kept` | Existing test code only gained statements (the judge's AST check) and lines (the verifier's own check of the copies), and no addition binds an existing test's name again in its scope (a redefinition, an assignment or an import of that name replaces the test) |
+| 11 | `existing_tests_kept` | Existing test code only gained statements (the judge's AST check) and lines (the verifier's own check of the copies), and no addition binds an existing test's name again in its scope (a redefinition, an assignment or an import of that name replaces the test), nor rebinds names or runs code from text at run time, which a passing no-op could hide behind: writes through `globals()`, `vars()`, `locals()`, a `__dict__` or `sys.modules` (any at import time; inside a function, with a computed key or a test's name), `setattr`/`delattr` on the module or an existing test, attribute assignments to an existing test, `exec`/`eval`/`compile` at import time or of text naming a test, and `reload` (the judge's scan of the added code, recorded under `static.dynamic`) |
 | 12 | `minimal` | 1-5 new test functions (cases of a parametrized function are not counted; at most 50 per function), at most 150 added lines, at most 2 files; a function the runner does not collect is not a test |
 | 13 | `not_skipped` | No unconditional skip or expected-failure mark (`pytest.mark.skip`, `unittest.skip`, `pytest.mark.xfail` without a condition, `expectedFailure`, a module's `pytestmark`), and no skipped, xfailed or xpassed outcome in any run: a conditional skip that does not fire is judged by its outcome |
 | 14 | `tests_behaviour` | The added code does not read source (`inspect.getsource`, `linecache`, a fix file's repository path or its `<folder>/<file>` tail, never a bare file name such as `__init__.py`) or name the plugin's data |
@@ -189,7 +189,8 @@ the workspace and the plugin's own catalog: it runs nothing and has no clock.
   `upstream.py` (every fetch), `pyast.py`; `runners/` (the pytest JSON plugin and the Django runner copied into
   each environment); `data/` (`catalog.json`, `envs.json`, `pythons.json`, `issues.json`).
 - `src/plugin/tools_dev/`: the build pipeline (`dataset`, `pythons`, `recipes`, `envs`, `names`, `gold`, `oracle`,
-  `sources`, `make_catalog`, `harness_runs`), development only.
+  `sources`, `make_catalog`, `harness_runs`, and `scan_added`, which runs the judge's static rules over every gold
+  rewrite and any known-good tests), development only.
 - `verifier/`: `constraints.py` (the twenty), `instance.py`, `judge.py`, `files.py`, `write.py`, `runs.py`, `checks.py`,
   `catalog.py`, `ids.py`.
 - `ui/renderers.js`, `ui/renderers.css`: the result card (the claim, the checks, every run's outcomes, the diff).
