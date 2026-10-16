@@ -126,8 +126,10 @@ def write_readme_numbers(offered: dict, rejected: dict) -> None:
         reasons[item["reason"]] = reasons.get(item["reason"], 0) + 1
     hosted = sum(counts[1] for counts in repos.values())
     lines = [
-        f"This build offers **{len(offered)} of the dataset's {len(offered) + len(rejected)} instances**, "
-        f"{hosted} of them tagged `hosted` and {len(offered) - hosted} `local`:",
+        (
+            f"This build offers **{len(offered)} of the dataset's {len(offered) + len(rejected)} instances**, "
+            f"{hosted} of them tagged `hosted` and {len(offered) - hosted} `local`:"
+        ),
         "",
         "| Repository | Offered | Hosted |",
         "|---|---|---|",

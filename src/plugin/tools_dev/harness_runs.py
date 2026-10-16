@@ -282,6 +282,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--rows", default="", help="adversarial: only these rows (comma-separated names)")
     parser.add_argument("--per-env", type=int, default=0, help="adversarial: attack this many offered instances per environment")
     parser.add_argument("--name", default="", help="a name for this pass's cases and results (default: the pass)")
+    parser.add_argument("--resume", action="store_true", help="skip cases this pass already has a valid verdict for")
     parser.add_argument("--sandbox", default="seatbelt")
     args = parser.parse_args(argv)
     offered = sorted(read_json(Path(ROOT / "src" / "plugin" / "data" / "catalog.json"))["offered"])
@@ -289,10 +290,14 @@ def main(argv: list[str]) -> int:
     name = args.name or args.which
     folder = CASES / name
     out = BUILD / "harness" / f"{name}-runs"
+    def done(case: str) -> bool:
+        summary = read_json(out / case / "summary.json", {})
+        return bool(args.resume and summary.get("valid") is True and not summary.get("problems"))
+
     if args.which == "gold":
-        write_cases(folder, {instance: gold_case(instance) for instance in chosen})
+        write_cases(folder, {instance: gold_case(instance) for instance in chosen if not done(instance)})
     elif args.which == "timing":
-        write_cases(folder, {instance: gold_case(instance, run=True) for instance in chosen})
+        write_cases(folder, {instance: gold_case(instance, run=True) for instance in chosen if not done(instance)})
         args.jobs = 1
     else:
         targets = list(args.instances)
@@ -308,7 +313,8 @@ def main(argv: list[str]) -> int:
             cases.update({key: value for key, value in adversarial_cases(instance).items() if not rows or key.split("--", 1)[1] in rows})
         write_cases(folder, cases)
     out.mkdir(parents=True, exist_ok=True)
-    run_cases(folder, out, jobs=args.jobs, sandbox=args.sandbox)
+    if any(folder.glob("*.json")):
+        run_cases(folder, out, jobs=args.jobs, sandbox=args.sandbox)
     results = collect(out)
     if args.which == "timing":
         load = os.getloadavg()

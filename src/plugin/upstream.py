@@ -25,7 +25,8 @@ ROWS_URL = "https://datasets-server.huggingface.co/rows?dataset={dataset}&config
 PAGE = 100
 ROWS_TOTAL = 500
 USER_AGENT = "nanoagent-issue-repro/0.2 (+https://rush-lab.org)"
-RETRY_DELAYS = (1.0, 3.0, 7.0)
+RETRY_DELAYS = (2.0, 5.0, 10.0, 20.0)
+MAX_RETRY_AFTER = 30.0
 TRANSIENT = frozenset({408, 425, 429, 500, 502, 503, 504})
 
 
@@ -50,12 +51,15 @@ def urllib_open(url: str, *, timeout: float, max_bytes: int, accept: str) -> Res
 OPENER: Callable[..., Response] = urllib_open
 
 
-def get(url: str, *, what: str, timeout: float = 60.0, max_bytes: int = 64 << 20, accept: str = "*/*", retries: tuple[float, ...] = RETRY_DELAYS) -> Response:
+def get(url: str, *, what: str, timeout: float = 60.0, max_bytes: int = 64 << 20, accept: str = "*/*", retries: tuple[float, ...] | None = None) -> Response:
     """GET ``url``: retried on transient failures, refused when over ``max_bytes``; a plain error names ``what``."""
+    retries = RETRY_DELAYS if retries is None else retries
     last = ""
+    wait = 0.0
     for attempt, delay in enumerate((0.0, *retries)):
-        if delay:
-            time.sleep(delay)
+        if delay or wait:
+            time.sleep(max(delay, wait))
+        wait = 0.0
         try:
             response = OPENER(url, timeout=timeout, max_bytes=max_bytes, accept=accept)
         except (OSError, TimeoutError) as error:
@@ -68,6 +72,10 @@ def get(url: str, *, what: str, timeout: float = 60.0, max_bytes: int = 64 << 20
         last = f"HTTP {response.status}"
         if response.status not in TRANSIENT:
             break
+        try:  # a server that says when to come back is believed, within reason
+            wait = min(MAX_RETRY_AFTER, float(response.headers.get("retry-after", "0")))
+        except ValueError:
+            wait = 0.0
     raise RuntimeError(f"could not fetch {what}: {last} (after {attempt + 1} tries)")
 
 

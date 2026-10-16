@@ -564,7 +564,7 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
         "diff_sha256": sha256_file(judge_dir / DIFF),
         "seconds": round(time.perf_counter() - started, 1),
     }
-    record["signature"] = sign(record, judge_key(fix.decode("utf-8")))
+    record["signature"] = sign(record, judge_key(instance.fix_sha256))
     (judge_dir / JUDGEMENT).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     (judge_dir / PROGRESS).unlink(missing_ok=True)
     return JudgeOutput(

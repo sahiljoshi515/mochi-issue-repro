@@ -676,25 +676,25 @@ def report_of(instance: Instance) -> upstream.Report:
 # ----- The reference -----
 
 
-def judge_key(fix: str) -> str:
-    """What signs a judgement: derived from the fix itself, which the workspace never holds."""
-    return hashlib.sha256(KEY_SALT + fix.encode("utf-8")).hexdigest()
+def judge_key(fix_sha256: str) -> str:
+    """What signs a judgement: derived from the fix's digest. Tamper evidence, not a secret: the fix is public."""
+    return hashlib.sha256(KEY_SALT + fix_sha256.encode("ascii")).hexdigest()
 
 
 def pin_instance(given: InstanceInput, workspace: Path) -> PinOutput:
-    """Read the instance's report and fix from the dataset (checked against the catalog) and pin what
-    the verifier holds the judgement to."""
+    """Pin what the verifier holds the judgement to: the catalog's digests of the instance (set-up
+    fetches the bug report and the fix from the dataset and refuses them unless they match), the
+    judge's key, the limits, and the digest of any judgement the workspace already held."""
     instance = catalog.load(given.instance)
-    found = upstream.report(instance.id, instance.row, instance.issue_sha256, instance.fix_sha256)
     prior = workspace / TASK_DIR / instance.id / JUDGE_DIR / JUDGEMENT
     return PinOutput(
         instance=instance.id,
         repo=instance.repo,
         base_commit=instance.base_commit,
-        dataset_revision=found.revision or catalog.catalog()["dataset"].get("revision", ""),
+        dataset_revision=catalog.catalog()["dataset"].get("revision", ""),
         issue_sha256=instance.issue_sha256,
         fix_sha256=instance.fix_sha256,
-        judge_key=judge_key(found.fix),
+        judge_key=judge_key(instance.fix_sha256),
         tracked_list_sha256=instance.tracked_list_sha256,
         protected_tree_sha256=instance.protected_tree_sha256,
         test_dirs=list(instance.test_dirs),
