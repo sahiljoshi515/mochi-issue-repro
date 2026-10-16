@@ -15,21 +15,21 @@ and reverts it, and the verifier reads only what the judge recorded.
 ## The catalog
 
 <!-- catalog-numbers -->
-This build offers **280 of the dataset's 500 instances**, 277 of them tagged `hosted` and 3 `local`; for 280 of them the judge can also take the fix from the pull request's diff:
+This build offers **288 of the dataset's 500 instances**, 284 of them tagged `hosted` and 4 `local`; for 288 of them the judge can also take the fix from the pull request's diff:
 
 | Repository | Offered | Hosted |
 |---|---|---|
 | django/django | 172 | 172 |
 | sympy/sympy | 52 | 51 |
-| sphinx-doc/sphinx | 22 | 22 |
-| pydata/xarray | 18 | 18 |
-| pytest-dev/pytest | 9 | 9 |
+| sphinx-doc/sphinx | 24 | 24 |
+| pydata/xarray | 20 | 19 |
+| pytest-dev/pytest | 12 | 12 |
+| psf/requests | 3 | 3 |
 | mwaskom/seaborn | 2 | 0 |
-| psf/requests | 2 | 2 |
 | pylint-dev/pylint | 2 | 2 |
 | pallets/flask | 1 | 1 |
 
-Not offered, by reason: its repository builds C extensions, which these environments do not compile (88), the upstream test could not be rewritten as an added test that passes every check (71), its upstream test does not fail on the buggy commit in this environment (26), its upstream test names could not be matched to tests in the repository (9), its upstream test gives different results from run to run (9), set-up and judging take longer than a tool call allows (9), its environment does not install from wheels on macOS and Linux (6), its upstream test does not pass with the upstream fix in this environment (2).
+Not offered, by reason: its repository builds C extensions, which these environments do not compile (88), the upstream test could not be rewritten as an added test that passes every check (64), its upstream test does not fail on the buggy commit in this environment (25), its upstream test names could not be matched to tests in the repository (9), its upstream test gives different results from run to run (9), set-up and judging take longer than a tool call allows (9), its environment does not install from wheels on macOS and Linux (6), its upstream test does not pass with the upstream fix in this environment (2).
 <!-- /catalog-numbers -->
 
 Each offered instance carries a **fit** tag measured from a scripted run under

@@ -411,7 +411,7 @@ def test_f08_a_test_the_runner_does_not_collect_is_named(tmp_path: Path, monkeyp
     judged = judge(arguments(), workspace)
     assert judged.complete and judged.new_tests == [] and judged.not_collected == ["tests/test_calc.py::Helper::test_add_sums"]
     found = verdict_of(workspace, reference, submission([], judged.changed_files))
-    assert first_failed(found) == "minimal" and "is not collected by the test runner" in found["message"]
+    assert first_failed(found) == "minimal" and "is not collected by pytest" in found["message"]
 
 
 def test_f09_a_run_that_edits_the_code_is_put_back(tmp_path: Path, monkeypatch) -> None:

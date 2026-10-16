@@ -118,8 +118,14 @@ def ensure_env(env: Env, worker: Path, repo_dir: Path, timings: dict) -> Path:
     lock = catalog.lock_texts()[env.locks[pythons.platform_key()]]
     wanted = {"lock": sha256_bytes(lock.encode()), "repo": str(repo_dir), "paths": list(env.path_entries)}
     if marker.is_file() and read_json(marker) == wanted:
+        for runner in ("nanoagent_pytest_json.py", "nanoagent_django_runner.py"):  # always this build's runners
+            shutil.copyfile(RUNNERS_DIR / runner, venv / runner)
         return venv
     started = time.perf_counter()
+    # One environment per worker at a time: the others go (disk is the limit, not build time).
+    for other in (worker / "venvs").glob("*") if (worker / "venvs").is_dir() else []:
+        if other != venv:
+            shutil.rmtree(other, ignore_errors=True)
     if venv.exists():
         shutil.rmtree(venv)
     venv.parent.mkdir(parents=True, exist_ok=True)
@@ -351,6 +357,7 @@ def main(argv: list[str]) -> int:
     out = BUILD / "oracle"
     out.mkdir(parents=True, exist_ok=True)
     todo = [row for row in rows if args.force or not (out / f"{row['instance_id']}.json").is_file()]
+    todo.sort(key=lambda row: (row["repo"], row["version"]))  # a worker meets one environment after another
     log(f"{len(todo)} of {len(rows)} instances to check, {args.jobs} workers")
     done = 0
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:

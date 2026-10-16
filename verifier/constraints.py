@@ -322,8 +322,9 @@ def verify_task(arguments, output, reference, workspace):
     many = {test: len(cases_of(runs["buggy_1"].get("outcomes", {}), test)) for test in new_tests}
     many = {test: count for test, count in many.items() if count > MAX_CASES}
     most_tests, most_lines, most_files = reference.max_new_tests, reference.max_added_lines, reference.max_changed_files
+    runner = "Django's test runner (it runs unittest TestCase methods)" if str(reference.environment).startswith("django/") else "pytest"
     minimal_note = (
-        f"No new test ran: {shown(not_collected)} is not collected by the test runner, so it is not a test there" if not new_tests and not_collected
+        f"No new test ran: {shown(not_collected)} is not collected by {runner}, so it is not a test there" if not new_tests and not_collected
         else "No new test was added" if not new_tests
         else f"{len(new_tests)} new tests (at most {most_tests})" if len(new_tests) > most_tests
         else f"{added} added lines (at most {most_lines})" if added > most_lines

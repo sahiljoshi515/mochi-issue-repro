@@ -29,7 +29,7 @@
    ],
    "fix_sha256": "98523eeb6147f2d4be05885f8e4f49a8505b3368c2e1ec4ecd39ea9fc880105d",
    "gold": {
-    "added_lines": 34,
+    "added_lines": 36,
     "mode": "append",
     "path": "tests/queries/test_qs_combinators.py",
     "tests": 1
@@ -107,7 +107,7 @@
    ],
    "fix_sha256": "368159ac79ebf4e6772a128199ec8d64b4e5db571d99bce2d0dec42733974e31",
    "gold": {
-    "added_lines": 90,
+    "added_lines": 92,
     "mode": "append",
     "path": "tests/aggregation/tests.py",
     "tests": 1
@@ -185,7 +185,7 @@
    ],
    "fix_sha256": "00d87c8dceb745fb6e4d5b9a7ed128cfc97054d46eb4ba23e82f0d9768eae56f",
    "gold": {
-    "added_lines": 15,
+    "added_lines": 17,
     "mode": "append",
     "path": "tests/test_utils/tests.py",
     "tests": 1
@@ -263,7 +263,7 @@
    ],
    "fix_sha256": "b2453aaccb4103cf8c98e9c27a1f4d73fa3cc0f610e9694a5e54d3870e301c2b",
    "gold": {
-    "added_lines": 58,
+    "added_lines": 60,
     "mode": "append",
     "path": "tests/dbshell/test_postgresql.py",
     "tests": 3
@@ -341,7 +341,7 @@
    ],
    "fix_sha256": "5f79fbb7e321b24ac8090df846218a64ff35048433bc1c818f1cbfd72ad58aab",
    "gold": {
-    "added_lines": 16,
+    "added_lines": 18,
     "mode": "append",
     "path": "tests/utils_tests/test_dateparse.py",
     "tests": 1
@@ -419,7 +419,7 @@
    ],
    "fix_sha256": "07f41206809adfd7ee84e077b441ac4a048e5250ad0e4c5c1667abff8e4bd048",
    "gold": {
-    "added_lines": 31,
+    "added_lines": 33,
     "mode": "append",
     "path": "tests/generic_inline_admin/tests.py",
     "tests": 1
@@ -497,7 +497,7 @@
    ],
    "fix_sha256": "cf203df5a90df3747f2d9a59cb0d02620d70228c29cb0c3477e5509056c19c09",
    "gold": {
-    "added_lines": 28,
+    "added_lines": 30,
     "mode": "append",
     "path": "tests/auth_tests/test_validators.py",
     "tests": 2
@@ -574,7 +574,7 @@
    ],
    "fix_sha256": "3d9645b53ff296d6e932fb375ea417a6186106c60eec6aa74c8319db2c0d820b",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "tests/template_tests/test_engine.py",
     "tests": 1
@@ -651,7 +651,7 @@
    ],
    "fix_sha256": "a0fd6d0a4a1c733a1c6f98cbb524604ea24e643c26c5fcb152be4bfb29fb1c3d",
    "gold": {
-    "added_lines": 5,
+    "added_lines": 7,
     "mode": "append",
     "path": "tests/httpwrappers/tests.py",
     "tests": 1
@@ -731,7 +731,7 @@
    ],
    "fix_sha256": "9ae4408e05d1a96259df33cc7606befd29e043cfb334bfecbf254fd643df0cb8",
    "gold": {
-    "added_lines": 37,
+    "added_lines": 39,
     "mode": "append",
     "path": "tests/timezones/tests.py",
     "tests": 1
@@ -808,7 +808,7 @@
    ],
    "fix_sha256": "077062cb36a86d4934793049aaec9f5e5ed8910c5df8ebf384992d114b531946",
    "gold": {
-    "added_lines": 86,
+    "added_lines": 88,
     "mode": "append",
     "path": "tests/admin_inlines/tests.py",
     "tests": 2
@@ -886,7 +886,7 @@
    ],
    "fix_sha256": "9a949d65f5bc033837aecc943990cd9a49c550dcc3bb820e111385f791991f47",
    "gold": {
-    "added_lines": 19,
+    "added_lines": 21,
     "mode": "append",
     "path": "tests/model_forms/tests.py",
     "tests": 1
@@ -963,7 +963,7 @@
    ],
    "fix_sha256": "a1896338de07ff4fa040d7e692a1c954e44f3cac29f6db8bd7f15820a123b45f",
    "gold": {
-    "added_lines": 10,
+    "added_lines": 12,
     "mode": "append",
     "path": "tests/delete/tests.py",
     "tests": 1
@@ -1040,7 +1040,7 @@
    ],
    "fix_sha256": "2e311025f3a17cb4089d7e9e54928e06c11399cfc1ac07d2eeaf713338a0e618",
    "gold": {
-    "added_lines": 41,
+    "added_lines": 43,
     "mode": "append",
     "path": "tests/utils_tests/test_numberformat.py",
     "tests": 1
@@ -1117,7 +1117,7 @@
    ],
    "fix_sha256": "6d9a0d621741ea9e6a75c38d425a9710dfe7de7a7bb670be9dcb8f18ca45f996",
    "gold": {
-    "added_lines": 39,
+    "added_lines": 41,
     "mode": "append",
     "path": "tests/dbshell/test_postgresql.py",
     "tests": 1
@@ -1194,7 +1194,7 @@
    ],
    "fix_sha256": "eed78ca4d81f792f7caa6f2852d8d3de82d9a800fb729589f2b92be69ced9658",
    "gold": {
-    "added_lines": 39,
+    "added_lines": 41,
     "mode": "append",
     "path": "tests/filtered_relation/tests.py",
     "tests": 1
@@ -1271,7 +1271,7 @@
    ],
    "fix_sha256": "5761045d565f2556d76e80f044ba621211970ca1d9d04d21da7a18938fe0fbdb",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "tests/template_tests/filter_tests/test_addslashes.py",
     "tests": 1
@@ -1361,7 +1361,7 @@
    ],
    "fix_sha256": "e4fc7483fb118b7f599eb23cdd3657e74f6b880f257ebd21a631d3582995e7b4",
    "gold": {
-    "added_lines": 14,
+    "added_lines": 16,
     "mode": "append",
     "path": "tests/user_commands/tests.py",
     "tests": 1
@@ -1438,7 +1438,7 @@
    ],
    "fix_sha256": "e3e2fe9c2eb1ce40f8387f76c46ad82e1e73abe93c15ed336578d9436f19000a",
    "gold": {
-    "added_lines": 15,
+    "added_lines": 17,
     "mode": "append",
     "path": "tests/queries/test_query.py",
     "tests": 1
@@ -1517,7 +1517,7 @@
    ],
    "fix_sha256": "eda6a87fe39c2bc8b3b136c10053d2c59a7134c35224f0fd762b00ad8662b21d",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "tests/urlpatterns/test_resolvers.py",
     "tests": 1
@@ -1596,7 +1596,7 @@
    ],
    "fix_sha256": "15eacae4cdbd410dc9d6d210a565aaf1466679c654974c820c81398886c6a21f",
    "gold": {
-    "added_lines": 28,
+    "added_lines": 30,
     "mode": "append",
     "path": "tests/model_fields/tests.py",
     "tests": 2
@@ -1674,7 +1674,7 @@
    ],
    "fix_sha256": "96ea03285f7bbb0836cf23b036102635ec93497018830e40d3d6844ea6e893b2",
    "gold": {
-    "added_lines": 26,
+    "added_lines": 28,
     "mode": "append",
     "path": "tests/model_forms/tests.py",
     "tests": 1
@@ -1751,7 +1751,7 @@
    ],
    "fix_sha256": "0852350a723751f2b8009bafa4998709c3f7c4f2173c220c7dc041259a61defc",
    "gold": {
-    "added_lines": 23,
+    "added_lines": 25,
     "mode": "append",
     "path": "tests/queries/test_qs_combinators.py",
     "tests": 1
@@ -1828,7 +1828,7 @@
    ],
    "fix_sha256": "367733f3b108fc9a03f26d22c0984699618604de6d7360be45b4d8e4de67864f",
    "gold": {
-    "added_lines": 21,
+    "added_lines": 23,
     "mode": "append",
     "path": "tests/modeladmin/test_checks.py",
     "tests": 1
@@ -1905,7 +1905,7 @@
    ],
    "fix_sha256": "1d7809e0c60ece4579ab1ab8e1ef21f2c22d51de12d8b3af3a5002eb5bba02ce",
    "gold": {
-    "added_lines": 93,
+    "added_lines": 95,
     "mode": "append",
     "path": "tests/aggregation/tests.py",
     "tests": 1
@@ -1982,7 +1982,7 @@
    ],
    "fix_sha256": "7da97e8979686c7a8e8884e857718385f9c40207572ee5ca76e43771a03af9f9",
    "gold": {
-    "added_lines": 21,
+    "added_lines": 23,
     "mode": "append",
     "path": "tests/admin_docs/test_views.py",
     "tests": 1
@@ -2061,7 +2061,7 @@
    ],
    "fix_sha256": "e4e2f3f5febec4ba6e566a4348783425a66d0609c8179b696573f85acef24d8e",
    "gold": {
-    "added_lines": 21,
+    "added_lines": 23,
     "mode": "append",
     "path": "tests/queries/tests.py",
     "tests": 1
@@ -2138,7 +2138,7 @@
    ],
    "fix_sha256": "87a8df03c5a6c48e26c26af2b41d2c9d67e197947dfb94bdbda1f07a3c613d85",
    "gold": {
-    "added_lines": 96,
+    "added_lines": 98,
     "mode": "append",
     "path": "tests/migrations/test_autodetector.py",
     "tests": 1
@@ -2216,7 +2216,7 @@
    ],
    "fix_sha256": "45134a10c54998cc6a8454e4a13ecf9366976fe6876aa64ae59317e229304c3a",
    "gold": {
-    "added_lines": 29,
+    "added_lines": 31,
     "mode": "append",
     "path": "tests/auth_tests/test_forms.py",
     "tests": 2
@@ -2294,7 +2294,7 @@
    ],
    "fix_sha256": "e7cfb008e4f5503b6a74d94e9bb2c4301a133ca0424287540872575d8a51db50",
    "gold": {
-    "added_lines": 142,
+    "added_lines": 144,
     "mode": "append",
     "path": "tests/migrations/test_writer.py",
     "tests": 2
@@ -2372,7 +2372,7 @@
    ],
    "fix_sha256": "30807ea49320fe21c5e54933a8c371bf107f95453d126084ffacbe6ac6740958",
    "gold": {
-    "added_lines": 34,
+    "added_lines": 36,
     "mode": "append",
     "path": "tests/invalid_models_tests/test_models.py",
     "tests": 2
@@ -2450,7 +2450,7 @@
    ],
    "fix_sha256": "b191d42210619eb4b8782204197cded82b2937c4db321e13ca23230475143cc4",
    "gold": {
-    "added_lines": 25,
+    "added_lines": 27,
     "mode": "append",
     "path": "tests/utils_tests/test_http.py",
     "tests": 1
@@ -2528,7 +2528,7 @@
    ],
    "fix_sha256": "8c47d5fdef900230cb6fd10f627d6b0efeb792d704526a476d0ffe6c0e2dd3e9",
    "gold": {
-    "added_lines": 15,
+    "added_lines": 17,
     "mode": "append",
     "path": "tests/forms_tests/tests/test_forms.py",
     "tests": 1
@@ -2607,7 +2607,7 @@
    ],
    "fix_sha256": "c3097c2e23c45888542b92364d2b727bdd0ed58b6527e7cf530e7b75f3006e64",
    "gold": {
-    "added_lines": 9,
+    "added_lines": 11,
     "mode": "append",
     "path": "tests/delete/tests.py",
     "tests": 1
@@ -2684,7 +2684,7 @@
    ],
    "fix_sha256": "b382abb1894bfce82e22ecdfdba4ee2f0e2204848fd62933935d4785652ec85b",
    "gold": {
-    "added_lines": 17,
+    "added_lines": 19,
     "mode": "append",
     "path": "tests/bulk_create/tests.py",
     "tests": 1
@@ -2761,7 +2761,7 @@
    ],
    "fix_sha256": "5df808eec57ca720def54b40bc2695b724f2d62fa767a7586342af4856936cfd",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "tests/model_enums/tests.py",
     "tests": 1
@@ -2838,7 +2838,7 @@
    ],
    "fix_sha256": "bd5d283307e59b9a05f5ca0df57565026fde3fa399c1a067425bfda397bd261d",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "tests/model_fields/tests.py",
     "tests": 1
@@ -2915,7 +2915,7 @@
    ],
    "fix_sha256": "effee99739f097a0c1d323f5d3341bc14cf6eb07ab0add68b52f3447f3abd462",
    "gold": {
-    "added_lines": 12,
+    "added_lines": 14,
     "mode": "append",
     "path": "tests/indexes/tests.py",
     "tests": 1
@@ -2992,7 +2992,7 @@
    ],
    "fix_sha256": "04c9ecae01f74edca1d9ff56d3a9330946ce76573530444ebb67079338a0d913",
    "gold": {
-    "added_lines": 7,
+    "added_lines": 9,
     "mode": "append",
     "path": "tests/queries/test_query.py",
     "tests": 1
@@ -3069,7 +3069,7 @@
    ],
    "fix_sha256": "ff2a1294407a9bc32b7304c56c15106b35f46243f4d601ccd72be5b2d09b5fc6",
    "gold": {
-    "added_lines": 35,
+    "added_lines": 37,
     "mode": "append",
     "path": "tests/admin_changelist/tests.py",
     "tests": 1
@@ -3146,7 +3146,7 @@
    ],
    "fix_sha256": "5cca9d8a9087d9d37fc7449d5c059f9c9441dd9b521d2e2e02e2198e41250c27",
    "gold": {
-    "added_lines": 7,
+    "added_lines": 9,
     "mode": "append",
     "path": "tests/forms_tests/widget_tests/test_checkboxinput.py",
     "tests": 1
@@ -3224,7 +3224,7 @@
    ],
    "fix_sha256": "97ebd53485bbd8c351c8cd1f63f55ba5cc8997e1401ce305dc8040ad351abaeb",
    "gold": {
-    "added_lines": 44,
+    "added_lines": 46,
     "mode": "append",
     "path": "tests/model_inheritance_regress/tests.py",
     "tests": 2
@@ -3301,7 +3301,7 @@
    ],
    "fix_sha256": "104ede2ba3131ad8512548dd6dc6b15e87152b3a82241aba7975a7810dd009ba",
    "gold": {
-    "added_lines": 8,
+    "added_lines": 10,
     "mode": "append",
     "path": "tests/forms_tests/widget_tests/test_fileinput.py",
     "tests": 1
@@ -3379,7 +3379,7 @@
    ],
    "fix_sha256": "d0de5e22f6c38c314279df50abe9c37ce6901ded00e7155d7958e753d4d624f9",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "tests/model_enums/tests.py",
     "tests": 1
@@ -3456,7 +3456,7 @@
    ],
    "fix_sha256": "5b01ba6570e402108145db119391aed9bf82b0030d8ba41b6e4a56bd3b9446d2",
    "gold": {
-    "added_lines": 17,
+    "added_lines": 19,
     "mode": "append",
     "path": "tests/admin_utils/tests.py",
     "tests": 1
@@ -3534,7 +3534,7 @@
    ],
    "fix_sha256": "88a576600f625378c478021c4415421bda24b1146750e27616b7f4b47d855384",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "tests/invalid_models_tests/test_models.py",
     "tests": 1
@@ -3613,7 +3613,7 @@
    ],
    "fix_sha256": "a1f6c1f9598eda33d4de4b85f018d759390b8e6c951af3f554b9df5b90ff7862",
    "gold": {
-    "added_lines": 35,
+    "added_lines": 37,
     "mode": "append",
     "path": "tests/project_template/test_settings.py",
     "tests": 1
@@ -3690,7 +3690,7 @@
    ],
    "fix_sha256": "a99542c2cd4921f681ec42111964372a0d6dffbfc717c8f5ab06b0b5b63abc63",
    "gold": {
-    "added_lines": 48,
+    "added_lines": 50,
     "mode": "append",
     "path": "tests/admin_widgets/tests.py",
     "tests": 1
@@ -3768,7 +3768,7 @@
    ],
    "fix_sha256": "4092d481eddfdf2c6cb1201f684edc689699a27af77bfa78590187f92864191a",
    "gold": {
-    "added_lines": 27,
+    "added_lines": 29,
     "mode": "append",
     "path": "tests/backends/tests.py",
     "tests": 1
@@ -3846,7 +3846,7 @@
    ],
    "fix_sha256": "f49018031142900beff2cb1c53fabd0af5a562aa1cfe2c4519344c2fbfaa8c5e",
    "gold": {
-    "added_lines": 110,
+    "added_lines": 112,
     "mode": "append",
     "path": "tests/migrations/test_autodetector.py",
     "tests": 1
@@ -3924,7 +3924,7 @@
    ],
    "fix_sha256": "475a7b43e17ee202e4c2acd64a5cdfe0a1aa9960c31b64031e1407918868603c",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "tests/invalid_models_tests/test_models.py",
     "tests": 1
@@ -4001,7 +4001,7 @@
    ],
    "fix_sha256": "45ffde993dd30979b2bac23848a26283f73fd0aeab0a23525499a4034f46c0c0",
    "gold": {
-    "added_lines": 7,
+    "added_lines": 9,
     "mode": "append",
     "path": "tests/delete/tests.py",
     "tests": 1
@@ -4079,7 +4079,7 @@
    ],
    "fix_sha256": "b4d8de8ef58708861d0cedce73104e3eddca69495a0b5ae8e5c809849bebe6de",
    "gold": {
-    "added_lines": 8,
+    "added_lines": 10,
     "mode": "append",
     "path": "tests/expressions/tests.py",
     "tests": 2
@@ -4157,7 +4157,7 @@
    ],
    "fix_sha256": "fa928203a98f8e88897bd3435095cd22a4e44a74a6fd88a98624ae0e611596fb",
    "gold": {
-    "added_lines": 19,
+    "added_lines": 21,
     "mode": "append",
     "path": "tests/model_fields/test_decimalfield.py",
     "tests": 1
@@ -4235,7 +4235,7 @@
    ],
    "fix_sha256": "ec15119cfa9f22a9c176c136a263118003a7d8abb7bd5836bbdbec2830822500",
    "gold": {
-    "added_lines": 32,
+    "added_lines": 34,
     "mode": "append",
     "path": "tests/migrations/test_state.py",
     "tests": 1
@@ -4315,7 +4315,7 @@
    ],
    "fix_sha256": "6c3817c1f9ac977ee2de4d35a570e9edda3fc5c5da703145875f6bb9d0ceab56",
    "gold": {
-    "added_lines": 93,
+    "added_lines": 95,
     "mode": "append",
     "path": "tests/expressions/tests.py",
     "tests": 1
@@ -4393,7 +4393,7 @@
    ],
    "fix_sha256": "94a9113eaa93a0d6e30c44a0f03c650e187e79ecaa65600993f33f0d4c492538",
    "gold": {
-    "added_lines": 111,
+    "added_lines": 113,
     "mode": "append",
     "path": "tests/expressions/tests.py",
     "tests": 3
@@ -4470,7 +4470,7 @@
    ],
    "fix_sha256": "50f03b9d6988fb94bce8f9d7086bdd116853c448d9cfa2543e9735ebc7b12d00",
    "gold": {
-    "added_lines": 15,
+    "added_lines": 17,
     "mode": "append",
     "path": "tests/queries/test_qs_combinators.py",
     "tests": 1
@@ -4549,7 +4549,7 @@
    ],
    "fix_sha256": "72c9740f89e88304565d49a9aa1c37d38633215b9fd69aaca3a9f277821b02cf",
    "gold": {
-    "added_lines": 12,
+    "added_lines": 14,
     "mode": "append",
     "path": "tests/responses/test_cookie.py",
     "tests": 2
@@ -4629,7 +4629,7 @@
    ],
    "fix_sha256": "e5289566e5f9bfe936d6339b7f2562207ba34f90d3a1f10b2f08194a0e5b5166",
    "gold": {
-    "added_lines": 40,
+    "added_lines": 42,
     "mode": "append",
     "path": "tests/forms_tests/tests/test_validators.py",
     "tests": 3
@@ -4706,7 +4706,7 @@
    ],
    "fix_sha256": "3f22504c0339aed615bca366ebb07b5f2a0cf7534f29393b7068875d1d3ef09e",
    "gold": {
-    "added_lines": 24,
+    "added_lines": 26,
     "mode": "append",
     "path": "tests/generic_views/test_base.py",
     "tests": 1
@@ -4783,7 +4783,7 @@
    ],
    "fix_sha256": "dd710257441cb97dd0c9acd6bd50e8abb3bb5eb383897416b7d446a8bb4a1a36",
    "gold": {
-    "added_lines": 18,
+    "added_lines": 20,
     "mode": "append",
     "path": "tests/file_storage/tests.py",
     "tests": 1
@@ -4860,7 +4860,7 @@
    ],
    "fix_sha256": "b0166cafb1326cd10fdedfadf1580ba7020896066cef8b7dbff30220c261a84c",
    "gold": {
-    "added_lines": 58,
+    "added_lines": 60,
     "mode": "append",
     "path": "tests/model_fields/test_jsonfield.py",
     "tests": 1
@@ -4937,7 +4937,7 @@
    ],
    "fix_sha256": "bd40fc23605757271f7a59a2aa950fe72647448b43cfd5690071570d943f0db4",
    "gold": {
-    "added_lines": 34,
+    "added_lines": 36,
     "mode": "append",
     "path": "tests/db_functions/datetime/test_extract_trunc.py",
     "tests": 1
@@ -5014,7 +5014,7 @@
    ],
    "fix_sha256": "45dcfa367768ba23f811f8a00492ea4a5d812a4b932a46fb623ca1869383c15a",
    "gold": {
-    "added_lines": 31,
+    "added_lines": 33,
     "mode": "append",
     "path": "tests/model_fields/tests.py",
     "tests": 1
@@ -5091,7 +5091,7 @@
    ],
    "fix_sha256": "8a616a0504bacd3be5dbb103ea8785ed4276f11cbe1fa441394e90cd5205f307",
    "gold": {
-    "added_lines": 29,
+    "added_lines": 31,
     "mode": "append",
     "path": "tests/queryset_pickle/tests.py",
     "tests": 2
@@ -5168,7 +5168,7 @@
    ],
    "fix_sha256": "cb1afa47138b17aa28c6296c57ceb7e9d0cdf781dd6cb89bd3f9a02dd6776f18",
    "gold": {
-    "added_lines": 18,
+    "added_lines": 20,
     "mode": "append",
     "path": "tests/files/tests.py",
     "tests": 2
@@ -5245,7 +5245,7 @@
    ],
    "fix_sha256": "c7e2add56ee45e8ff3f0f58117dc20fce01f9f773c0318f936092a80e021afe8",
    "gold": {
-    "added_lines": 14,
+    "added_lines": 16,
     "mode": "append",
     "path": "tests/queries/tests.py",
     "tests": 2
@@ -5323,7 +5323,7 @@
    ],
    "fix_sha256": "c8370211cbf37387fa30af6468cc52c0078a51e80fa36168001daa7b7071e600",
    "gold": {
-    "added_lines": 12,
+    "added_lines": 14,
     "mode": "append",
     "path": "tests/forms_tests/field_tests/test_jsonfield.py",
     "tests": 1
@@ -5401,7 +5401,7 @@
    ],
    "fix_sha256": "86c49e25f321f44a32b87fca0b77743d92c977b1fd3f076c8c860b3cfb933f10",
    "gold": {
-    "added_lines": 30,
+    "added_lines": 32,
     "mode": "append",
     "path": "tests/view_tests/tests/test_debug.py",
     "tests": 1
@@ -5478,7 +5478,7 @@
    ],
    "fix_sha256": "d7d2e32da2597998ad7e0d2a104b70aa2a9232264ee4ab22be6634b3488c7c43",
    "gold": {
-    "added_lines": 19,
+    "added_lines": 21,
     "mode": "append",
     "path": "tests/auth_tests/test_checks.py",
     "tests": 1
@@ -5555,7 +5555,7 @@
    ],
    "fix_sha256": "7d075ad41da5ec22e28d0b835d7fd7c90adce5643aa3da5c8019ec47e93740c4",
    "gold": {
-    "added_lines": 98,
+    "added_lines": 100,
     "mode": "append",
     "path": "tests/aggregation/tests.py",
     "tests": 1
@@ -5632,7 +5632,7 @@
    ],
    "fix_sha256": "ba7ed1d4001a3c163610b60e1784459414c19490ce01c7cd30bf98681b0cc0d8",
    "gold": {
-    "added_lines": 20,
+    "added_lines": 22,
     "mode": "append",
     "path": "tests/expressions/tests.py",
     "tests": 1
@@ -5709,7 +5709,7 @@
    ],
    "fix_sha256": "a7ef5b1163653d4a1c04cad1aafdcb9c75d9516152157c21d0e25a4866da6748",
    "gold": {
-    "added_lines": 22,
+    "added_lines": 24,
     "mode": "append",
     "path": "tests/utils_tests/test_dateformat.py",
     "tests": 1
@@ -5786,7 +5786,7 @@
    ],
    "fix_sha256": "b38542d1f27a7223f0f5567b227feba4fa0f68475aaaa73f647adf4ea48e0cc2",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "tests/auth_tests/test_forms.py",
     "tests": 1
@@ -5863,7 +5863,7 @@
    ],
    "fix_sha256": "74ee6971f64ed7e3b0fb41ca9607400ff00a40021ba27b0c51b8e6e0a3f7f98e",
    "gold": {
-    "added_lines": 64,
+    "added_lines": 66,
     "mode": "append",
     "path": "tests/migrations/test_optimizer.py",
     "tests": 1
@@ -5940,7 +5940,7 @@
    ],
    "fix_sha256": "932a25fed796427942053519cf07b34b9243462dc0b33147f8fd5e6d204b10f5",
    "gold": {
-    "added_lines": 37,
+    "added_lines": 39,
     "mode": "append",
     "path": "tests/utils_tests/test_functional.py",
     "tests": 1
@@ -6018,7 +6018,7 @@
    ],
    "fix_sha256": "429483cfe719ab7f57eb64984362f56dcce1ace95c6fa2c7beb280f918033199",
    "gold": {
-    "added_lines": 27,
+    "added_lines": 29,
     "mode": "append",
     "path": "tests/middleware_exceptions/tests.py",
     "tests": 1
@@ -6095,7 +6095,7 @@
    ],
    "fix_sha256": "0b1fce9290e4e0ba7cb493a33fa2ef34f2cc6d96f2faaccb8e8cf4a285558205",
    "gold": {
-    "added_lines": 35,
+    "added_lines": 37,
     "mode": "append",
     "path": "tests/migrations/test_loader.py",
     "tests": 1
@@ -6172,7 +6172,7 @@
    ],
    "fix_sha256": "48c30978a5ac44b9e49d08fe05b8a582d4228362411185ab769bb3bb337f9ef7",
    "gold": {
-    "added_lines": 10,
+    "added_lines": 12,
     "mode": "append",
     "path": "tests/backends/sqlite/tests.py",
     "tests": 1
@@ -6249,7 +6249,7 @@
    ],
    "fix_sha256": "f87ad9a029328a145916d6c2693043fe093be2d6fe636605b59709ce99178dab",
    "gold": {
-    "added_lines": 35,
+    "added_lines": 37,
     "mode": "append",
     "path": "tests/check_framework/test_model_checks.py",
     "tests": 2
@@ -6327,7 +6327,7 @@
    ],
    "fix_sha256": "c497087a56ac25d050b099dbd5c08a4724d100fcc4f76105dba6a076557a4a63",
    "gold": {
-    "added_lines": 13,
+    "added_lines": 15,
     "mode": "append",
     "path": "tests/forms_tests/tests/test_error_messages.py",
     "tests": 1
@@ -6405,7 +6405,7 @@
    ],
    "fix_sha256": "15c067a3f0ff5f31fc8160b54e7e2e8c80f34d2d6b83a214d22df4338bc7b7d0",
    "gold": {
-    "added_lines": 64,
+    "added_lines": 66,
     "mode": "append",
     "path": "tests/expressions/tests.py",
     "tests": 2
@@ -6482,7 +6482,7 @@
    ],
    "fix_sha256": "8d725a6aa255e0646c36d5c3ee02f7863c05ec5c19faece666207fa16d37ee89",
    "gold": {
-    "added_lines": 28,
+    "added_lines": 30,
     "mode": "append",
     "path": "tests/forms_tests/field_tests/test_multivaluefield.py",
     "tests": 1
@@ -6560,7 +6560,7 @@
    ],
    "fix_sha256": "ec266dba0e3d62883b242d07c73e7cb2cf359e17fef36fb88133504742f13568",
    "gold": {
-    "added_lines": 7,
+    "added_lines": 9,
     "mode": "append",
     "path": "tests/utils_tests/test_datastructures.py",
     "tests": 1
@@ -6637,7 +6637,7 @@
    ],
    "fix_sha256": "72dad77354825f18513f90daf025dc005d7aef00bf2407617f2b89233af0d879",
    "gold": {
-    "added_lines": 28,
+    "added_lines": 30,
     "mode": "append",
     "path": "tests/ordering/tests.py",
     "tests": 1
@@ -6714,7 +6714,7 @@
    ],
    "fix_sha256": "e37f575c70fb84d1dc66b1fcaeefff49c519c9b4c46a7665726b60f95b2df12b",
    "gold": {
-    "added_lines": 24,
+    "added_lines": 26,
     "mode": "append",
     "path": "tests/queries/test_q.py",
     "tests": 3
@@ -6793,7 +6793,7 @@
    ],
    "fix_sha256": "61d14e3a2a18ccca02273a04b47f56e5b49f37ed037f684c2207aecce90a1816",
    "gold": {
-    "added_lines": 30,
+    "added_lines": 32,
     "mode": "append",
     "path": "tests/urlpatterns_reverse/tests.py",
     "tests": 2
@@ -6871,7 +6871,7 @@
    ],
    "fix_sha256": "df02fc2e1b8a022b44a889c026750b2808bb6e72378afec2e4dc40d61a53047a",
    "gold": {
-    "added_lines": 51,
+    "added_lines": 53,
     "mode": "append",
     "path": "tests/db_functions/datetime/test_extract_trunc.py",
     "tests": 1
@@ -6948,7 +6948,7 @@
    ],
    "fix_sha256": "9e43b0a1c208f95b7bd8ea7b548d2ed227dacf1ac505c574f667e3c9c5d08e08",
    "gold": {
-    "added_lines": 14,
+    "added_lines": 16,
     "mode": "append",
     "path": "tests/model_options/test_default_pk.py",
     "tests": 1
@@ -7027,7 +7027,7 @@
    ],
    "fix_sha256": "ed8be697b5db400ec850270d66b4e57ca0aebc2677fba7c6094862947d828c26",
    "gold": {
-    "added_lines": 24,
+    "added_lines": 26,
     "mode": "append",
     "path": "tests/dbshell/test_postgresql.py",
     "tests": 2
@@ -7105,7 +7105,7 @@
    ],
    "fix_sha256": "e094ac74b6c54fb4c6f5a39c319f2cf361b68c376649498b42c7ca452c6daabc",
    "gold": {
-    "added_lines": 93,
+    "added_lines": 95,
     "mode": "append",
     "path": "tests/aggregation_regress/tests.py",
     "tests": 1
@@ -7182,7 +7182,7 @@
    ],
    "fix_sha256": "ab41fadaa3fb962bbc9f8a570ed936a290e68c9ba7fdbf0a95b0ba394da9c222",
    "gold": {
-    "added_lines": 13,
+    "added_lines": 15,
     "mode": "append",
     "path": "tests/utils_tests/test_dateformat.py",
     "tests": 1
@@ -7260,7 +7260,7 @@
    ],
    "fix_sha256": "e2ed16289f208a60f6c662e66638dd658db39c176dbacad4f6cd9b815dc52769",
    "gold": {
-    "added_lines": 64,
+    "added_lines": 66,
     "mode": "append",
     "path": "tests/dbshell/test_mysql.py",
     "tests": 2
@@ -7337,7 +7337,7 @@
    ],
    "fix_sha256": "25cefd64806098033ac71fda878e83bccf0f0ae27cd7b7e417f60159f8db75d8",
    "gold": {
-    "added_lines": 47,
+    "added_lines": 49,
     "mode": "append",
     "path": "tests/admin_views/tests.py",
     "tests": 2
@@ -7414,7 +7414,7 @@
    ],
    "fix_sha256": "cbd2d367da438b65169359ba5de51ae828164c6a926c25a600fa09c8ecd797c0",
    "gold": {
-    "added_lines": 83,
+    "added_lines": 85,
     "mode": "append",
     "path": "tests/schema/tests.py",
     "tests": 1
@@ -7492,7 +7492,7 @@
    ],
    "fix_sha256": "752075e596476fd35b634c15bc3bf10467127d3ffe336d94cdc861c1ba7cbd86",
    "gold": {
-    "added_lines": 27,
+    "added_lines": 29,
     "mode": "append",
     "path": "tests/migrations/test_executor.py",
     "tests": 1
@@ -7569,7 +7569,7 @@
    ],
    "fix_sha256": "b4a7db211c190cd559d8c553d7f4c029aae2114397af47ac0051fe11e17ef39c",
    "gold": {
-    "added_lines": 48,
+    "added_lines": 50,
     "mode": "append",
     "path": "tests/forms_tests/tests/test_forms.py",
     "tests": 2
@@ -7646,7 +7646,7 @@
    ],
    "fix_sha256": "f7f6ee8991f4ea436f1a5cafaf21b3f9af1b4a708afd17ff1b27c699488d0306",
    "gold": {
-    "added_lines": 30,
+    "added_lines": 32,
     "mode": "append",
     "path": "tests/utils_tests/test_html.py",
     "tests": 1
@@ -7723,7 +7723,7 @@
    ],
    "fix_sha256": "ed909ed2511952613c6751c590a0b7fef74fe721ee37d767c432427a86a6f8af",
    "gold": {
-    "added_lines": 24,
+    "added_lines": 26,
     "mode": "append",
     "path": "tests/queries/test_bulk_update.py",
     "tests": 3
@@ -7800,7 +7800,7 @@
    ],
    "fix_sha256": "b86a035653ee3b5dabb56972ff8895b08b514e6de5a603e194ceeb9ed227f7c8",
    "gold": {
-    "added_lines": 47,
+    "added_lines": 49,
     "mode": "append",
     "path": "tests/migrations/test_writer.py",
     "tests": 1
@@ -7877,7 +7877,7 @@
    ],
    "fix_sha256": "cbc3f2704cd4eb268f81bb96c2c7af7ccbc72ba7929a2624dc055bc06eaccf71",
    "gold": {
-    "added_lines": 104,
+    "added_lines": 106,
     "mode": "append",
     "path": "tests/forms_tests/tests/test_formsets.py",
     "tests": 3
@@ -7956,7 +7956,7 @@
    ],
    "fix_sha256": "69262a38ecda46e4919c388a92bb29beb563dab2625381708d355a98466834ec",
    "gold": {
-    "added_lines": 46,
+    "added_lines": 48,
     "mode": "append",
     "path": "tests/forms_tests/tests/test_forms.py",
     "tests": 2
@@ -8033,7 +8033,7 @@
    ],
    "fix_sha256": "7c985ddf2bb66f35e5afbc7106994c75ab036880ba31d392f19d4713e1d16f5c",
    "gold": {
-    "added_lines": 67,
+    "added_lines": 69,
     "mode": "append",
     "path": "tests/model_formsets/tests.py",
     "tests": 3
@@ -8111,7 +8111,7 @@
    ],
    "fix_sha256": "53ef09b36c3c1ed4cd4b99a2c13075a54b42fcbac0803e527af11ef6a4703dcc",
    "gold": {
-    "added_lines": 44,
+    "added_lines": 46,
     "mode": "append",
     "path": "tests/admin_views/test_autocomplete_view.py",
     "tests": 1
@@ -8188,7 +8188,7 @@
    ],
    "fix_sha256": "67f6a80384f255931186b6ff6c79727b0e8edae3fb7d0e4850b8fba931a910f7",
    "gold": {
-    "added_lines": 8,
+    "added_lines": 10,
     "mode": "append",
     "path": "tests/migrations/test_state.py",
     "tests": 1
@@ -8265,7 +8265,7 @@
    ],
    "fix_sha256": "1c83d9dec46fd4b66504230743f4884ddf30293f4d6a5975adee81b8fc5c167d",
    "gold": {
-    "added_lines": 9,
+    "added_lines": 11,
     "mode": "append",
     "path": "tests/utils_tests/test_autoreload.py",
     "tests": 1
@@ -8342,7 +8342,7 @@
    ],
    "fix_sha256": "96d2dfb5441604f64daf06f4bc5ce0877dd5ab7db83a11835d1201d067ca92a6",
    "gold": {
-    "added_lines": 27,
+    "added_lines": 29,
     "mode": "append",
     "path": "tests/decorators/tests.py",
     "tests": 1
@@ -8420,7 +8420,7 @@
    ],
    "fix_sha256": "f8e961d2a0cd91d62e3258f66486f81621707ef2e376813d96c5e48f094eb07b",
    "gold": {
-    "added_lines": 26,
+    "added_lines": 28,
     "mode": "append",
     "path": "tests/utils_tests/test_timezone.py",
     "tests": 1
@@ -8498,7 +8498,7 @@
    ],
    "fix_sha256": "227ed83508e423148cbe02a99e1b1f202116351965fddd4afd681ab17b6bfc2e",
    "gold": {
-    "added_lines": 13,
+    "added_lines": 15,
     "mode": "append",
     "path": "tests/model_forms/test_modelchoicefield.py",
     "tests": 1
@@ -8576,7 +8576,7 @@
    ],
    "fix_sha256": "fccaeb2cb82e0371ae3dad2714cbe18a630ea4508beafb3394932a0828437cf1",
    "gold": {
-    "added_lines": 118,
+    "added_lines": 120,
     "mode": "append",
     "path": "tests/migrations/test_operations.py",
     "tests": 1
@@ -8653,7 +8653,7 @@
    ],
    "fix_sha256": "b8eeba7a9fb19395d8aa6f4a6e5ea6314cdc0b4305f8a93fb5d52b96f2bf5a6f",
    "gold": {
-    "added_lines": 41,
+    "added_lines": 43,
     "mode": "append",
     "path": "tests/i18n/tests.py",
     "tests": 1
@@ -8732,7 +8732,7 @@
    ],
    "fix_sha256": "ca566f4c3bccc161a9c709789a26836368611a67161009bbe62b1acf24961594",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "tests/template_tests/filter_tests/test_json_script.py",
     "tests": 1
@@ -8810,7 +8810,7 @@
    ],
    "fix_sha256": "9027ea1fe3294c58a5e144b66167851e4aa1c494a2044a1eb0eee61b14fdb28c",
    "gold": {
-    "added_lines": 113,
+    "added_lines": 115,
     "mode": "append",
     "path": "tests/migrations/test_autodetector.py",
     "tests": 1
@@ -8888,7 +8888,7 @@
    ],
    "fix_sha256": "170b3d56e7911cf50bd963ad5d5e2f6f290d8b70148dc3977e6a84fbccdcdc11",
    "gold": {
-    "added_lines": 17,
+    "added_lines": 19,
     "mode": "append",
     "path": "tests/messages_tests/tests.py",
     "tests": 1
@@ -8966,7 +8966,7 @@
    ],
    "fix_sha256": "6cab45685b6672a19d41a31601d56361225bad7928c5cf7c1b1079187941bef5",
    "gold": {
-    "added_lines": 15,
+    "added_lines": 17,
     "mode": "append",
     "path": "tests/expressions/tests.py",
     "tests": 2
@@ -9044,7 +9044,7 @@
    ],
    "fix_sha256": "2d3a111f45a543ce10f1055d8fa14679bd19902ff850a0a163281360a95f7f9e",
    "gold": {
-    "added_lines": 21,
+    "added_lines": 23,
     "mode": "append",
     "path": "tests/migrations/test_executor.py",
     "tests": 1
@@ -9122,7 +9122,7 @@
    ],
    "fix_sha256": "e3f74ce7e7722d34086a2a87fa81a5a654a28c11e93ab8e0c2b5d8dc64df0095",
    "gold": {
-    "added_lines": 24,
+    "added_lines": 26,
     "mode": "append",
     "path": "tests/expressions/tests.py",
     "tests": 1
@@ -9200,7 +9200,7 @@
    ],
    "fix_sha256": "5c9b92a2d49448398b6cb1b8a4b55761d6c5e809e499e7cb16e277746bd649be",
    "gold": {
-    "added_lines": 87,
+    "added_lines": 89,
     "mode": "append",
     "path": "tests/schema/tests.py",
     "tests": 1
@@ -9278,7 +9278,7 @@
    ],
    "fix_sha256": "44eecf713666607bcfd5e9e33a786339fe7e82a26bbe6cf53e64252034648c69",
    "gold": {
-    "added_lines": 24,
+    "added_lines": 26,
     "mode": "append",
     "path": "tests/prefetch_related/tests.py",
     "tests": 1
@@ -9355,7 +9355,7 @@
    ],
    "fix_sha256": "dd19fbbb798dd2c982213626ce7cc38a457efc858d2df02621d80ea1e288687b",
    "gold": {
-    "added_lines": 10,
+    "added_lines": 12,
     "mode": "append",
     "path": "tests/model_fields/tests.py",
     "tests": 1
@@ -9432,7 +9432,7 @@
    ],
    "fix_sha256": "ae13d00936775e006d9513037d07347bbe1c8946256017b5715132a497a3ae7f",
    "gold": {
-    "added_lines": 12,
+    "added_lines": 14,
     "mode": "append",
     "path": "tests/queries/test_bulk_update.py",
     "tests": 1
@@ -9509,7 +9509,7 @@
    ],
    "fix_sha256": "b64daa76bf94a4a20d4d845bd2b91fb58b719ca0a1a81c001b09608220ed782d",
    "gold": {
-    "added_lines": 89,
+    "added_lines": 91,
     "mode": "append",
     "path": "tests/aggregation/tests.py",
     "tests": 1
@@ -9586,7 +9586,7 @@
    ],
    "fix_sha256": "d4f915993e6751298d27fdf35caa088e5be03cf9ba5dc2dd9dd59728e45f7e6b",
    "gold": {
-    "added_lines": 114,
+    "added_lines": 116,
     "mode": "append",
     "path": "tests/migrations/test_autodetector.py",
     "tests": 1
@@ -9663,7 +9663,7 @@
    ],
    "fix_sha256": "86ddf1a328d1fb80022b0418ffa5c5bde491634c2540d7ef60aae2b02edadd6d",
    "gold": {
-    "added_lines": 7,
+    "added_lines": 9,
     "mode": "append",
     "path": "tests/expressions/tests.py",
     "tests": 1
@@ -9740,7 +9740,7 @@
    ],
    "fix_sha256": "d789423a66de4729ffafea66530883359e4bfd23f6885fd280305853b76f1e9f",
    "gold": {
-    "added_lines": 50,
+    "added_lines": 52,
     "mode": "append",
     "path": "tests/admin_widgets/tests.py",
     "tests": 1
@@ -9817,7 +9817,7 @@
    ],
    "fix_sha256": "3bfa015d6787bb5ab617ffd5519795131b5f8f5df2294661ceb1c1e299225a47",
    "gold": {
-    "added_lines": 56,
+    "added_lines": 58,
     "mode": "append",
     "path": "tests/migrations/test_optimizer.py",
     "tests": 1
@@ -9894,7 +9894,7 @@
    ],
    "fix_sha256": "ce31da0f4a72554cde0262e34cbb6e7c978ba8b0220aeda521715f11bf60f511",
    "gold": {
-    "added_lines": 68,
+    "added_lines": 70,
     "mode": "append",
     "path": "tests/model_fields/test_jsonfield.py",
     "tests": 1
@@ -9971,7 +9971,7 @@
    ],
    "fix_sha256": "ceef43e95a8d882b99bc77e779fb5daae9af18c20d682c015b1f5fbbaee195fd",
    "gold": {
-    "added_lines": 58,
+    "added_lines": 60,
     "mode": "append",
     "path": "tests/filtered_relation/tests.py",
     "tests": 1
@@ -10049,7 +10049,7 @@
    ],
    "fix_sha256": "21a16cd2075ee98d03798302d693e0d49a9eac2df4bb30bd8ddc996326a26e12",
    "gold": {
-    "added_lines": 89,
+    "added_lines": 91,
     "mode": "append",
     "path": "tests/schema/tests.py",
     "tests": 1
@@ -10127,7 +10127,7 @@
    ],
    "fix_sha256": "5e8e9ba00474f521ef63e85e42edb2d51e2566ad114d6ff7c62e1d64dbadd832",
    "gold": {
-    "added_lines": 12,
+    "added_lines": 14,
     "mode": "append",
     "path": "tests/model_inheritance_regress/tests.py",
     "tests": 2
@@ -10204,7 +10204,7 @@
    ],
    "fix_sha256": "541931ea346593d3b8d0f80724b337efb409c53b3587070ae0ef2b4b72868ff6",
    "gold": {
-    "added_lines": 12,
+    "added_lines": 14,
     "mode": "append",
     "path": "tests/model_fields/test_jsonfield.py",
     "tests": 1
@@ -10283,7 +10283,7 @@
    ],
    "fix_sha256": "8233fcbec00662959c2f9ca04e7bbc1e355abfa41116c026410d580d97bb8c2f",
    "gold": {
-    "added_lines": 33,
+    "added_lines": 35,
     "mode": "append",
     "path": "tests/template_tests/test_autoreloader.py",
     "tests": 1
@@ -10360,7 +10360,7 @@
    ],
    "fix_sha256": "7d0932bd7b423b787a0b7e34ef3875efcbf1e9a54987ae7e3094db2b4987f748",
    "gold": {
-    "added_lines": 51,
+    "added_lines": 53,
     "mode": "append",
     "path": "tests/migrations/test_operations.py",
     "tests": 1
@@ -10437,7 +10437,7 @@
    ],
    "fix_sha256": "2fdd6b1bc7201f28c9eaf734652e6431eaea51114b75d9b35fe43ea0e2ce066b",
    "gold": {
-    "added_lines": 73,
+    "added_lines": 75,
     "mode": "append",
     "path": "tests/basic/tests.py",
     "tests": 1
@@ -10515,7 +10515,7 @@
    ],
    "fix_sha256": "577ccd1af59a0bcedb2d9c5570e4f6798c499fc83928de556ba56c20ded48d2e",
    "gold": {
-    "added_lines": 39,
+    "added_lines": 41,
     "mode": "append",
     "path": "tests/migrations/test_operations.py",
     "tests": 1
@@ -10593,7 +10593,7 @@
    ],
    "fix_sha256": "ab8a4ba2835ccbb1080f3b2a9dbb3d9206df300989b2090ec23d617549842550",
    "gold": {
-    "added_lines": 22,
+    "added_lines": 24,
     "mode": "append",
     "path": "tests/i18n/tests.py",
     "tests": 1
@@ -10672,7 +10672,7 @@
    ],
    "fix_sha256": "9ddef266c78908826b1873abc696b10a6da5b0b14c97ec1071b5edfeb8495ee7",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "tests/proxy_models/tests.py",
     "tests": 1
@@ -10750,7 +10750,7 @@
    ],
    "fix_sha256": "d23e1d4544ee70e3e7e9773d80632826d9bd3da37f5e23a2b9570826fa7023c5",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "tests/dbshell/test_postgresql.py",
     "tests": 1
@@ -10828,7 +10828,7 @@
    ],
    "fix_sha256": "4365d72ea378ade486b73aa06016bee46cd0c3ed122a34404ce4d66fc4c6a1e2",
    "gold": {
-    "added_lines": 46,
+    "added_lines": 48,
     "mode": "append",
     "path": "tests/template_tests/filter_tests/test_floatformat.py",
     "tests": 1
@@ -10906,7 +10906,7 @@
    ],
    "fix_sha256": "aa0834fff44806029f812e44e3738a344c15bacec5a08335212a8c43600c1b0b",
    "gold": {
-    "added_lines": 35,
+    "added_lines": 37,
     "mode": "append",
     "path": "tests/model_forms/tests.py",
     "tests": 2
@@ -10983,7 +10983,7 @@
    ],
    "fix_sha256": "8c862636e4fc6f4e8fe57d594ba1d0ea80c178b2dfa76e5ed1aeedf8816e00c2",
    "gold": {
-    "added_lines": 55,
+    "added_lines": 57,
     "mode": "append",
     "path": "tests/expressions_case/tests.py",
     "tests": 1
@@ -11060,7 +11060,7 @@
    ],
    "fix_sha256": "bbb8d0c537cad1f83cc69e1a3f91b3b21e7dbc54f6e8777747e1aadeebe4e8f4",
    "gold": {
-    "added_lines": 49,
+    "added_lines": 51,
     "mode": "append",
     "path": "tests/prefetch_related/tests.py",
     "tests": 3
@@ -11137,7 +11137,7 @@
    ],
    "fix_sha256": "505f41001496ddf9ba0b25fd1890a35001b48e17c43c6219ab9f05bf38879147",
    "gold": {
-    "added_lines": 81,
+    "added_lines": 83,
     "mode": "append",
     "path": "tests/migrations/test_autodetector.py",
     "tests": 1
@@ -11216,7 +11216,7 @@
    ],
    "fix_sha256": "6c6c9fc490767cb2fbdcb99d0da38ae6e5a84e0f1edb2577ac42f6cd619f93ea",
    "gold": {
-    "added_lines": 143,
+    "added_lines": 145,
     "mode": "append",
     "path": "tests/annotations/tests.py",
     "tests": 2
@@ -11293,7 +11293,7 @@
    ],
    "fix_sha256": "ee0a1ef29dd7866b8cc54bf216472358262a9532e41ef2c9c4fe37b16a674e8a",
    "gold": {
-    "added_lines": 28,
+    "added_lines": 30,
     "mode": "append",
     "path": "tests/expressions/tests.py",
     "tests": 1
@@ -11370,7 +11370,7 @@
    ],
    "fix_sha256": "138d0f4718704c149e0d700931a1996a1c9f8ac11801f6241e9015d47695a49b",
    "gold": {
-    "added_lines": 71,
+    "added_lines": 73,
     "mode": "append",
     "path": "tests/admin_changelist/tests.py",
     "tests": 1
@@ -11447,7 +11447,7 @@
    ],
    "fix_sha256": "71b5cb2efc724b19e93f0047abda1c91e87bfa090981881e7a56bbac65c128d1",
    "gold": {
-    "added_lines": 29,
+    "added_lines": 31,
     "mode": "append",
     "path": "tests/migrations/test_commands.py",
     "tests": 1
@@ -11524,7 +11524,7 @@
    ],
    "fix_sha256": "11df4bc8da7d1c195e5ab096b09ef2507a9cd9a8c7bac87ea6e0ee919b1ba677",
    "gold": {
-    "added_lines": 23,
+    "added_lines": 25,
     "mode": "append",
     "path": "tests/async/tests.py",
     "tests": 1
@@ -11601,7 +11601,7 @@
    ],
    "fix_sha256": "313824e93df93d122670b639d47c68a2c227087b6a22511a2f7bb72b7116cf43",
    "gold": {
-    "added_lines": 22,
+    "added_lines": 24,
     "mode": "append",
     "path": "tests/auth_tests/test_forms.py",
     "tests": 1
@@ -11679,7 +11679,7 @@
    ],
    "fix_sha256": "ad5011a53655f561ee8f084d7373198c8b73c6dfd10eb3593f25205a54d1ed7f",
    "gold": {
-    "added_lines": 49,
+    "added_lines": 51,
     "mode": "append",
     "path": "tests/generic_relations/tests.py",
     "tests": 3
@@ -11761,7 +11761,7 @@
    ],
    "fix_sha256": "3a0e0fa30ad2c67371093472cb1f815424558f8f30a88a59291997845b07600c",
    "gold": {
-    "added_lines": 37,
+    "added_lines": 39,
     "mode": "append",
     "path": "tests/aggregation/tests.py",
     "tests": 3
@@ -11838,7 +11838,7 @@
    ],
    "fix_sha256": "c4b7770ef756f3a5ab62b68afe57275f518feaff4299c95dd4844be7586d1199",
    "gold": {
-    "added_lines": 20,
+    "added_lines": 22,
     "mode": "append",
     "path": "tests/auth_tests/test_forms.py",
     "tests": 1
@@ -11915,7 +11915,7 @@
    ],
    "fix_sha256": "c6d58006c0fc2adb0d3e2c0a3639767ffda1306b493f820480cd9570028d95ce",
    "gold": {
-    "added_lines": 16,
+    "added_lines": 18,
     "mode": "append",
     "path": "tests/user_commands/tests.py",
     "tests": 1
@@ -11994,7 +11994,7 @@
    ],
    "fix_sha256": "0a273714573dd7033b3126ca3227096ff786db8d990ac0558c0ee99d0d2b4149",
    "gold": {
-    "added_lines": 10,
+    "added_lines": 12,
     "mode": "append",
     "path": "tests/template_tests/filter_tests/test_floatformat.py",
     "tests": 1
@@ -12073,7 +12073,7 @@
    ],
    "fix_sha256": "3cfb9f5484180d2312eef8d498f60d6370c8670476cfc19c34110504e0070b39",
    "gold": {
-    "added_lines": 39,
+    "added_lines": 41,
     "mode": "append",
     "path": "tests/constraints/tests.py",
     "tests": 3
@@ -12152,7 +12152,7 @@
    ],
    "fix_sha256": "eb5a0870aadb582a6041459234b101790f5e8d2c4fa32522d86cda964e9ea5bc",
    "gold": {
-    "added_lines": 84,
+    "added_lines": 86,
     "mode": "append",
     "path": "tests/forms_tests/tests/test_formsets.py",
     "tests": 1
@@ -12229,7 +12229,7 @@
    ],
    "fix_sha256": "745a1d24fca5951bf6d59ecb6538f55ab33987791fd0e4050b78a27d5d795aad",
    "gold": {
-    "added_lines": 53,
+    "added_lines": 55,
     "mode": "append",
     "path": "tests/migrations/test_optimizer.py",
     "tests": 1
@@ -12307,7 +12307,7 @@
    ],
    "fix_sha256": "96c38d39b936d0271ed29270715629a22efa238c6ed10e2b693e6c602cbaa516",
    "gold": {
-    "added_lines": 47,
+    "added_lines": 49,
     "mode": "append",
     "path": "tests/admin_views/tests.py",
     "tests": 2
@@ -12385,7 +12385,7 @@
    ],
    "fix_sha256": "20274be5d42c638fdf8eb0ee1cd49534067f68a27d736f9eccbd8a34f8b213cb",
    "gold": {
-    "added_lines": 24,
+    "added_lines": 26,
     "mode": "append",
     "path": "tests/auth_tests/test_basic.py",
     "tests": 1
@@ -12462,7 +12462,7 @@
    ],
    "fix_sha256": "f25dac6f60ae7a5bbd72426c34ec7946e189e3d84a2f2477fc85bbb2a4693c81",
    "gold": {
-    "added_lines": 20,
+    "added_lines": 22,
     "mode": "append",
     "path": "tests/responses/test_fileresponse.py",
     "tests": 1
@@ -12539,7 +12539,7 @@
    ],
    "fix_sha256": "cd4664438336c0970d1f72d05a090a6614a5554d90d2c5e17af2de7582b725fd",
    "gold": {
-    "added_lines": 40,
+    "added_lines": 42,
     "mode": "append",
     "path": "tests/modeladmin/tests.py",
     "tests": 1
@@ -12616,7 +12616,7 @@
    ],
    "fix_sha256": "8c1342ec0bc58fcd1bc0259c5838f274a10b5e5d755122da59e99d3b3439d3c2",
    "gold": {
-    "added_lines": 78,
+    "added_lines": 80,
     "mode": "append",
     "path": "tests/migrations/test_writer.py",
     "tests": 1
@@ -12693,7 +12693,7 @@
    ],
    "fix_sha256": "2561bc2e5adae9674512ec617aa3bf2e6e77fa2ab28420efe7ea52a625d79a6b",
    "gold": {
-    "added_lines": 40,
+    "added_lines": 42,
     "mode": "append",
     "path": "tests/forms_tests/widget_tests/test_selectdatewidget.py",
     "tests": 1
@@ -12771,7 +12771,7 @@
    ],
    "fix_sha256": "9183b2e4dfd9928eba8d7aa3587677a64aaff2a8b1e4ecc52968e541c9c7f8b7",
    "gold": {
-    "added_lines": 15,
+    "added_lines": 17,
     "mode": "append",
     "path": "tests/model_fields/test_imagefield.py",
     "tests": 1
@@ -12848,7 +12848,7 @@
    ],
    "fix_sha256": "3444781a9df05de2c1cdf69329ff47a1604783829081819de4297d45e071393b",
    "gold": {
-    "added_lines": 46,
+    "added_lines": 48,
     "mode": "append",
     "path": "tests/migrations/test_optimizer.py",
     "tests": 1
@@ -12926,7 +12926,7 @@
    ],
    "fix_sha256": "e86104a0b4a1f7757777049d19e74686abd7decb509f48f0836aa19e5186d80b",
    "gold": {
-    "added_lines": 45,
+    "added_lines": 47,
     "mode": "append",
     "path": "tests/admin_checks/tests.py",
     "tests": 2
@@ -13003,7 +13003,7 @@
    ],
    "fix_sha256": "0dea4c806febead774d7e0bbd78b3ba69c67cad75e8ebd07840a180bd06f9354",
    "gold": {
-    "added_lines": 25,
+    "added_lines": 27,
     "mode": "append",
     "path": "tests/xor_lookups/tests.py",
     "tests": 1
@@ -13080,7 +13080,7 @@
    ],
    "fix_sha256": "1cc066e912988ad9fc08de9da39cb0a27fe4d2e7f65586da24f0397ba387ebdd",
    "gold": {
-    "added_lines": 22,
+    "added_lines": 24,
     "mode": "append",
     "path": "tests/model_formsets/test_uuid.py",
     "tests": 1
@@ -13157,7 +13157,7 @@
    ],
    "fix_sha256": "1916518d5d8acdeee8de34f6922f0e6b14a3f0e6c6b6b901a821cbd19ac6a867",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "tests/apps/tests.py",
     "tests": 1
@@ -13234,7 +13234,7 @@
    ],
    "fix_sha256": "70b2cc8c10a81279292067a2212d64e653a150e2e3ba2008b8a8f9eb073a008b",
    "gold": {
-    "added_lines": 72,
+    "added_lines": 74,
     "mode": "append",
     "path": "tests/aggregation/tests.py",
     "tests": 1
@@ -13311,7 +13311,7 @@
    ],
    "fix_sha256": "be213288199654414a8b698521d76569f74071bc6853998c7d08fecc0cad828e",
    "gold": {
-    "added_lines": 53,
+    "added_lines": 55,
     "mode": "append",
     "path": "tests/pagination/tests.py",
     "tests": 1
@@ -13388,7 +13388,7 @@
    ],
    "fix_sha256": "f209d3f9733c3c4bdcafb48f8601948c53ee16451e7775b33186439ccac7096c",
    "gold": {
-    "added_lines": 23,
+    "added_lines": 25,
     "mode": "append",
     "path": "tests/_core/test_plot.py",
     "tests": 2
@@ -13467,7 +13467,7 @@
    ],
    "fix_sha256": "578f98370810261561a8936dd7202e8c6644ef8d9ae52a54578a680f3cb4fc1f",
    "gold": {
-    "added_lines": 7,
+    "added_lines": 9,
     "mode": "append",
     "path": "tests/test_relational.py",
     "tests": 1
@@ -13546,7 +13546,7 @@
    ],
    "fix_sha256": "087d51d66413bfa35111ac0eca31f1db1636572702cfd967c428049b453f451d",
    "gold": {
-    "added_lines": 3,
+    "added_lines": 5,
     "mode": "append",
     "path": "tests/test_blueprints.py",
     "tests": 1
@@ -13624,7 +13624,7 @@
    ],
    "fix_sha256": "c25c1f930edaf8514d3a5f2bc5631a8e8080ecb2511c789ec171f37d14e627a6",
    "gold": {
-    "added_lines": 17,
+    "added_lines": 19,
     "mode": "append",
     "path": "test_requests.py",
     "tests": 1
@@ -13702,7 +13702,7 @@
    ],
    "fix_sha256": "5b5a77408b00928b0380cd6a40ccb53f0cf77b16f040e1743e313883aad104db",
    "gold": {
-    "added_lines": 30,
+    "added_lines": 32,
     "mode": "append",
     "path": "test_requests.py",
     "tests": 1
@@ -13766,6 +13766,84 @@
    },
    "version": "2.9"
   },
+  "psf__requests-5414": {
+   "archive_bytes": 4032376,
+   "base_commit": "39d0fdd9096f7dceccbc8f82e1eda7dd64717a8e",
+   "created_at": "2020-04-05T16:52:04Z",
+   "difficulty": "<15 min fix",
+   "env": "psf/requests-2.26",
+   "fit": "hosted",
+   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 7 s, judging 12 s).",
+   "fix_fallback": true,
+   "fix_files": [
+    "requests/models.py"
+   ],
+   "fix_sha256": "41e9433ac5e2cdb17a3972bec818a1118ea4a3f2b7485cd11fff7e27f6f3f680",
+   "gold": {
+    "added_lines": 17,
+    "mode": "append",
+    "path": "tests/test_requests.py",
+    "tests": 1
+   },
+   "issue_sha256": "08faa0ea47836476b5f4b3709c06a00569996ccc654011299f9c8587cd7007ba",
+   "license": "Apache-2.0",
+   "limits": {
+    "max_added_lines": 150,
+    "max_changed_files": 2,
+    "max_new_tests": 5
+   },
+   "protected_tree_sha256": "5a4e72a8165a7bff8c1c7f6dc2054099c9f410559a876cd2519efae1625fb7be",
+   "pull_request": "https://github.com/psf/requests/pull/5414",
+   "repo": "psf/requests",
+   "row": 296,
+   "test_dirs": [
+    "tests"
+   ],
+   "test_globs": [],
+   "test_patch_sha256": "46e0fcf881a426fb44dcd64c29be1f1d81113fcbfffe658404fc6298bc028a53",
+   "timings": {
+    "buggy_a_s": 34.18,
+    "buggy_b_s": 0.87,
+    "download_s": 0.8,
+    "env_build_s": 0.7,
+    "fixed_a_s": 32.77,
+    "fixed_b_s": 1.03,
+    "gold_buggy_file_s": 33.09,
+    "gold_buggy_s": 2.31,
+    "gold_fixed_s": 1.0,
+    "measured": {
+     "judge_s": 12.2,
+     "load": {
+      "max_1m": 6.83,
+      "mean_1m": 6.19,
+      "samples": 3
+     },
+     "reference_s": 2.9,
+     "setup_s": 6.7,
+     "single_calls": true,
+     "tool_s": 23.8,
+     "write_s": 2.0
+    },
+    "total_s": 110.2
+   },
+   "title": "Getting http://.example.com raises UnicodeError",
+   "tracked_files": 97,
+   "tracked_list_sha256": "cac60507cf184b7f3cf3548e6eb7f48df7aa6dd11d1bc311133e0c6914c4a092",
+   "upstream_test_files": [
+    "tests/test_requests.py"
+   ],
+   "validated": {
+    "harness": true,
+    "native": [
+     "macos-arm64"
+    ],
+    "resolved": [
+     "macos-x86_64",
+     "linux-x86_64"
+    ]
+   },
+   "version": "2.26"
+  },
   "pydata__xarray-2905": {
    "archive_bytes": 2041943,
    "base_commit": "7c4e2ac83f7b4306296ff9b7b51aaf016e5ad614",
@@ -13780,7 +13858,7 @@
    ],
    "fix_sha256": "4bf05606ff37d427b5d1eff27a61b41489785d022c234933fbc8879cad5fd762",
    "gold": {
-    "added_lines": 26,
+    "added_lines": 28,
     "mode": "append",
     "path": "xarray/tests/test_variable.py",
     "tests": 1
@@ -13858,7 +13936,7 @@
    ],
    "fix_sha256": "011d7ae2930bcd82fcdb753fc555a4077b2a3053d5c677d91412f54f9b4d1833",
    "gold": {
-    "added_lines": 19,
+    "added_lines": 21,
     "mode": "append",
     "path": "xarray/tests/test_combine.py",
     "tests": 1
@@ -13937,7 +14015,7 @@
    ],
    "fix_sha256": "6e02fe879c0a070e2ded9b70e7f88a12551beb6b3e46a5a57bd4dbb0118c2266",
    "gold": {
-    "added_lines": 42,
+    "added_lines": 44,
     "mode": "append",
     "path": "xarray/tests/test_dataarray.py",
     "tests": 1
@@ -14015,7 +14093,7 @@
    ],
    "fix_sha256": "eb6bc3dcb4a4406f23abc17190cffd828ee58e1948e5621cc75abbd9fae142cd",
    "gold": {
-    "added_lines": 7,
+    "added_lines": 9,
     "mode": "append",
     "path": "xarray/tests/test_merge.py",
     "tests": 1
@@ -14093,7 +14171,7 @@
    ],
    "fix_sha256": "71416a1368862b9d068eab21976cb76e9d127f4d5596a1bffe21dd34eb32f5b8",
    "gold": {
-    "added_lines": 54,
+    "added_lines": 56,
     "mode": "append",
     "path": "xarray/tests/test_dataset.py",
     "tests": 1
@@ -14171,7 +14249,7 @@
    ],
    "fix_sha256": "643f8e9f14148cb48741a09de7c02ec50175a2a63d8bef84821ad6ab12c4b141",
    "gold": {
-    "added_lines": 21,
+    "added_lines": 23,
     "mode": "append",
     "path": "xarray/tests/test_weighted.py",
     "tests": 2
@@ -14248,7 +14326,7 @@
    ],
    "fix_sha256": "79eac1b06943072daa994e5fb5e7fc9e5eef5e6c34ea151cb550aa09f2da2b3a",
    "gold": {
-    "added_lines": 33,
+    "added_lines": 35,
     "mode": "append",
     "path": "xarray/tests/test_dataset.py",
     "tests": 1
@@ -14325,7 +14403,7 @@
    ],
    "fix_sha256": "e3299024f87adf29bd68405d8dbd116578006ec65275a1b429750a2a9bbca60e",
    "gold": {
-    "added_lines": 16,
+    "added_lines": 18,
     "mode": "append",
     "path": "xarray/tests/test_duck_array_ops.py",
     "tests": 1
@@ -14402,7 +14480,7 @@
    ],
    "fix_sha256": "2d14d22404ac99712ca5fbe084fc6fe646388f2028a01aade72cfcabfdaca2bc",
    "gold": {
-    "added_lines": 7,
+    "added_lines": 9,
     "mode": "append",
     "path": "xarray/tests/test_merge.py",
     "tests": 1
@@ -14479,7 +14557,7 @@
    ],
    "fix_sha256": "66430e2169d6a942544a1738324fb43679cddbd5c78c6dac063205a5bfe5c42b",
    "gold": {
-    "added_lines": 7,
+    "added_lines": 9,
     "mode": "append",
     "path": "xarray/tests/test_computation.py",
     "tests": 1
@@ -14557,7 +14635,7 @@
    ],
    "fix_sha256": "c8f80ca2ab218e0728eb1b216f6d2c3c84588164291aa57387159a8e56c9901c",
    "gold": {
-    "added_lines": 40,
+    "added_lines": 42,
     "mode": "append",
     "path": "xarray/tests/test_dataarray.py",
     "tests": 1
@@ -14634,7 +14712,7 @@
    ],
    "fix_sha256": "cb53386602c86509ce13becf894477b5ecc93235cbb5ea8a80d0cdec3397d9be",
    "gold": {
-    "added_lines": 12,
+    "added_lines": 14,
     "mode": "append",
     "path": "xarray/tests/test_coding.py",
     "tests": 1
@@ -14711,7 +14789,7 @@
    ],
    "fix_sha256": "f4043eceaf8852c1c3027b5beafe65e7ca86d1d65a90a16e3d33df5acc6c98c6",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "xarray/tests/test_computation.py",
     "tests": 1
@@ -14775,6 +14853,162 @@
    },
    "version": "2022.03"
   },
+  "pydata__xarray-6599": {
+   "archive_bytes": 2970547,
+   "base_commit": "6bb2b855498b5c68d7cca8cceb710365d58e6048",
+   "created_at": "2022-05-12T15:12:41Z",
+   "difficulty": "15 min - 1 hour",
+   "env": "pydata/xarray-2022.03",
+   "fit": "hosted",
+   "fit_note": "Fits a hosted run: about 58 s of tool time measured (set-up 34 s, judging 18 s).",
+   "fix_fallback": true,
+   "fix_files": [
+    "xarray/core/computation.py"
+   ],
+   "fix_sha256": "e0e07b260b2c110dee0e67d86f9009906cdf21a2dbbd6e2b8871052881695464",
+   "gold": {
+    "added_lines": 100,
+    "mode": "append",
+    "path": "xarray/tests/test_computation.py",
+    "tests": 1
+   },
+   "issue_sha256": "96fa37e0c21ff705c55cdf125c413b37779b3ef6566658861e3d00d6cf2fa8c4",
+   "license": "Apache-2.0",
+   "limits": {
+    "max_added_lines": 150,
+    "max_changed_files": 2,
+    "max_new_tests": 5
+   },
+   "protected_tree_sha256": "47d66d8b7b91aeb6e6399d428d519e9590004524c47f924a36574791348f0045",
+   "pull_request": "https://github.com/pydata/xarray/pull/6599",
+   "repo": "pydata/xarray",
+   "row": 312,
+   "test_dirs": [
+    "xarray/tests"
+   ],
+   "test_globs": [],
+   "test_patch_sha256": "2a9adc7eb29d7432df899110022760f59276cb71ee66a0bc6781ec243c10416d",
+   "timings": {
+    "buggy_a_s": 4.13,
+    "buggy_b_s": 1.8,
+    "download_s": 3.0,
+    "env_build_s": 2.1,
+    "fixed_a_s": 4.2,
+    "fixed_b_s": 2.47,
+    "gold_buggy_file_s": 4.36,
+    "gold_buggy_s": 1.98,
+    "gold_fixed_s": 1.79,
+    "measured": {
+     "judge_s": 17.7,
+     "load": {
+      "max_1m": 7.68,
+      "mean_1m": 6.61,
+      "samples": 6
+     },
+     "reference_s": 2.9,
+     "setup_s": 33.8,
+     "single_calls": true,
+     "tool_s": 57.5,
+     "write_s": 3.1
+    },
+    "total_s": 58.3
+   },
+   "title": "`polyval` with timedelta64 coordinates produces wrong results",
+   "tracked_files": 303,
+   "tracked_list_sha256": "c554bb3a869002a3fe9644b546891fd3e4e8025943408d2fcb32de1472e9baeb",
+   "upstream_test_files": [
+    "xarray/tests/test_computation.py"
+   ],
+   "validated": {
+    "harness": true,
+    "native": [
+     "macos-arm64"
+    ],
+    "resolved": [
+     "macos-x86_64",
+     "linux-x86_64"
+    ]
+   },
+   "version": "2022.03"
+  },
+  "pydata__xarray-6744": {
+   "archive_bytes": 3004870,
+   "base_commit": "7cc6cc991e586a6158bb656b8001234ccda25407",
+   "created_at": "2022-07-02T16:36:00Z",
+   "difficulty": "15 min - 1 hour",
+   "env": "pydata/xarray-2022.06",
+   "fit": "local",
+   "fit_note": "Local runner only: 96 s of tool time in all (a hosted run allows about 60 s); judging took 64 s (about 40 s fit), which leaves too little of a hosted run's 180 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
+   "fix_fallback": true,
+   "fix_files": [
+    "xarray/core/rolling.py"
+   ],
+   "fix_sha256": "301c18e5b196a174ed02eb5f078c45d971ae51ec51d66c02472d03b4076371b1",
+   "gold": {
+    "added_lines": 20,
+    "mode": "append",
+    "path": "xarray/tests/test_rolling.py",
+    "tests": 1
+   },
+   "issue_sha256": "8bdb6741fb6506b53a5a6bd32fb48ce9a45a92641394f0624c98635856bc4ed4",
+   "license": "Apache-2.0",
+   "limits": {
+    "max_added_lines": 150,
+    "max_changed_files": 2,
+    "max_new_tests": 5
+   },
+   "protected_tree_sha256": "0df741053835bb4be24502732d7cded3a73fcd6445cee01fadd0e5136da2340d",
+   "pull_request": "https://github.com/pydata/xarray/pull/6744",
+   "repo": "pydata/xarray",
+   "row": 314,
+   "test_dirs": [
+    "xarray/tests"
+   ],
+   "test_globs": [],
+   "test_patch_sha256": "28677c9d223b9c53a4f08fa88fbfda3c139f777255f9b29b58812acc23cc7dba",
+   "timings": {
+    "buggy_a_s": 28.62,
+    "buggy_b_s": 2.1,
+    "download_s": 0.7,
+    "env_build_s": 2.5,
+    "fixed_a_s": 28.9,
+    "fixed_b_s": 2.14,
+    "gold_buggy_file_s": 27.93,
+    "gold_buggy_s": 3.89,
+    "gold_fixed_s": 3.53,
+    "measured": {
+     "judge_s": 63.9,
+     "load": {
+      "max_1m": 9.39,
+      "mean_1m": 7.91,
+      "samples": 10
+     },
+     "reference_s": 2.9,
+     "setup_s": 25.2,
+     "single_calls": true,
+     "tool_s": 95.9,
+     "write_s": 4.0
+    },
+    "total_s": 136.4
+   },
+   "title": "\"center\" kwarg ignored when manually iterating over DataArrayRolling",
+   "tracked_files": 314,
+   "tracked_list_sha256": "3d921d8db7b4aeca21746546686407c03ecf04e0835baef333e310f1e5e586a6",
+   "upstream_test_files": [
+    "xarray/tests/test_rolling.py"
+   ],
+   "validated": {
+    "harness": true,
+    "native": [
+     "macos-arm64"
+    ],
+    "resolved": [
+     "macos-x86_64",
+     "linux-x86_64"
+    ]
+   },
+   "version": "2022.06"
+  },
   "pydata__xarray-6938": {
    "archive_bytes": 3012884,
    "base_commit": "c4e40d991c28be51de9ac560ce895ac7f9b14924",
@@ -14790,7 +15024,7 @@
    ],
    "fix_sha256": "d4ea59b82202690181a9d254cef7d3759a1a0ef37a7c2cb43923c656b3313d02",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "xarray/tests/test_variable.py",
     "tests": 1
@@ -14869,7 +15103,7 @@
    ],
    "fix_sha256": "2c9df82ff3c01c158b6cf1155a89b46da0d60f6705cd29ededd6bce02e9847e8",
    "gold": {
-    "added_lines": 61,
+    "added_lines": 63,
     "mode": "append",
     "path": "xarray/tests/test_dataset.py",
     "tests": 3
@@ -14949,7 +15183,7 @@
    ],
    "fix_sha256": "325a43d8995a3ee5fea4add7d01122f87b41ea33938ab458402e1e07e492197b",
    "gold": {
-    "added_lines": 58,
+    "added_lines": 60,
     "mode": "append",
     "path": "xarray/tests/test_computation.py",
     "tests": 1
@@ -15027,7 +15261,7 @@
    ],
    "fix_sha256": "11c8be55c64eca1e57e450dd2850c0a331806b2e6f0cfa5f7c345047cc41d9b0",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "xarray/tests/test_coarsen.py",
     "tests": 1
@@ -15105,7 +15339,7 @@
    ],
    "fix_sha256": "c39f78a4cc572103cb731d89d95c33742854a9645cdd0cf039906d39e06d81d5",
    "gold": {
-    "added_lines": 5,
+    "added_lines": 7,
     "mode": "append",
     "path": "xarray/tests/test_indexes.py",
     "tests": 1
@@ -15186,7 +15420,7 @@
    ],
    "fix_sha256": "9f82c0b5df51c65fbbe78c3f24bda13c07571ab541c2e50d0ee15a9aabbeef45",
    "gold": {
-    "added_lines": 5,
+    "added_lines": 7,
     "mode": "append",
     "path": "tests/config/test_config.py",
     "tests": 1
@@ -15269,7 +15503,7 @@
    ],
    "fix_sha256": "1ef5ef80b29bcfb5902b6818e58a576cf6d97b66fb7b354fa1392451954a6c98",
    "gold": {
-    "added_lines": 14,
+    "added_lines": 16,
     "mode": "append",
     "path": "tests/config/test_config.py",
     "tests": 1
@@ -15350,7 +15584,7 @@
    ],
    "fix_sha256": "9662c12536a07d0cc5a6ce6f781edb31ea013af4df0e156522ca624aaed634c0",
    "gold": {
-    "added_lines": 16,
+    "added_lines": 18,
     "mode": "append",
     "path": "testing/logging/test_fixture.py",
     "tests": 1
@@ -15417,6 +15651,87 @@
    },
    "version": "7.2"
   },
+  "pytest-dev__pytest-10081": {
+   "archive_bytes": 1271046,
+   "base_commit": "da9a2b584eb7a6c7e924b2621ed0ddaeca0a7bea",
+   "created_at": "2022-06-26T13:53:24Z",
+   "difficulty": "<15 min fix",
+   "env": "pytest-dev/pytest-7.2",
+   "fit": "hosted",
+   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 4 s, judging 8 s).",
+   "fix_fallback": true,
+   "fix_files": [
+    "src/_pytest/unittest.py"
+   ],
+   "fix_sha256": "30b7bbcd61e92e71c186f5c36c622301a6d5dde818e67c97535fa30d7897af93",
+   "gold": {
+    "added_lines": 37,
+    "mode": "append",
+    "path": "testing/test_unittest.py",
+    "tests": 1
+   },
+   "issue_sha256": "591d6bb69d71666bdd35a3144c95f3d689544055966393676fd23f260f707571",
+   "license": "MIT",
+   "limits": {
+    "max_added_lines": 150,
+    "max_changed_files": 2,
+    "max_new_tests": 5
+   },
+   "protected_tree_sha256": "c478f65ffafcf6ce17b11ae681bfceb46f482ee0fcd8ab8cb882b14796eae5f7",
+   "pull_request": "https://github.com/pytest-dev/pytest/pull/10081",
+   "repo": "pytest-dev/pytest",
+   "row": 331,
+   "test_dirs": [
+    "testing"
+   ],
+   "test_globs": [
+    "testing/python/*.py",
+    "testing/*/*_test.py"
+   ],
+   "test_patch_sha256": "cfb967eb1057797551c234d12dfb83eefacddfb1089e0ae97e183227f7c0e055",
+   "timings": {
+    "buggy_a_s": 2.75,
+    "buggy_b_s": 0.39,
+    "download_s": 1.1,
+    "env_build_s": 0.2,
+    "fixed_a_s": 3.2,
+    "fixed_b_s": 0.39,
+    "gold_buggy_file_s": 2.61,
+    "gold_buggy_s": 0.43,
+    "gold_fixed_s": 0.37,
+    "measured": {
+     "judge_s": 8.3,
+     "load": {
+      "max_1m": 7.82,
+      "mean_1m": 7.03,
+      "samples": 3
+     },
+     "reference_s": 2.9,
+     "setup_s": 4.4,
+     "single_calls": true,
+     "tool_s": 17.1,
+     "write_s": 1.5
+    },
+    "total_s": 12.6
+   },
+   "title": "unittest.TestCase.tearDown executed for classes marked with `unittest.skip` when running --pdb",
+   "tracked_files": 572,
+   "tracked_list_sha256": "7c79e7317f4235cd19a79abe13ea7d50c824b21a9ede63e48d5806b1cfd0e8cd",
+   "upstream_test_files": [
+    "testing/test_unittest.py"
+   ],
+   "validated": {
+    "harness": true,
+    "native": [
+     "macos-arm64"
+    ],
+    "resolved": [
+     "macos-x86_64",
+     "linux-x86_64"
+    ]
+   },
+   "version": "7.2"
+  },
   "pytest-dev__pytest-10356": {
    "archive_bytes": 1280632,
    "base_commit": "3c1534944cbd34e8a41bc9e76818018fadefc9a1",
@@ -15431,7 +15746,7 @@
    ],
    "fix_sha256": "99d679e52efb6f3a8e9370d597653996c8866ab086935e187d469dafe86e76a2",
    "gold": {
-    "added_lines": 22,
+    "added_lines": 24,
     "mode": "append",
     "path": "testing/test_mark.py",
     "tests": 1
@@ -15512,7 +15827,7 @@
    ],
    "fix_sha256": "2dbcd95f7a4bf52ae721d6289d1d4ee68dbb08ada5082e98784a7138fc126428",
    "gold": {
-    "added_lines": 5,
+    "added_lines": 7,
     "mode": "append",
     "path": "testing/test_capture.py",
     "tests": 1
@@ -15593,7 +15908,7 @@
    ],
    "fix_sha256": "21f9c28433e251db7f9b2313a75ce5cad6140818a4a6ed0bbab1fc81bfe09605",
    "gold": {
-    "added_lines": 28,
+    "added_lines": 30,
     "mode": "append",
     "path": "testing/python/integration.py",
     "tests": 1
@@ -15674,7 +15989,7 @@
    ],
    "fix_sha256": "61efb9f46d91358079c84a64a3bed46abf0f1616952b41cbcb9efcd6956e57db",
    "gold": {
-    "added_lines": 44,
+    "added_lines": 46,
     "mode": "append",
     "path": "testing/test_pastebin.py",
     "tests": 1
@@ -15755,7 +16070,7 @@
    ],
    "fix_sha256": "3d3810c1b37044c2fcc9a165a02db5ef99dfc26c1c677479ebd66f3ebd8862ac",
    "gold": {
-    "added_lines": 19,
+    "added_lines": 21,
     "mode": "append",
     "path": "testing/test_collection.py",
     "tests": 2
@@ -15837,7 +16152,7 @@
    ],
    "fix_sha256": "1ad8e233a57c0c3176d18b4de6631176270f1f16fbdd1a33e8ee0181dc02f37a",
    "gold": {
-    "added_lines": 36,
+    "added_lines": 38,
     "mode": "append",
     "path": "testing/test_collection.py",
     "tests": 1
@@ -15918,7 +16233,7 @@
    ],
    "fix_sha256": "3c49041a5759e3b82c185699eca4abb784bc4c0df2c99677370d2a3f3f6ee4f2",
    "gold": {
-    "added_lines": 65,
+    "added_lines": 67,
     "mode": "append",
     "path": "testing/test_setuponly.py",
     "tests": 3
@@ -15985,6 +16300,168 @@
    },
    "version": "5.4"
   },
+  "pytest-dev__pytest-7236": {
+   "archive_bytes": 1035925,
+   "base_commit": "c98bc4cd3d687fe9b392d8eecd905627191d4f06",
+   "created_at": "2020-05-21T19:53:14Z",
+   "difficulty": "15 min - 1 hour",
+   "env": "pytest-dev/pytest-5.4",
+   "fit": "hosted",
+   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 8 s, judging 9 s).",
+   "fix_fallback": true,
+   "fix_files": [
+    "src/_pytest/unittest.py"
+   ],
+   "fix_sha256": "9641921f5afd783a16547e1480b06453c7b819271c2df8f195b435afd1a5688b",
+   "gold": {
+    "added_lines": 34,
+    "mode": "append",
+    "path": "testing/test_unittest.py",
+    "tests": 1
+   },
+   "issue_sha256": "b97f13da12adf3cd4fbc5716c51b9b721331b69908c7d76241ad351fd9496845",
+   "license": "MIT",
+   "limits": {
+    "max_added_lines": 150,
+    "max_changed_files": 2,
+    "max_new_tests": 5
+   },
+   "protected_tree_sha256": "7840e60be2f64d029ef5c762636e8285b349b5c67dba1a340c5542434e0241fb",
+   "pull_request": "https://github.com/pytest-dev/pytest/pull/7236",
+   "repo": "pytest-dev/pytest",
+   "row": 341,
+   "test_dirs": [
+    "testing"
+   ],
+   "test_globs": [
+    "testing/python/*.py",
+    "testing/*/*_test.py"
+   ],
+   "test_patch_sha256": "8a32b912e59323d0ea446c041234d4a812ff4646c8feb1f00bae3a48571b5168",
+   "timings": {
+    "buggy_a_s": 2.86,
+    "buggy_b_s": 0.41,
+    "download_s": 1.0,
+    "env_build_s": 0.2,
+    "fixed_a_s": 2.76,
+    "fixed_b_s": 0.36,
+    "gold_buggy_file_s": 2.66,
+    "gold_buggy_s": 0.44,
+    "gold_fixed_s": 0.36,
+    "measured": {
+     "judge_s": 9.0,
+     "load": {
+      "max_1m": 5.89,
+      "mean_1m": 5.71,
+      "samples": 2
+     },
+     "reference_s": 2.9,
+     "setup_s": 8.1,
+     "single_calls": true,
+     "tool_s": 21.5,
+     "write_s": 1.6
+    },
+    "total_s": 12.3
+   },
+   "title": "unittest.TestCase.tearDown executed on skipped tests when running --pdb",
+   "tracked_files": 505,
+   "tracked_list_sha256": "7515155fbd06f4c69d9bb2b667ef2e86bbea910cad342e6812b3f4003786e2fc",
+   "upstream_test_files": [
+    "testing/test_unittest.py"
+   ],
+   "validated": {
+    "harness": true,
+    "native": [
+     "macos-arm64"
+    ],
+    "resolved": [
+     "macos-x86_64",
+     "linux-x86_64"
+    ]
+   },
+   "version": "5.4"
+  },
+  "pytest-dev__pytest-7521": {
+   "archive_bytes": 1069067,
+   "base_commit": "41d211c24a6781843b174379d6d6538f5c17adb9",
+   "created_at": "2020-07-20T15:55:11Z",
+   "difficulty": "<15 min fix",
+   "env": "pytest-dev/pytest-6.0",
+   "fit": "hosted",
+   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 4 s, judging 22 s).",
+   "fix_fallback": true,
+   "fix_files": [
+    "src/_pytest/capture.py"
+   ],
+   "fix_sha256": "e1f62165b6ecc14c60b08bb71a59b927adba0c3b9a8393394481cc6a4f0f8f0e",
+   "gold": {
+    "added_lines": 8,
+    "mode": "append",
+    "path": "testing/test_capture.py",
+    "tests": 1
+   },
+   "issue_sha256": "39f1953e5d5a7481355aa6109b16ecaebbb037957e473cc71e9ab1402d3aa9b9",
+   "license": "MIT",
+   "limits": {
+    "max_added_lines": 150,
+    "max_changed_files": 2,
+    "max_new_tests": 5
+   },
+   "protected_tree_sha256": "fb675efb64ea36b87b1112df7fed910319bc6ce513bb88d9db476a9e81feb3cd",
+   "pull_request": "https://github.com/pytest-dev/pytest/pull/7521",
+   "repo": "pytest-dev/pytest",
+   "row": 345,
+   "test_dirs": [
+    "testing"
+   ],
+   "test_globs": [
+    "testing/python/*.py",
+    "testing/*/*_test.py"
+   ],
+   "test_patch_sha256": "5d7b9e51ea700508725976f0643bd1c601afcb5373481118f8741e4660d64e59",
+   "timings": {
+    "buggy_a_s": 10.52,
+    "buggy_b_s": 0.55,
+    "download_s": 0.6,
+    "env_build_s": 0.2,
+    "fixed_a_s": 9.95,
+    "fixed_b_s": 0.38,
+    "gold_buggy_file_s": 10.0,
+    "gold_buggy_s": 0.43,
+    "gold_fixed_s": 0.46,
+    "measured": {
+     "judge_s": 22.1,
+     "load": {
+      "max_1m": 5.06,
+      "mean_1m": 4.92,
+      "samples": 4
+     },
+     "reference_s": 2.9,
+     "setup_s": 4.1,
+     "single_calls": true,
+     "tool_s": 30.6,
+     "write_s": 1.5
+    },
+    "total_s": 34.4
+   },
+   "title": "pytest 6.0.0rc1: capfd.readouterr() converts \\r to \\n",
+   "tracked_files": 483,
+   "tracked_list_sha256": "2b74b8758f3ec3488fce6076125d2df45ffd5ed70198c7ae4e0bee579b133831",
+   "upstream_test_files": [
+    "testing/test_capture.py"
+   ],
+   "validated": {
+    "harness": true,
+    "native": [
+     "macos-arm64"
+    ],
+    "resolved": [
+     "macos-x86_64",
+     "linux-x86_64"
+    ]
+   },
+   "version": "6.0"
+  },
   "pytest-dev__pytest-8399": {
    "archive_bytes": 1191834,
    "base_commit": "6e7dc8bac831cd8cf7a53b08efa366bd84f0c0fe",
@@ -16000,7 +16477,7 @@
    ],
    "fix_sha256": "fcc0962e001dbc5c6c718a885b0a3369af3b018b942d3574675c51ecdc59eff2",
    "gold": {
-    "added_lines": 22,
+    "added_lines": 24,
     "mode": "append",
     "path": "testing/test_unittest.py",
     "tests": 1
@@ -16082,7 +16559,7 @@
    ],
    "fix_sha256": "c5ca13567dea50fa6203dd33dbb0e89bf85d8e0854ade535fae80a530815f024",
    "gold": {
-    "added_lines": 11,
+    "added_lines": 13,
     "mode": "append",
     "path": "tests/test_directive_code.py",
     "tests": 1
@@ -16160,7 +16637,7 @@
    ],
    "fix_sha256": "686d63a8c9b8ee171de780e334fa9ec3a84bbf0d88deb0fa5533cd816282da74",
    "gold": {
-    "added_lines": 26,
+    "added_lines": 28,
     "mode": "append",
     "path": "tests/test_ext_autodoc_configs.py",
     "tests": 1
@@ -16238,7 +16715,7 @@
    ],
    "fix_sha256": "22dcf920cefa9d231e88032a81ba21641de55211c5417845fe94e996304dd4d9",
    "gold": {
-    "added_lines": 18,
+    "added_lines": 20,
     "mode": "append",
     "path": "tests/test_build_gettext.py",
     "tests": 1
@@ -16316,7 +16793,7 @@
    ],
    "fix_sha256": "951e9680cb0d3ba0ab4ebea2e6e4092167e5e7c273420e9aaecd8a8755585cde",
    "gold": {
-    "added_lines": 28,
+    "added_lines": 30,
     "mode": "append",
     "path": "tests/test_util_rst.py",
     "tests": 2
@@ -16394,7 +16871,7 @@
    ],
    "fix_sha256": "b5ab77d37fb636b574c8e08f13495ee2d02e82c06a2b94dc92d3f3480593beb5",
    "gold": {
-    "added_lines": 51,
+    "added_lines": 53,
     "mode": "append",
     "path": "tests/test_domain_std.py",
     "tests": 1
@@ -16472,7 +16949,7 @@
    ],
    "fix_sha256": "64c14fd0407961972d0efeb9635587c1b050f7c2da3e86f3ce3a50e4a23c383e",
    "gold": {
-    "added_lines": 35,
+    "added_lines": 37,
     "mode": "append",
     "path": "tests/test_domain_py.py",
     "tests": 1
@@ -16536,6 +17013,86 @@
    },
    "version": "3.0"
   },
+  "sphinx-doc__sphinx-7462": {
+   "archive_bytes": 5903185,
+   "base_commit": "b3e26a6c851133b82b50f4b68b53692076574d13",
+   "created_at": "2020-04-12T04:10:05Z",
+   "difficulty": "<15 min fix",
+   "env": "sphinx-doc/sphinx-3.1",
+   "fit": "hosted",
+   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fix_fallback": true,
+   "fix_files": [
+    "sphinx/domains/python.py",
+    "sphinx/pycode/ast.py"
+   ],
+   "fix_sha256": "13cebe1d1a9993e2bbb9707a9c85bf4e98fab0563d8305e446147266f7274fae",
+   "gold": {
+    "added_lines": 46,
+    "mode": "append",
+    "path": "tests/test_pycode_ast.py",
+    "tests": 1
+   },
+   "issue_sha256": "8b7f970ed7e3c847eb7675a3564030771ff64e2f479027f3bb628d7d7c925acc",
+   "license": "BSD-2-Clause",
+   "limits": {
+    "max_added_lines": 150,
+    "max_changed_files": 2,
+    "max_new_tests": 5
+   },
+   "protected_tree_sha256": "2f6edc90adb87416844f2614fb28cae3bd02648bfe99efc942120eeb363fd9a6",
+   "pull_request": "https://github.com/sphinx-doc/sphinx/pull/7462",
+   "repo": "sphinx-doc/sphinx",
+   "row": 391,
+   "test_dirs": [
+    "tests"
+   ],
+   "test_globs": [],
+   "test_patch_sha256": "1745f2e0dfab31c3d3e871d528b1847969758b3aa457a5aa0145b50f647d29e1",
+   "timings": {
+    "buggy_a_s": 2.7,
+    "buggy_b_s": 1.2,
+    "download_s": 0.8,
+    "env_build_s": 0.6,
+    "fixed_a_s": 2.25,
+    "fixed_b_s": 1.09,
+    "gold_buggy_file_s": 0.85,
+    "gold_buggy_s": 0.79,
+    "gold_fixed_s": 0.73,
+    "measured": {
+     "judge_s": 7.0,
+     "load": {
+      "max_1m": 5.01,
+      "mean_1m": 4.89,
+      "samples": 3
+     },
+     "reference_s": 2.8,
+     "setup_s": 10.2,
+     "single_calls": true,
+     "tool_s": 22.0,
+     "write_s": 2.0
+    },
+    "total_s": 13.1
+   },
+   "title": "`IndexError: pop from empty list` for empty tuple type annotation",
+   "tracked_files": 1398,
+   "tracked_list_sha256": "bb6273d52aa7f9787cef5eb79d2fe387716fa5b9a4e8de72be66d29c2e525f17",
+   "upstream_test_files": [
+    "tests/test_domain_py.py",
+    "tests/test_pycode_ast.py"
+   ],
+   "validated": {
+    "harness": true,
+    "native": [
+     "macos-arm64"
+    ],
+    "resolved": [
+     "macos-x86_64",
+     "linux-x86_64"
+    ]
+   },
+   "version": "3.1"
+  },
   "sphinx-doc__sphinx-7889": {
    "archive_bytes": 5929204,
    "base_commit": "ec9af606c6cfa515f946d74da9b51574f2f9b16f",
@@ -16550,7 +17107,7 @@
    ],
    "fix_sha256": "a727a484adfbad40fecad3e54fcab9662064b0aa7a6ee6fdb1f2f3481afb5b44",
    "gold": {
-    "added_lines": 30,
+    "added_lines": 32,
     "mode": "append",
     "path": "tests/test_ext_autodoc_mock.py",
     "tests": 1
@@ -16628,7 +17185,7 @@
    ],
    "fix_sha256": "df08828f20bd5271c881a193025cc3ff6c6258d1dcd7d49b860591fed2aada41",
    "gold": {
-    "added_lines": 19,
+    "added_lines": 21,
     "mode": "append",
     "path": "tests/test_ext_autodoc_private_members.py",
     "tests": 1
@@ -16706,7 +17263,7 @@
    ],
    "fix_sha256": "0f8c8a5e18d39337e6b76124d5161b9cac33f78fba9d7decb43610bd55389374",
    "gold": {
-    "added_lines": 26,
+    "added_lines": 28,
     "mode": "append",
     "path": "tests/test_ext_napoleon_docstring.py",
     "tests": 1
@@ -16785,7 +17342,7 @@
    ],
    "fix_sha256": "1d2160f01959bb4ed0d53733de5b8c06ab08373b573f096bcb208275ddecb432",
    "gold": {
-    "added_lines": 27,
+    "added_lines": 29,
     "mode": "append",
     "path": "tests/test_intl.py",
     "tests": 1
@@ -16863,7 +17420,7 @@
    ],
    "fix_sha256": "8bf406df3ba81a273c45b95b9c14c70ba7e4ae7c0a5e387c5544d0d608d4900d",
    "gold": {
-    "added_lines": 20,
+    "added_lines": 22,
     "mode": "append",
     "path": "tests/test_ext_autodoc_configs.py",
     "tests": 1
@@ -16942,7 +17499,7 @@
    ],
    "fix_sha256": "1d625c366890a2953524c49b163a3da5c464c4d2c4e80c2329afc6b68b8d0b41",
    "gold": {
-    "added_lines": 45,
+    "added_lines": 47,
     "mode": "append",
     "path": "tests/test_domain_py.py",
     "tests": 1
@@ -17020,7 +17577,7 @@
    ],
    "fix_sha256": "4082b41a4d201255685a181828a358f1eba19190f310b53e166f926067f8f8d4",
    "gold": {
-    "added_lines": 22,
+    "added_lines": 24,
     "mode": "append",
     "path": "tests/test_domain_py.py",
     "tests": 1
@@ -17098,7 +17655,7 @@
    ],
    "fix_sha256": "e6cc08c8b1858c3d41964c220e396638c15e601f88fa9cb6493938e5fdd814c6",
    "gold": {
-    "added_lines": 93,
+    "added_lines": 95,
     "mode": "append",
     "path": "tests/test_domain_py.py",
     "tests": 1
@@ -17176,7 +17733,7 @@
    ],
    "fix_sha256": "d2e286c77a107834927d2a38438dc8c59609034a5116588b2f10620ba7f80aef",
    "gold": {
-    "added_lines": 32,
+    "added_lines": 34,
     "mode": "append",
     "path": "tests/test_domain_py.py",
     "tests": 1
@@ -17254,7 +17811,7 @@
    ],
    "fix_sha256": "af65b22541beffc8349c79a6557b7e592b4f1bebe9ed1527c47fc5b20b0ddb98",
    "gold": {
-    "added_lines": 14,
+    "added_lines": 16,
     "mode": "append",
     "path": "tests/test_quickstart.py",
     "tests": 1
@@ -17317,6 +17874,84 @@
    },
    "version": "4.1"
   },
+  "sphinx-doc__sphinx-9367": {
+   "archive_bytes": 6237781,
+   "base_commit": "6918e69600810a4664e53653d6ff0290c3c4a788",
+   "created_at": "2021-06-20T17:49:40Z",
+   "difficulty": "<15 min fix",
+   "env": "sphinx-doc/sphinx-4.1",
+   "fit": "hosted",
+   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 5 s, judging 7 s).",
+   "fix_fallback": true,
+   "fix_files": [
+    "sphinx/pycode/ast.py"
+   ],
+   "fix_sha256": "ec53e5fbf7ff38374de4700b9f6c2fb91630d7b525f2e0bafafa00c1cec42a77",
+   "gold": {
+    "added_lines": 47,
+    "mode": "append",
+    "path": "tests/test_pycode_ast.py",
+    "tests": 1
+   },
+   "issue_sha256": "0194a1f3d78c24e2cd8d0647655aec554403841bf37f6a97294bdc909de61241",
+   "license": "BSD-2-Clause",
+   "limits": {
+    "max_added_lines": 150,
+    "max_changed_files": 2,
+    "max_new_tests": 5
+   },
+   "protected_tree_sha256": "e50bcafd6a2f292f38a9080dd6c0bf415e4ec188c2c5359e4059f935fd30b355",
+   "pull_request": "https://github.com/sphinx-doc/sphinx/pull/9367",
+   "repo": "sphinx-doc/sphinx",
+   "row": 417,
+   "test_dirs": [
+    "tests"
+   ],
+   "test_globs": [],
+   "test_patch_sha256": "b1bc20d773cab4c012782bcee77d374fa2ffd33567f0d1a4757198204641bf4f",
+   "timings": {
+    "buggy_a_s": 0.92,
+    "buggy_b_s": 0.69,
+    "download_s": 1.0,
+    "env_build_s": 0.5,
+    "fixed_a_s": 0.66,
+    "fixed_b_s": 0.64,
+    "gold_buggy_file_s": 0.69,
+    "gold_buggy_s": 0.69,
+    "gold_fixed_s": 0.66,
+    "measured": {
+     "judge_s": 6.8,
+     "load": {
+      "max_1m": 5.3,
+      "mean_1m": 5.2,
+      "samples": 2
+     },
+     "reference_s": 2.9,
+     "setup_s": 5.1,
+     "single_calls": true,
+     "tool_s": 16.8,
+     "write_s": 1.9
+    },
+    "total_s": 8.7
+   },
+   "title": "1-element tuple rendered incorrectly",
+   "tracked_files": 1528,
+   "tracked_list_sha256": "074a8ec921eb5ff1e7baacab5416b77b5b40e24e1c68ff847588d155a1ed4d7a",
+   "upstream_test_files": [
+    "tests/test_pycode_ast.py"
+   ],
+   "validated": {
+    "harness": true,
+    "native": [
+     "macos-arm64"
+    ],
+    "resolved": [
+     "macos-x86_64",
+     "linux-x86_64"
+    ]
+   },
+   "version": "4.1"
+  },
   "sphinx-doc__sphinx-9591": {
    "archive_bytes": 6478868,
    "base_commit": "9ed054279aeffd5b1d0642e2d24a8800389de29f",
@@ -17331,7 +17966,7 @@
    ],
    "fix_sha256": "e523d5057b448cc62524c765353f192caa38db7dcfcdeac0ee7238d519de25f0",
    "gold": {
-    "added_lines": 37,
+    "added_lines": 39,
     "mode": "append",
     "path": "tests/test_domain_py.py",
     "tests": 1
@@ -17409,7 +18044,7 @@
    ],
    "fix_sha256": "e8559f7c0ed27e7249d5d22a1660669306d424ba9eaa928a80970a613b2cf1da",
    "gold": {
-    "added_lines": 19,
+    "added_lines": 21,
     "mode": "append",
     "path": "tests/test_domain_py.py",
     "tests": 1
@@ -17487,7 +18122,7 @@
    ],
    "fix_sha256": "dcfa40badfe17d853344d7b4175402d0acda5850197207681b9a247ea8e12fb2",
    "gold": {
-    "added_lines": 5,
+    "added_lines": 7,
     "mode": "append",
     "path": "tests/test_util_typing.py",
     "tests": 1
@@ -17565,7 +18200,7 @@
    ],
    "fix_sha256": "991eff8c26f286c98ed4dfa1c7151513c6b9f0033447f97bcebb20e745196c72",
    "gold": {
-    "added_lines": 42,
+    "added_lines": 44,
     "mode": "append",
     "path": "tests/test_ext_autodoc_configs.py",
     "tests": 1
@@ -17643,7 +18278,7 @@
    ],
    "fix_sha256": "9e5f742f4b369b8998d7ae36fde7926cec5cbf73121408346bd09695fc956219",
    "gold": {
-    "added_lines": 103,
+    "added_lines": 105,
     "mode": "append",
     "path": "tests/test_domain_py.py",
     "tests": 1
@@ -17799,7 +18434,7 @@
    ],
    "fix_sha256": "2dcab4569a942fedbfd80ffa3d8b0a97f03a7b806d35698824dc38e767ebec84",
    "gold": {
-    "added_lines": 5,
+    "added_lines": 7,
     "mode": "append",
     "path": "sympy/geometry/tests/test_point.py",
     "tests": 1
@@ -17877,7 +18512,7 @@
    ],
    "fix_sha256": "b5eaffb5e3953d415a156911f68c9c74d4e91f8e5931036f8e2cd06e0088a8f6",
    "gold": {
-    "added_lines": 3,
+    "added_lines": 5,
     "mode": "append",
     "path": "sympy/utilities/tests/test_lambdify.py",
     "tests": 1
@@ -17955,7 +18590,7 @@
    ],
    "fix_sha256": "18794d75ba41397df2db6f4bad1c870a0d15be216987b0f594d5fdf11ded7f99",
    "gold": {
-    "added_lines": 17,
+    "added_lines": 19,
     "mode": "append",
     "path": "sympy/matrices/expressions/tests/test_matexpr.py",
     "tests": 1
@@ -18033,7 +18668,7 @@
    ],
    "fix_sha256": "cf4d267adb348d9e32db710c5ea9b2f3975c4372e8055ad5a1e6f5392d822a17",
    "gold": {
-    "added_lines": 31,
+    "added_lines": 33,
     "mode": "append",
     "path": "sympy/combinatorics/tests/test_permutations.py",
     "tests": 1
@@ -18111,7 +18746,7 @@
    ],
    "fix_sha256": "6c98224f6e17ffefb72f3587295a9f72b9afba94e79b39e156a137603f258ab8",
    "gold": {
-    "added_lines": 44,
+    "added_lines": 46,
     "mode": "append",
     "path": "sympy/combinatorics/tests/test_permutations.py",
     "tests": 1
@@ -18209,7 +18844,7 @@
    ],
    "fix_sha256": "8e7c1c0d19cf5a7196900c0819b839051b2ed43a8fc797a7ba2103587e60d635",
    "gold": {
-    "added_lines": 48,
+    "added_lines": 50,
     "mode": "append",
     "path": "sympy/core/tests/test_basic.py",
     "tests": 1
@@ -18288,7 +18923,7 @@
    ],
    "fix_sha256": "bdf98c99ee7104a0c32dee4be320f5bf2b043efd7877febed4ae5b6ee6650101",
    "gold": {
-    "added_lines": 61,
+    "added_lines": 63,
     "mode": "append",
     "path": "sympy/core/tests/test_evalf.py",
     "tests": 1
@@ -18366,7 +19001,7 @@
    ],
    "fix_sha256": "41082dc7d7056649551b032017765a96f3ed2c46811c320637843292f2460cf5",
    "gold": {
-    "added_lines": 64,
+    "added_lines": 66,
     "mode": "append",
     "path": "sympy/functions/elementary/tests/test_hyperbolic.py",
     "tests": 1
@@ -18444,7 +19079,7 @@
    ],
    "fix_sha256": "32bbca94cff004717045216a61aefb429526fb9980791035ade98a08c25d31ed",
    "gold": {
-    "added_lines": 5,
+    "added_lines": 7,
     "mode": "append",
     "path": "sympy/concrete/tests/test_products.py",
     "tests": 1
@@ -18521,7 +19156,7 @@
    ],
    "fix_sha256": "169ba925d266807e989f33ba0e97c986f431d29f3cc5b074d3f99ae26f11d5d9",
    "gold": {
-    "added_lines": 25,
+    "added_lines": 27,
     "mode": "append",
     "path": "sympy/sets/tests/test_sets.py",
     "tests": 1
@@ -18599,7 +19234,7 @@
    ],
    "fix_sha256": "7ad953b9784cbd87a0f59281f614cb94e8ff7c37d3d0ddb09827b0431ed811c0",
    "gold": {
-    "added_lines": 14,
+    "added_lines": 16,
     "mode": "append",
     "path": "sympy/matrices/tests/test_commonmatrix.py",
     "tests": 1
@@ -18677,7 +19312,7 @@
    ],
    "fix_sha256": "ea1cbba6a78129e625ebff04d6177743d48c91924a52f9d48d6c261cc05ce521",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "sympy/polys/tests/test_polytools.py",
     "tests": 1
@@ -18756,7 +19391,7 @@
    ],
    "fix_sha256": "4c2e853a07a15608bdb154c70245d89698d637a8404737d9ff12afc9421b667e",
    "gold": {
-    "added_lines": 81,
+    "added_lines": 83,
     "mode": "append",
     "path": "sympy/printing/tests/test_latex.py",
     "tests": 1
@@ -18833,7 +19468,7 @@
    ],
    "fix_sha256": "8277db4ce7a0ffc136471678d415941d9ba4a060fbe0857db69cf123411b4a3d",
    "gold": {
-    "added_lines": 13,
+    "added_lines": 15,
     "mode": "append",
     "path": "sympy/functions/special/tests/test_zeta_functions.py",
     "tests": 1
@@ -18911,7 +19546,7 @@
    ],
    "fix_sha256": "dde1037513c519560a0a2dca777d048dd4d1a3eaf07303decb77e93746760011",
    "gold": {
-    "added_lines": 95,
+    "added_lines": 97,
     "mode": "append",
     "path": "sympy/matrices/tests/test_matrices.py",
     "tests": 1
@@ -18988,7 +19623,7 @@
    ],
    "fix_sha256": "a68cfdc90c02963442c0c0f35aa22b970921bf5766f255a53066393e07430033",
    "gold": {
-    "added_lines": 9,
+    "added_lines": 11,
     "mode": "append",
     "path": "sympy/printing/tests/test_python.py",
     "tests": 1
@@ -19066,7 +19701,7 @@
    ],
    "fix_sha256": "603fc55c24e66a70d67dac2cb8661fdb9be0c08333133151cfd7a72fbe9881eb",
    "gold": {
-    "added_lines": 51,
+    "added_lines": 53,
     "mode": "append",
     "path": "sympy/physics/vector/tests/test_vector.py",
     "tests": 1
@@ -19143,7 +19778,7 @@
    ],
    "fix_sha256": "88a494b898a5dabfc5a1952212570a7002eaf119fbcb8019a3ef6f7a52ab26f6",
    "gold": {
-    "added_lines": 5,
+    "added_lines": 7,
     "mode": "append",
     "path": "sympy/printing/tests/test_pycode.py",
     "tests": 1
@@ -19223,7 +19858,7 @@
    ],
    "fix_sha256": "f8b0916e273409afd7da38c1837d5584fade5abbe74f107cc06d52c9b7f9f37d",
    "gold": {
-    "added_lines": 74,
+    "added_lines": 76,
     "mode": "append",
     "path": "sympy/tensor/array/tests/test_immutable_ndim_array.py",
     "tests": 1
@@ -19301,7 +19936,7 @@
    ],
    "fix_sha256": "01884b688700d11ed265c954ad158d868100ff81afd5955e7ead7ca25d5e8e35",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "sympy/printing/tests/test_mathematica.py",
     "tests": 1
@@ -19379,7 +20014,7 @@
    ],
    "fix_sha256": "14d79be0430f201c1938906118c86d18fd0b2103a4510afd9f957c14876361e4",
    "gold": {
-    "added_lines": 33,
+    "added_lines": 35,
     "mode": "append",
     "path": "sympy/algebras/tests/test_quaternion.py",
     "tests": 1
@@ -19457,7 +20092,7 @@
    ],
    "fix_sha256": "e47b1071074a4e7773e5001dc973547776afb1870c57e44bdb2efc8dc77d61af",
    "gold": {
-    "added_lines": 89,
+    "added_lines": 91,
     "mode": "append",
     "path": "sympy/solvers/tests/test_solveset.py",
     "tests": 1
@@ -19537,7 +20172,7 @@
    ],
    "fix_sha256": "e022c038c254d0bdab16766cdec3d61007b603ab798bff66b2950fc9a826d03f",
    "gold": {
-    "added_lines": 4,
+    "added_lines": 6,
     "mode": "append",
     "path": "sympy/polys/tests/test_polytools.py",
     "tests": 1
@@ -19615,7 +20250,7 @@
    ],
    "fix_sha256": "3a7f145f79e8da83930e4d87530f8da0db412b4ef593369d8eef6dd8eb251a5d",
    "gold": {
-    "added_lines": 3,
+    "added_lines": 5,
     "mode": "append",
     "path": "sympy/polys/tests/test_polytools.py",
     "tests": 1
@@ -19692,7 +20327,7 @@
    ],
    "fix_sha256": "65aa70d5de9f1f4f99c3037b267b22928b24a03f3ba42af988bd679c8b1a0a4f",
    "gold": {
-    "added_lines": 14,
+    "added_lines": 16,
     "mode": "append",
     "path": "sympy/printing/tests/test_repr.py",
     "tests": 1
@@ -19770,7 +20405,7 @@
    ],
    "fix_sha256": "111f6419e8db82d719a31cf554b293bc219a07be23fe02d4cf1f43923d23fba7",
    "gold": {
-    "added_lines": 53,
+    "added_lines": 55,
     "mode": "append",
     "path": "sympy/sets/tests/test_conditionset.py",
     "tests": 1
@@ -19848,7 +20483,7 @@
    ],
    "fix_sha256": "dd1eacb8e24bdf90c3483442372f2bb2f6e3549c35ff9182f78422ceeb61bdb8",
    "gold": {
-    "added_lines": 30,
+    "added_lines": 32,
     "mode": "append",
     "path": "sympy/core/tests/test_sympify.py",
     "tests": 1
@@ -19927,7 +20562,7 @@
    ],
    "fix_sha256": "76add5ea570c383988366d507e33d810e0cc0801b5dfb451c98a7a1f2d8f959d",
    "gold": {
-    "added_lines": 9,
+    "added_lines": 11,
     "mode": "append",
     "path": "sympy/physics/quantum/tests/test_dagger.py",
     "tests": 1
@@ -20005,7 +20640,7 @@
    ],
    "fix_sha256": "8ffdfd4fbadef599342d225dc72cf7f6ebb19a48ce375b848eb4cee779012992",
    "gold": {
-    "added_lines": 58,
+    "added_lines": 60,
     "mode": "append",
     "path": "sympy/combinatorics/tests/test_perm_groups.py",
     "tests": 1
@@ -20082,7 +20717,7 @@
    ],
    "fix_sha256": "af9701694b221266b83758b2209e9494b7f2c52388c0f80c3ea07965279feec1",
    "gold": {
-    "added_lines": 58,
+    "added_lines": 60,
     "mode": "append",
     "path": "sympy/utilities/tests/test_iterables.py",
     "tests": 2
@@ -20160,7 +20795,7 @@
    ],
    "fix_sha256": "74f57d1bc964021b7c7b6d021cda61d071e7237caf7c5164873b727997e005e9",
    "gold": {
-    "added_lines": 12,
+    "added_lines": 14,
     "mode": "append",
     "path": "sympy/polys/tests/test_polytools.py",
     "tests": 1
@@ -20240,7 +20875,7 @@
    ],
    "fix_sha256": "a877856d45e00af4f24956d9a7b6b4d92cb3412c23a16f64f1058684a10ca380",
    "gold": {
-    "added_lines": 40,
+    "added_lines": 42,
     "mode": "append",
     "path": "sympy/sets/tests/test_sets.py",
     "tests": 2
@@ -20318,7 +20953,7 @@
    ],
    "fix_sha256": "2726d808ea27b330fcec46cf49e60de768796feb42a36d62b0f164444c785876",
    "gold": {
-    "added_lines": 4,
+    "added_lines": 6,
     "mode": "append",
     "path": "sympy/core/tests/test_basic.py",
     "tests": 1
@@ -20395,7 +21030,7 @@
    ],
    "fix_sha256": "dbec818a9a22bcfeaeeb2f292cf7bba7048f84bca05aa04f38870e483ec803d5",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "sympy/core/tests/test_numbers.py",
     "tests": 1
@@ -20473,7 +21108,7 @@
    ],
    "fix_sha256": "2a3a6996ca7c8b9fe56a7d5df836eb04a95d9ec3d0903b30c237f88a6ae8f3ae",
    "gold": {
-    "added_lines": 36,
+    "added_lines": 38,
     "mode": "append",
     "path": "sympy/printing/tests/test_conventions.py",
     "tests": 1
@@ -20552,7 +21187,7 @@
    ],
    "fix_sha256": "73f0660de06992d740c9246e99376d63afbcdbf812ef1dc6ae7a5a270c11b929",
    "gold": {
-    "added_lines": 31,
+    "added_lines": 33,
     "mode": "append",
     "path": "sympy/sets/tests/test_fancysets.py",
     "tests": 1
@@ -20630,7 +21265,7 @@
    ],
    "fix_sha256": "72e403affa86c748aad0332d53ef48a2bff26cad6ee96d5588c28c1b30982c3e",
    "gold": {
-    "added_lines": 42,
+    "added_lines": 44,
     "mode": "append",
     "path": "sympy/printing/tests/test_str.py",
     "tests": 1
@@ -20708,7 +21343,7 @@
    ],
    "fix_sha256": "fd99749d35f1966cbedeffd5ab5615d4c4f315f48d69c9bf9d7525ba8cf914f0",
    "gold": {
-    "added_lines": 45,
+    "added_lines": 47,
     "mode": "append",
     "path": "sympy/physics/tests/test_secondquant.py",
     "tests": 3
@@ -20786,7 +21421,7 @@
    ],
    "fix_sha256": "56f7c477f169c0215b38de32c58a27b45f28eacef1a54e6581587c3714e01a33",
    "gold": {
-    "added_lines": 8,
+    "added_lines": 10,
     "mode": "append",
     "path": "sympy/utilities/tests/test_lambdify.py",
     "tests": 1
@@ -20868,7 +21503,7 @@
    ],
    "fix_sha256": "cd5a33d194d79e63ebe1ff6a27fb5c40ad22d691122a68b01097555a3f1032b8",
    "gold": {
-    "added_lines": 18,
+    "added_lines": 20,
     "mode": "append",
     "path": "sympy/codegen/tests/test_ast.py",
     "tests": 1
@@ -20946,7 +21581,7 @@
    ],
    "fix_sha256": "1e50cdf5a6d2ede21b40239ee2b9cc117f7356b9dbd979cc3236c1a0e789d289",
    "gold": {
-    "added_lines": 5,
+    "added_lines": 7,
     "mode": "append",
     "path": "sympy/geometry/tests/test_point.py",
     "tests": 1
@@ -21024,7 +21659,7 @@
    ],
    "fix_sha256": "9bf076ac9ded3e486c10a22e70156aa2299a72dea087233cde48a5de6dbb74df",
    "gold": {
-    "added_lines": 37,
+    "added_lines": 39,
     "mode": "append",
     "path": "sympy/printing/tests/test_pycode.py",
     "tests": 1
@@ -21102,7 +21737,7 @@
    ],
    "fix_sha256": "cdb5c722cb72b1bf4a16b7c4f18b06094cbcec0ee1611d833038bf5daf801cf2",
    "gold": {
-    "added_lines": 16,
+    "added_lines": 18,
     "mode": "append",
     "path": "sympy/utilities/tests/test_lambdify.py",
     "tests": 1
@@ -21180,7 +21815,7 @@
    ],
    "fix_sha256": "1d064a3be0bb83e1bb65acb020e8d94e8ec42a3d1c1cec60c8d9005ef6700de6",
    "gold": {
-    "added_lines": 123,
+    "added_lines": 125,
     "mode": "append",
     "path": "sympy/core/tests/test_symbol.py",
     "tests": 1
@@ -21258,7 +21893,7 @@
    ],
    "fix_sha256": "eadefff453a6ec9255b3a7c5d22e2facb674c6edb515a3525fffc1c8ce17ddb9",
    "gold": {
-    "added_lines": 71,
+    "added_lines": 73,
     "mode": "append",
     "path": "sympy/physics/hep/tests/test_gamma_matrices.py",
     "tests": 1
@@ -21336,7 +21971,7 @@
    ],
    "fix_sha256": "bf9d88158dd0259af5aba915bff9d3d8f361764f48661d32f3d7fda96ad7c7bd",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "sympy/sets/tests/test_contains.py",
     "tests": 1
@@ -21414,7 +22049,7 @@
    ],
    "fix_sha256": "9affe87abc0b5580bfb8946cd0075746f0cada6d0ca35e2ce6550fe6a8fe637a",
    "gold": {
-    "added_lines": 19,
+    "added_lines": 21,
     "mode": "append",
     "path": "sympy/physics/units/tests/test_quantities.py",
     "tests": 1
@@ -21492,7 +22127,7 @@
    ],
    "fix_sha256": "070dcd3e530c91549a7b8c94bfe90f67457151c961adca4a021803152592b469",
    "gold": {
-    "added_lines": 15,
+    "added_lines": 17,
     "mode": "append",
     "path": "sympy/physics/units/tests/test_quantities.py",
     "tests": 1
@@ -21570,7 +22205,7 @@
    ],
    "fix_sha256": "c8074a439b71edbe81d1b7d7884f1b633a753f5e9ad6b142ee709802a3cd7ff7",
    "gold": {
-    "added_lines": 54,
+    "added_lines": 56,
     "mode": "append",
     "path": "sympy/combinatorics/tests/test_homomorphisms.py",
     "tests": 1
@@ -21648,7 +22283,7 @@
    ],
    "fix_sha256": "9c58f16dbd954ada3a113e395a8c56f34e90c9515258aaded09fc772e008ff09",
    "gold": {
-    "added_lines": 20,
+    "added_lines": 22,
     "mode": "append",
     "path": "sympy/polys/tests/test_rings.py",
     "tests": 1
@@ -21726,7 +22361,7 @@
    ],
    "fix_sha256": "2727eefa18d02904da0e5d8cbc23ddca75eff5de01ebff6d8a51ea825d484403",
    "gold": {
-    "added_lines": 6,
+    "added_lines": 8,
     "mode": "append",
     "path": "sympy/core/tests/test_numbers.py",
     "tests": 1
@@ -21804,7 +22439,7 @@
    ],
    "fix_sha256": "0d104c53c17c3654a6f06599c146fb6157f7b916218fe3672d4927083c8fed52",
    "gold": {
-    "added_lines": 12,
+    "added_lines": 14,
     "mode": "append",
     "path": "sympy/parsing/tests/test_sympy_parser.py",
     "tests": 1
@@ -22094,8 +22729,8 @@
    "reason": "gold_failed"
   },
   "django__django-14011": {
-   "detail": "its upstream test does not fail on the buggy commit in this environment",
-   "reason": "f2p_not_failing"
+   "detail": "the upstream test could not be rewritten as an added test that passes every check",
+   "reason": "gold_failed"
   },
   "django__django-14053": {
    "detail": "its upstream test does not fail on the buggy commit in this environment",
@@ -22345,10 +22980,6 @@
    "detail": "set-up and judging take longer than a tool call allows",
    "reason": "too_slow"
   },
-  "psf__requests-5414": {
-   "detail": "the upstream test could not be rewritten as an added test that passes every check",
-   "reason": "gold_failed"
-  },
   "psf__requests-6028": {
    "detail": "the upstream test could not be rewritten as an added test that passes every check",
    "reason": "gold_failed"
@@ -22357,17 +22988,9 @@
    "detail": "its upstream test names could not be matched to tests in the repository",
    "reason": "names_unmapped"
   },
-  "pydata__xarray-6599": {
-   "detail": "the upstream test could not be rewritten as an added test that passes every check",
-   "reason": "gold_failed"
-  },
   "pydata__xarray-6721": {
    "detail": "set-up and judging take longer than a tool call allows",
    "reason": "too_slow"
-  },
-  "pydata__xarray-6744": {
-   "detail": "the upstream test could not be rewritten as an added test that passes every check",
-   "reason": "gold_failed"
   },
   "pylint-dev__pylint-4551": {
    "detail": "its environment does not install from wheels on macOS and Linux",
@@ -22401,19 +23024,11 @@
    "detail": "its upstream test does not fail on the buggy commit in this environment",
    "reason": "f2p_not_failing"
   },
-  "pytest-dev__pytest-10081": {
-   "detail": "the upstream test could not be rewritten as an added test that passes every check",
-   "reason": "gold_failed"
-  },
   "pytest-dev__pytest-5787": {
    "detail": "the upstream test could not be rewritten as an added test that passes every check",
    "reason": "gold_failed"
   },
   "pytest-dev__pytest-5840": {
-   "detail": "the upstream test could not be rewritten as an added test that passes every check",
-   "reason": "gold_failed"
-  },
-  "pytest-dev__pytest-7236": {
    "detail": "the upstream test could not be rewritten as an added test that passes every check",
    "reason": "gold_failed"
   },
@@ -22426,10 +23041,6 @@
    "reason": "env_unbuildable"
   },
   "pytest-dev__pytest-7490": {
-   "detail": "the upstream test could not be rewritten as an added test that passes every check",
-   "reason": "gold_failed"
-  },
-  "pytest-dev__pytest-7521": {
    "detail": "the upstream test could not be rewritten as an added test that passes every check",
    "reason": "gold_failed"
   },
@@ -22585,10 +23196,6 @@
    "detail": "the upstream test could not be rewritten as an added test that passes every check",
    "reason": "gold_failed"
   },
-  "sphinx-doc__sphinx-7462": {
-   "detail": "the upstream test could not be rewritten as an added test that passes every check",
-   "reason": "gold_failed"
-  },
   "sphinx-doc__sphinx-7590": {
    "detail": "the upstream test could not be rewritten as an added test that passes every check",
    "reason": "gold_failed"
@@ -22648,10 +23255,6 @@
   "sphinx-doc__sphinx-9281": {
    "detail": "its upstream test does not fail on the buggy commit in this environment",
    "reason": "f2p_not_failing"
-  },
-  "sphinx-doc__sphinx-9367": {
-   "detail": "the upstream test could not be rewritten as an added test that passes every check",
-   "reason": "gold_failed"
   },
   "sphinx-doc__sphinx-9461": {
    "detail": "the upstream test could not be rewritten as an added test that passes every check",
