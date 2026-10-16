@@ -16,7 +16,8 @@
 .check-skip { color: var(--muted); }
 .check-message, .check-values { margin: 2px 0 0 20px; overflow-wrap: anywhere; }
 .check-bad .check-message { color: var(--bad); }
-.repro-test { font-family: var(--mono, monospace); font-size: 12px; overflow-wrap: anywhere; }
+.repro-test { font-family: var(--mono, monospace); font-size: 12px; overflow-wrap: break-word; }
+.repro .data-table th { white-space: normal; }
 .repro-diff { margin: 0; padding: 8px; max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12px; line-height: 1.4; white-space: pre; }
 .repro-diff .add { color: var(--ok); }
 .repro-diff .del { color: var(--bad); }

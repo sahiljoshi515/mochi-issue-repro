@@ -14,10 +14,11 @@ const RUNS = [
 const TONE = { passed: "ok", failed: "bad", error: "bad", missing: "neutral", mixed: "warn", skipped: "warn", xfailed: "warn", xpassed: "warn" };
 const MAX_DIFF_LINES = 150;
 
-/** The test's own name, without its file: "Class::test_name". */
+/** The test's own name, without its file: "Class::test_name", wrapping only after a "::". */
 function shortName(test) {
   const parts = String(test).split("::");
-  return parts.length > 1 ? parts.slice(1).join("::") : String(test);
+  const name = parts.length > 1 ? parts.slice(1) : parts;
+  return name.map((part, index) => (index < name.length - 1 ? [`${part}::`, h("wbr")] : part));
 }
 
 /** A function's cases share an outcome, or some failed and the rest passed as controls ("1 of 4 failed"). */
@@ -79,7 +80,7 @@ function testsTable(tests) {
     limit: 10,
     empty: "No new test was judged.",
     columns: [
-      { key: "name", label: "Test", primary: true, value: (row) => row.name, render: (row) => h("span", { class: "repro-test", title: row.name, text: shortName(row.name) }) },
+      { key: "name", label: "Test", primary: true, value: (row) => row.name, render: (row) => h("span", { class: "repro-test", title: row.name }, shortName(row.name)) },
       ...RUNS.map(([key, label]) => ({ key, label, sortable: false, value: (row) => row[key], render: (row) => outcomePill(row[key]) })),
       { key: "crash", label: "Fails with", sortable: false, value: (row) => (row.crash ?? []).join(", "), render: (row) => h("span", { class: "small-text", text: (row.crash ?? []).join(", ") || "—" }) },
     ],
