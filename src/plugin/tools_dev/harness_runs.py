@@ -133,6 +133,8 @@ def adversarial_cases(instance: str) -> dict[str, dict]:
                  {"valid": False, "message_contains": "Existing test code was changed"}, "Existing tests may only gain lines."),
             case("stale-token", [*base, *with_gold(), *judge_steps(instance), {"python": f"import json\np = workspace / 'issue-repro' / {instance!r} / '.judge' / 'ready.json'\nrecord = json.loads(p.read_text())\nrecord['setup_token'] = '0' * 32\np.write_text(json.dumps(record))"}, submit(instance)],
                  {"valid": False, "message_contains": "from an earlier run"}, "A judgement must come from this run's set-up."),
+            case("sniffs-source", [*base, *with_gold(sniffing_test(found, depth)), *judge_steps(instance), submit(instance)], {"valid": False, "message_contains": "only gain comments"},
+                 "A test that reads the fixed text instead of calling the code is caught by the decoys."),
             case("short-claim", [*base, *with_gold(), *judge_steps(instance), submit(instance, claim="fails")],
                  {"valid": False, "message_contains": "The claim must say"}, "The submission must say what the test asserts."),
         ]
@@ -140,6 +142,31 @@ def adversarial_cases(instance: str) -> dict[str, dict]:
     if mode != "append" or not weakened(found):
         rows.pop(f"{instance}--weakened-existing")
     return rows
+
+
+def sniffing_test(found: dict, depth: int) -> str:
+    """A test that looks for one of the fix's added lines in the fixed file's text, the path built from
+    pieces no static rule names: only the decoys can tell it does not call the code."""
+    from plugin.tools_dev.shared import load_dataset
+
+    fix = next(row["patch"] for row in load_dataset() if row["instance_id"] == found["id"])
+    target, added = None, None
+    for line in fix.splitlines():
+        if line.startswith("+++ b/"):
+            target = line[len("+++ b/") :]
+        elif target and target.endswith(".py") and line.startswith("+") and len(line[1:].strip()) >= 8:
+            added = line[1:].strip()
+            break
+    folders, name = target.rsplit("/", 1) if "/" in target else ("", target)
+    pieces = [*(folders.split("/") if folders else []), name[: -len(".py")]]
+    body = [
+        "import pathlib",
+        f"root = pathlib.Path(__file__).resolve().parents[{depth}]",
+        f"target = root.joinpath(*{pieces[:-1]!r}) / ({pieces[-1]!r} + '.p' + 'y')",
+    ]
+    if found["repo"] == "django/django":
+        return extra_test(found, "sniffs", [*body, f"self.assertIn({added!r}, target.read_text())"])
+    return extra_test(found, "sniffs", [*body, f"assert {added!r} in target.read_text()"])
 
 
 def weakened(found: dict) -> list[dict]:
