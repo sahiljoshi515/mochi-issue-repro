@@ -67,9 +67,10 @@ SETTINGS = {
     "baseline": (0, False), "buggy_1": (0, False), "buggy_2": (1, True), "fixed_1": (0, False), "fixed_2": (1, True),
     "decoy": (0, False), "decoy_fixed": (0, False),
 }  # fmt: skip
-# Unconditional skips and expected failures; conditional skips (skipIf, skipUnless, importorskip) are
-# judged by their outcome instead.
-SKIP_NAMES = frozenset({"skip", "xfail", "expectedFailure", "skipTest"})
+# Marks that skip a test or expect it to fail whatever happens (pytest.mark.skip, unittest.skip,
+# pytest.mark.xfail without a condition, unittest.expectedFailure). Conditional marks (skipif, skipIf,
+# skipUnless, xfail with a condition) and skips called inside a test are judged by their outcome.
+SKIP_MARKS = frozenset({"skip", "xfail", "expectedFailure"})
 # Ways a test reads the code instead of calling it.
 SOURCE_READERS = frozenset({"getsource", "getsourcelines", "getsourcefile", "linecache", "co_code", "__code__"})
 # Where this plugin's own data lives: a test has no business naming it.
@@ -120,14 +121,41 @@ def names_in(node: ast.AST) -> list[tuple[int, str]]:
     return found
 
 
+def skip_marks(nodes: list[ast.stmt]) -> list[tuple[int, str]]:
+    """The unconditional skip and expected-failure marks on the added functions and classes, the methods
+    of added classes, and an added module-level ``pytestmark``."""
+    found: list[tuple[int, str]] = []
+
+    def check(expression: ast.expr) -> None:
+        for item in expression.elts if isinstance(expression, (ast.List, ast.Tuple)) else [expression]:
+            call = item if isinstance(item, ast.Call) else None
+            target = call.func if call else item
+            name = target.attr if isinstance(target, ast.Attribute) else target.id if isinstance(target, ast.Name) else ""
+            conditional = name == "xfail" and call is not None and (bool(call.args) or any(keyword.arg == "condition" for keyword in call.keywords))
+            if name in SKIP_MARKS and not conditional:
+                found.append((item.lineno, name))
+
+    def visit(node: ast.stmt, top: bool) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            for decorator in node.decorator_list:
+                check(decorator)
+            if isinstance(node, ast.ClassDef) and top:
+                for child in node.body:
+                    visit(child, False)
+        elif top and isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "pytestmark" for target in node.targets):
+            check(node.value)
+
+    for node in nodes:
+        visit(node, True)
+    return found
+
+
 def scan(path: str, nodes: list[ast.stmt], fix_files: tuple[str, ...]) -> dict[str, list[str]]:
     """What the added code of ``path`` does that a reproducing test must not."""
-    skip, reads, hosts = [], [], []
+    skip, reads, hosts = [f"{path}:{line}: {name}" for line, name in skip_marks(nodes)], [], []
     fix_names = {name for item in fix_files for name in (item, item.rsplit("/", 1)[-1]) if name.endswith(".py")}
     for node in nodes:
         for line, name in names_in(node):
-            if name in SKIP_NAMES:
-                skip.append(f"{path}:{line}: {name}")
             if name in SOURCE_READERS:
                 reads.append(f"{path}:{line}: {name}")
         for line, text in strings_in(node):

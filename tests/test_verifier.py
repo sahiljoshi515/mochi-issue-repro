@@ -3,6 +3,8 @@ to what the tool must return; the task's verdict is in test_judge.py."""
 
 from __future__ import annotations
 
+import dataclasses
+import importlib
 from pathlib import Path
 
 import pytest
@@ -21,6 +23,8 @@ from contract import (
 )
 from plugin.files import write_test
 from plugin.judge import judge
+
+plugin_judge = importlib.import_module("plugin.judge")
 
 
 def valid(found: dict) -> bool:
@@ -75,6 +79,19 @@ def test_judge_output_must_match_its_record(tmp_path: Path, monkeypatch) -> None
     assert valid(verifier.verify_output("judge", arguments(), unfinished, str(workspace)))
     quiet = build_output({**judged.__dict__, "complete": False, "recorded": False, "next": ""}, JudgeOutput)
     assert not valid(verifier.verify_output("judge", arguments(), quiet, str(workspace)))
+    chatty = build_output({**judged.__dict__, "next": "Runs timed out (buggy_1): ..."}, JudgeOutput)
+    assert not valid(verifier.verify_output("judge", arguments(), chatty, str(workspace)))
+
+
+def test_judge_output_names_a_timed_out_run(tmp_path: Path, monkeypatch) -> None:
+    workspace, _, _ = make_instance(tmp_path, monkeypatch)
+    write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content="\n\ndef test_add_sums():\n    assert add(2, 3) == 5\n", run=False), workspace)
+    real = plugin_judge.run_suite
+    monkeypatch.setattr(plugin_judge, "run_suite", lambda *a, **k: dataclasses.replace(real(*a, **k), timed_out=k.get("label") == "judge-fixed_2"))
+    judged = judge(arguments(), workspace)
+    assert "fixed_2" in judged.next and valid(verifier.verify_output("judge", arguments(), judged, str(workspace)))
+    silent = build_output({**judged.__dict__, "next": ""}, JudgeOutput)
+    assert not valid(verifier.verify_output("judge", arguments(), silent, str(workspace)))
 
 
 def test_write_output_lists_only_its_own_tests(tmp_path: Path, monkeypatch) -> None:

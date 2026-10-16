@@ -202,7 +202,7 @@ class JudgeOutput(Output):
     judged_tests: Annotated[int, "How many new tests were judged"]
     baseline_tests: Annotated[int, "Existing tests re-run from the changed files"]
     complete: Annotated[bool, "Whether judging finished and the judgement is written; when false, call again to continue"]
-    next: Annotated[str, "What to do when complete is false; empty otherwise"]
+    next: Annotated[str, "What to do when complete is false, or which runs timed out and where to move the tests; empty otherwise"]
     seconds: float
 
 

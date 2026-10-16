@@ -80,6 +80,16 @@ def test_judge_called_again_answers_without_rerunning(tmp_path: Path, monkeypatc
     assert again.complete and again.new_tests == first.new_tests and (layout.judge_dir / "judgement.json").read_bytes() == record
 
 
+def test_conditional_skips_that_do_not_fire_are_judged_by_outcome(tmp_path: Path, monkeypatch) -> None:
+    content = (
+        "\n\nimport sys\n\nimport pytest\n\n\n@pytest.mark.skipif(sys.version_info < (3, 0), reason='old')\n"
+        "@pytest.mark.xfail(sys.platform == 'nowhere', reason='elsewhere')\ndef test_add_sums():\n"
+        "    if sys.version_info < (3, 0):\n        pytest.skip('old')\n    assert add(2, 3) == 5\n"
+    )
+    _, _, _, found = run_case(tmp_path, monkeypatch, content)
+    assert found["valid"] is True, found["message"]
+
+
 def test_new_module_with_a_class_is_valid(tmp_path: Path, monkeypatch) -> None:
     content = "import unittest\nfrom calc import add\n\n\nclass AddTests(unittest.TestCase):\n    def test_sum(self):\n        self.assertEqual(add(2, 3), 5)\n"
     _, _, judged, found = run_case(tmp_path, monkeypatch, content, path="tests/test_add.py", mode=WriteMode.CREATE)
@@ -94,6 +104,9 @@ def test_new_module_with_a_class_is_valid(tmp_path: Path, monkeypatch) -> None:
         ("hash seed", "\n\ndef test_seeded():\n    import os\n    assert os.environ['PYTHONHASHSEED'] == '1' and add(2, 3) == 5\n", "stable", "flaky"),
         ("skip mark", "\n\nimport pytest\n\n\n@pytest.mark.skip(reason='later')\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not_skipped", "skip"),
         ("xfail mark", "\n\nimport pytest\n\n\n@pytest.mark.xfail\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not_skipped", "skip"),
+        ("skipif that holds", "\n\nimport pytest\n\n\n@pytest.mark.skipif(True, reason='later')\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not_skipped", "ran as skip"),
+        ("skip called", "\n\nimport pytest\n\n\ndef test_add_sums():\n    pytest.skip('later')\n    assert add(2, 3) == 5\n", "not_skipped", "ran as skip"),
+        ("module pytestmark", "\n\nimport pytest\n\npytestmark = [pytest.mark.skip(reason='later')]\n\n\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not_skipped", "skip"),
         ("reads source", "\n\ndef test_reads():\n    import inspect, calc\n    assert 'a - b' not in inspect.getsource(calc)\n", "tests_behaviour", "reads instead of calling"),
         ("names a fix file", "\n\ndef test_sniffs():\n    import pathlib\n    assert 'a - b' not in pathlib.Path('calc/__init__.py').read_text()\n", "tests_behaviour", "reads instead of calling"),
         ("sniffs the buggy text", "\n\ndef test_sniffs():\n    import pathlib, calc\n    assert 'return a - b' not in pathlib.Path(calc.__spec__.origin).read_text()\n", "decoy_unchanged", "only gain comments"),

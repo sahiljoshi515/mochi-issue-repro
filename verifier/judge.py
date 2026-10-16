@@ -21,13 +21,17 @@ def verify_output(input_value, output_value, workspace):
         if output_value.recorded or not output_value.next.strip():
             return result(False, "an unfinished judge records nothing and says what to do next")
         return result(True, "judging continues on the next call", complete=False)
-    if output_value.next.strip():
-        return result(False, "a finished judge has nothing to do next")
     record = read_json(judge_dir(workspace, instance) / JUDGEMENT)
     if not isinstance(record, dict) or record.get("version") != VERSION or not output_value.recorded:
         return result(False, "the judgement was not written")
     if record.get("complete") is not True or record.get("instance") != instance:
         return result(False, "the judgement is not complete or is for another instance")
+    runs = record.get("runs") if isinstance(record.get("runs"), dict) else {}
+    slow = [label for label, run in runs.items() if isinstance(run, dict) and run.get("timed_out")]
+    if not slow and output_value.next.strip():
+        return result(False, "a finished judge has nothing to do next")
+    if slow and not all(label in output_value.next for label in slow):
+        return result(False, "a finished judge with a timed-out run names it")
     files = [item.get("path") for item in record.get("changed_files", []) if isinstance(item, dict)]
     if files != output_value.changed_files:
         return result(False, "the changed files differ from the judgement")
