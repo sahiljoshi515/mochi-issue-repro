@@ -22,23 +22,6 @@ class Task(Enum):
     REPRODUCE_ISSUE = "reproduce-issue"
 
 
-class InstanceId(Enum):
-    """The bug reports this plugin ships, by SWE-bench Verified instance id."""
-
-    DJANGO_DJANGO_16429 = "django__django-16429"
-    DJANGO_DJANGO_16485 = "django__django-16485"
-    DJANGO_DJANGO_16527 = "django__django-16527"
-    DJANGO_DJANGO_16642 = "django__django-16642"
-    DJANGO_DJANGO_17029 = "django__django-17029"
-    PALLETS_FLASK_5014 = "pallets__flask-5014"
-    PYTEST_DEV_PYTEST_10356 = "pytest-dev__pytest-10356"
-    SPHINX_DOC_SPHINX_11445 = "sphinx-doc__sphinx-11445"
-    SYMPY_SYMPY_24213 = "sympy__sympy-24213"
-    SYMPY_SYMPY_24443 = "sympy__sympy-24443"
-    SYMPY_SYMPY_24539 = "sympy__sympy-24539"
-    SYMPY_SYMPY_24562 = "sympy__sympy-24562"
-
-
 class WriteMode(Enum):
     CREATE = "create"
     APPEND = "append"
@@ -46,39 +29,57 @@ class WriteMode(Enum):
 
 
 PATH = "A path relative to the repository root"
+INSTANCE = (
+    "The bug report to reproduce: a SWE-bench Verified instance id such as django__django-16485, "
+    "its GitHub pull request URL (https://github.com/django/django/pull/16485) or owner/repo#16485"
+)
 
 
 @dataclass
 class InstanceInput(Output):
-    instance: Annotated[InstanceId, "The bug report to reproduce: a SWE-bench Verified instance"]
+    instance: Annotated[str, INSTANCE]
 
 
 @dataclass
 class PinOutput(Output):
-    instance: str
+    instance: Annotated[str, "The instance's canonical id"]
     repo: Annotated[str, "GitHub owner/name"]
     base_commit: Annotated[str, "The buggy commit"]
-    gold_sha256: Annotated[str, "sha256 of the upstream fix the judge applies"]
+    dataset_revision: Annotated[str, "The SWE-bench Verified revision the bug report and the fix were read from"]
+    issue_sha256: Annotated[str, "sha256 of the bug report as the dataset serves it"]
+    fix_sha256: Annotated[str, "sha256 of the upstream fix the judge applies"]
     judge_key: Annotated[str, "Signs the judgement; derived from the fix, which the workspace never holds"]
-    tracked_list_sha256: Annotated[str, "sha256 of .judge/tracked.txt, the sorted list of the checkout's files"]
+    tracked_list_sha256: Annotated[str, "sha256 of the sorted list of the checkout's files"]
     protected_tree_sha256: Annotated[str, "Tree hash of every protected file: all files outside the test folders, and protected names inside them"]
     test_dirs: Annotated[list[str], "Folders new tests may go in"]
+    fix_files: Annotated[list[str], "The files the upstream fix changes"]
     max_new_tests: int
     max_added_lines: int
+    max_changed_files: int
+    python: Annotated[str, "The CPython version the instance's tests run on"]
+    environment: Annotated[str, "The environment recipe, <repo>-<version>"]
+    fit: Annotated[str, "hosted (fits a hosted run) or local (local runner only)"]
+    prior_judgement_sha256: Annotated[str, "sha256 of a judgement already in the workspace before this run, or ''"]
 
 
 @dataclass
 class StartOutput(Output):
     root: Annotated[str, "The task folder in the workspace: issue-repro/<instance>"]
+    instance: Annotated[str, "The instance's canonical id"]
     repo: Annotated[str, "GitHub owner/name"]
     base_commit: str
     framework: Annotated[str, "pytest or django: how tests run"]
-    python: Annotated[str, "The interpreter version tests run on"]
-    issue: Annotated[str, "The bug report, cut to 6000 characters"]
+    python: Annotated[str, "The CPython version tests run on"]
+    environment: Annotated[str, "The environment recipe, <repo>-<version>"]
+    issue: Annotated[str, "The bug report, cut to 4000 characters (the whole report is in issue.md)"]
     test_dirs: Annotated[list[str], "Folders new tests may go in, relative to the repository root"]
-    run_hint: Annotated[str, "How to name tests for run_tests"]
+    run_hint: Annotated[str, "How to name tests for run_tests and write_test"]
     top_level: Annotated[list[str], "The repository's top-level entries, at most 30"]
+    definitions: Annotated[list[str], "At most 6 places (path:line: the line) defining names the report mentions"]
     related_tests: Annotated[list[str], "Existing test modules whose names match words of the report, at most 10: a place to look, nothing more"]
+    related_head: Annotated[str, "The first lines of the first related test module, to see how its tests are written"]
+    fit: Annotated[str, "hosted or local"]
+    fit_note: Annotated[str, "Whether a hosted run has the time this instance needs, in plain words"]
     complete: Annotated[bool, "Whether set-up finished; when false, call again with the same instance to continue"]
     next: Annotated[str, "What to do when complete is false; empty otherwise"]
 
@@ -144,10 +145,24 @@ class SearchOutput(Output):
 
 
 @dataclass
+class RunSummary(Output):
+    command: str
+    exit_code: int
+    passed: int
+    failed: int
+    errors: int
+    skipped: int
+    failed_tests: Annotated[list[str], "Up to 20 tests that failed or errored"]
+    tail: Annotated[str, "The last lines of the output"]
+    seconds: float
+
+
+@dataclass
 class WriteTestInput(Output):
     path: Annotated[str, "A test file inside a test folder: test*.py or tests.py; never conftest.py, __init__.py or configuration"]
     mode: Annotated[WriteMode, "create a new file, append to an existing file, or replace it whole"]
     content: Annotated[str, "Python source, at most 64 KB"]
+    run: Annotated[bool, "Run the file's new tests on the buggy checkout right after writing"]
 
 
 @dataclass
@@ -155,6 +170,8 @@ class WriteTestOutput(Output):
     path: str
     bytes: Annotated[int, "The file's size now"]
     created: bool
+    tests: Annotated[list[str], "The file's new tests, as test ids (path::Class::name)"]
+    run: Annotated[RunSummary | None, "The run of those tests on the buggy checkout, when run was true"]
 
 
 @dataclass
@@ -179,13 +196,22 @@ class RunTestsOutput(Output):
 @dataclass
 class JudgeOutput(Output):
     recorded: Annotated[bool, "The judgement is written"]
-    changed_test_files: Annotated[list[str], "Test files that differ from the checkout"]
+    changed_files: Annotated[list[str], "Every changed file in the test folders, relative to the repository root"]
     non_test_changes: Annotated[list[str], "Changed files outside the test folders; the task fails while any remain"]
-    judged_tests: Annotated[int, "New test functions found and judged"]
+    new_tests: Annotated[list[str], "The new tests found and judged, as test ids"]
+    judged_tests: Annotated[int, "How many new tests were judged"]
     baseline_tests: Annotated[int, "Existing tests re-run from the changed files"]
     complete: Annotated[bool, "Whether judging finished and the judgement is written; when false, call again to continue"]
     next: Annotated[str, "What to do when complete is false; empty otherwise"]
     seconds: float
+
+
+@dataclass
+class ReproductionOutput(Output):
+    instance: Annotated[str, "The instance id start_instance returned"]
+    tests: Annotated[list[str], "Every new test, as write_test or judge listed it (path::Class::name)"]
+    files: Annotated[list[str], "Every file you changed, relative to the repository root"]
+    claim: Annotated[str, "20 to 600 characters: what the test asserts and how the bug makes it fail"]
 
 
 TOOLS = {
@@ -198,4 +224,4 @@ TOOLS = {
     Tool.RUN_TESTS: (RunTestsInput, RunTestsOutput),
     Tool.JUDGE: (InstanceInput, JudgeOutput),
 }
-TASKS = {Task.REPRODUCE_ISSUE: InstanceInput}
+TASKS = {Task.REPRODUCE_ISSUE: (InstanceInput, ReproductionOutput)}

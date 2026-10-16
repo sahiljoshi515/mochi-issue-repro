@@ -31,8 +31,11 @@ def test_list_tools_matches_the_contract(tmp_path: Path) -> None:
             for tool, (given, made) in TOOLS.items():
                 assert offered[tool.value].inputSchema == output_schema(given)
                 assert offered[tool.value].outputSchema == output_schema(made)
-            # A tool call before any instance is set up fails with a plain message, not a crash.
+            # A tool call before any instance is set up in this run fails with a plain message, not a crash.
             result = await session.call_tool("list_files", {"path": "", "max_entries": 10})
-            assert result.isError and "start_instance" in result.content[0].text
+            assert result.isError and "call start_instance first" in result.content[0].text
+            # An instance the catalog does not offer is refused in plain words.
+            result = await session.call_tool("start_instance", {"instance": "nobody__nothing-1"})
+            assert result.isError and "not a SWE-bench Verified issue this plugin offers" in result.content[0].text
 
     anyio.run(check)

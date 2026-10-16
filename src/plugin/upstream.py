@@ -1,0 +1,126 @@
+"""What this plugin fetches at run time, and the checks on it:
+
+- a bug report and its upstream fix, from the Hugging Face datasets server's rows API for SWE-bench
+  Verified (one row by its offset; a scan of the pages when the row moved), checked against the
+  sha256 the catalog recorded;
+- the repository at the buggy commit, from GitHub's codeload;
+- a CPython build, from releases.astral.sh (see plugin.pythons).
+
+Every request goes through :data:`OPENER` (urllib, which honours the sandbox's HTTPS_PROXY), retried
+on 429, 5xx and network errors. Tests replace OPENER; nothing here reads the environment."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass
+
+DATASET = "princeton-nlp/SWE-bench_Verified"
+ROWS_URL = "https://datasets-server.huggingface.co/rows?dataset={dataset}&config=default&split=test&offset={offset}&length={length}"
+PAGE = 100
+ROWS_TOTAL = 500
+USER_AGENT = "nanoagent-issue-repro/0.2 (+https://rush-lab.org)"
+RETRY_DELAYS = (1.0, 3.0, 7.0)
+TRANSIENT = frozenset({408, 425, 429, 500, 502, 503, 504})
+
+
+@dataclass(frozen=True)
+class Response:
+    status: int
+    headers: dict[str, str]
+    body: bytes
+
+
+def urllib_open(url: str, *, timeout: float, max_bytes: int, accept: str) -> Response:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            body = response.read(max_bytes + 1)
+            return Response(response.status, {key.lower(): value for key, value in response.headers.items()}, body)
+    except urllib.error.HTTPError as error:
+        return Response(error.code, {key.lower(): value for key, value in (error.headers or {}).items()}, b"")
+
+
+# The one way out: tests put a fake here.
+OPENER: Callable[..., Response] = urllib_open
+
+
+def get(url: str, *, what: str, timeout: float = 60.0, max_bytes: int = 64 << 20, accept: str = "*/*", retries: tuple[float, ...] = RETRY_DELAYS) -> Response:
+    """GET ``url``: retried on transient failures, refused when over ``max_bytes``; a plain error names ``what``."""
+    last = ""
+    for attempt, delay in enumerate((0.0, *retries)):
+        if delay:
+            time.sleep(delay)
+        try:
+            response = OPENER(url, timeout=timeout, max_bytes=max_bytes, accept=accept)
+        except (OSError, TimeoutError) as error:
+            last = f"{type(error).__name__}: {error}"
+            continue
+        if response.status == 200:
+            if len(response.body) > max_bytes:
+                raise RuntimeError(f"{what} is larger than this plugin accepts ({max_bytes >> 20} MB)")
+            return response
+        last = f"HTTP {response.status}"
+        if response.status not in TRANSIENT:
+            break
+    raise RuntimeError(f"could not fetch {what}: {last} (after {attempt + 1} tries)")
+
+
+def sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class Report:
+    """One instance's bug report and fix, as the dataset serves them."""
+
+    instance: str
+    issue: str
+    fix: str
+    revision: str
+
+
+def rows(offset: int, length: int) -> tuple[list[dict], str]:
+    """``length`` rows of the dataset from ``offset``, and the dataset revision the server named."""
+    url = ROWS_URL.format(dataset=urllib.parse.quote(DATASET, safe=""), offset=offset, length=length)
+    response = get(url, what="the SWE-bench Verified rows", timeout=60.0, max_bytes=32 << 20, accept="application/json")
+    try:
+        data = json.loads(response.body)
+        found = [item for item in data["rows"]]
+    except (ValueError, KeyError, TypeError):
+        raise RuntimeError("the dataset server answered something other than rows") from None
+    for item in found:
+        if item.get("truncated_cells"):
+            raise RuntimeError(f"the dataset server cut row {item.get('row_idx')}: {item['truncated_cells']}")
+    return found, response.headers.get("x-revision", "")
+
+
+def report(instance: str, row: int, issue_sha256: str, fix_sha256: str) -> Report:
+    """The bug report and fix of ``instance``, from its row (or, when the row moved, a scan of every
+    page), checked against the digests this plugin was built with."""
+    found, revision = rows(row, 1)
+    match = [item["row"] for item in found if item.get("row", {}).get("instance_id") == instance]
+    if not match:
+        for offset in range(0, ROWS_TOTAL, PAGE):
+            page, revision = rows(offset, PAGE)
+            match = [item["row"] for item in page if item.get("row", {}).get("instance_id") == instance]
+            if match:
+                break
+    if not match:
+        raise RuntimeError(f"the dataset no longer holds {instance}")
+    data = match[0]
+    issue, fix = data.get("problem_statement", ""), data.get("patch", "")
+    if sha256(fix) != fix_sha256:
+        raise RuntimeError(f"the dataset now serves a different fix for {instance} than the one this version validated")
+    if sha256(issue) != issue_sha256:
+        raise RuntimeError(f"the dataset now serves a different bug report for {instance} than the one this version validated")
+    return Report(instance=instance, issue=issue, fix=fix, revision=revision)
+
+
+def tarball(url: str, *, timeout: float, max_bytes: int) -> bytes:
+    return get(url, what="the repository archive", timeout=timeout, max_bytes=max_bytes, accept="application/x-gzip").body

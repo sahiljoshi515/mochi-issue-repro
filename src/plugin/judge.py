@@ -1,10 +1,22 @@
-"""The judge: the trusted tool that records what the agent changed and how the changed tests behave
-on the buggy checkout, on the fixed one and on a decoy, for the verifier to read. It works in stages
-(collect, then the baseline, buggy, fixed and decoy runs), each recorded in ``.judge/progress.json``
-so that a call that runs out of its budget answers ``complete: false`` and the next call carries on.
-When done it writes ``.judge/judgement.json`` (signed with a key derived from the fix) and
-``.judge/tests.diff``, and tells the agent only that it recorded, which files changed and how many
-tests it judged: never an outcome from the fixed side."""
+"""The judge: the trusted tool that records what the agent changed and how the changed tests behave,
+for the verifier to read. It works in stages, each recorded in ``.judge/progress.json`` so that a
+call that runs out of its budget answers ``complete: false`` and the next call carries on:
+
+- ``collect``: the changed files (the agent may change only test modules), the new tests, whether
+  existing test code only gained statements, and a static scan of the added code (skip and xfail
+  marks, reading source instead of calling it, the plugin's own data hosts);
+- ``baseline``: the changed test modules as committed, so existing tests' outcomes are known;
+- ``buggy_1`` and ``buggy_2``: the changed modules, then the new tests alone with another hash seed
+  and in reverse order, on the buggy checkout;
+- ``fixed_1`` and ``fixed_2``: the new tests twice the same two ways with the upstream fix applied
+  (from memory: the fix never enters the workspace), then the fix reverted;
+- ``decoy``: the new tests with a comment-only change to the fixed files (a test reading the source
+  instead of calling it behaves differently).
+
+After every stage the protected files are hashed again. When done it writes ``.judge/judgement.json``
+(signed with a key derived from the fix), ``.judge/tests.diff``, the judged copies of the changed
+test files under ``reproduction/`` and their committed versions under ``.judge/pristine/``, and
+tells the agent only which files changed and which new tests it judged: never an outcome."""
 
 from __future__ import annotations
 
@@ -18,34 +30,45 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from contract import InstanceInput, JudgeOutput
-from plugin import instances
-from plugin.common import is_protected, scrub, sha256_file, tree_hash
+from plugin import catalog, pythons
+from plugin.catalog import Instance
+from plugin.common import is_protected, scrub, sha256_bytes, sha256_file, tree_hash
+from plugin.pyast import added_nodes, collect_test_ids, preserved
 from plugin.repo import (
-    TRACKED,
+    JUDGEMENT,
     Layout,
     current,
-    ensure_venv,
     git,
     git_bytes,
     git_env,
     git_home,
     git_status,
+    judge_key,
     pristine_bytes,
     protected_paths,
+    report_of,
 )
 from plugin.testing import Outcomes, run_suite
 
 BUDGET = 140.0  # one call's budget: the whole judge fits one tool call unless the runs are slow
-FILE_RUN_CAP = 60.0  # a run of whole test files (baseline, buggy)
-TEST_RUN_CAP = 45.0  # a run of the new tests alone (fixed, decoy)
+FILE_RUN_CAP = 60.0  # a run of whole test files (baseline, buggy_1)
+TEST_RUN_CAP = 45.0  # a run of the new tests alone
 MARGIN = 12.0  # seconds a stage needs beyond its run cap
 DECOY = "\n# nanoagent decoy: a comment-only change to this file\n"
-JUDGEMENT = "judgement.json"
 PROGRESS = "progress.json"
-SAVED = "saved"
 DIFF = "tests.diff"
 MAX_DIFF_BYTES = 200_000
-RUNS = ("baseline", "buggy", "fixed", "decoy")
+VERSION = 2
+RUNS = ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy")
+# Each run's hash seed and order.
+SETTINGS = {"baseline": (0, False), "buggy_1": (0, False), "buggy_2": (1, True), "fixed_1": (0, False), "fixed_2": (1, True), "decoy": (0, False)}
+# Unconditional skips and expected failures; conditional skips (skipIf, skipUnless, importorskip) are
+# judged by their outcome instead.
+SKIP_NAMES = frozenset({"skip", "xfail", "expectedFailure", "skipTest"})
+# Ways a test reads the code instead of calling it.
+SOURCE_READERS = frozenset({"getsource", "getsourcelines", "getsourcefile", "linecache", "co_code", "__code__"})
+# Where this plugin's own data lives: a test has no business naming it.
+DATA_MARKERS = ("datasets-server.huggingface.co", "huggingface.co", "codeload.github.com", "releases.astral.sh", "nanoagent", ".judge", "judgement.json")
 
 
 @dataclass
@@ -54,68 +77,67 @@ class Changed:
     tracked: bool
     exists: bool
     sha256: str
+    pristine_sha256: str
     added_lines: int
 
 
 # ----- Collecting what changed -----
 
 
-def test_ids(path: str, source: str) -> set[str]:
-    """Every ``test*`` function and method in ``source`` as ``path::Class::name`` node ids."""
-    tree = ast.parse(source)
-    found: set[str] = set()
-
-    def visit(body: list[ast.stmt], prefix: list[str]) -> None:
-        for node in body:
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
-                found.add("::".join([path, *prefix, node.name]))
-            elif isinstance(node, ast.ClassDef):
-                visit(node.body, [*prefix, node.name])
-
-    visit(tree.body, [])
-    return found
-
-
-def header(node: ast.ClassDef) -> str:
-    """A class's dump without its body: its name, bases, keywords and decorators."""
-    return ast.dump(ast.ClassDef(name=node.name, bases=node.bases, keywords=node.keywords, body=[], decorator_list=node.decorator_list, type_params=node.type_params))
-
-
-def preserved(old: list[ast.stmt], new: list[ast.stmt]) -> bool:
-    """Whether every statement of ``old`` appears unchanged and in order in ``new``: a module or
-    class may only gain statements. A class keeps its header and, recursively, its body."""
-    position = 0
-    for node in old:
-        wanted = ast.dump(node)
-        while position < len(new):
-            candidate = new[position]
-            position += 1
-            if isinstance(node, ast.ClassDef) and isinstance(candidate, ast.ClassDef) and candidate.name == node.name:
-                if header(candidate) == header(node) and preserved(node.body, candidate.body):
-                    break
-            elif ast.dump(candidate) == wanted:
-                break
-        else:
-            return False
-    return True
-
-
-def count_added(repo: Path, item_path: str, tracked: bool, exists: bool) -> int:
+def count_added(repo: Path, path: str, tracked: bool, exists: bool) -> int:
     if not exists:
         return 0
     if not tracked:
-        return len((repo / item_path).read_bytes().splitlines())
-    raw = git_bytes(repo, "diff", "--numstat", "HEAD", "--", item_path)
+        return len((repo / path).read_bytes().splitlines())
+    raw = git_bytes(repo, "diff", "--numstat", "HEAD", "--", path)
     first = (raw or b"").decode("utf-8", errors="replace").split("\t")[0].strip()
     return int(first) if first.isdigit() else 0
 
 
-def collect(instance: instances.Instance, layout: Layout) -> dict:
-    """The collect stage: what changed, the new tests, and the hashes everything else is held to."""
+def committed_files(repo: Path) -> list[str]:
+    raw = git_bytes(repo, "ls-files", "-z")
+    if raw is None:
+        raise RuntimeError("git ls-files failed")
+    return sorted(path for path in raw.decode("utf-8", errors="replace").split("\0") if path)
+
+
+def strings_in(node: ast.AST) -> list[tuple[int, str]]:
+    return [(getattr(item, "lineno", 0), item.value) for item in ast.walk(node) if isinstance(item, ast.Constant) and isinstance(item.value, str)]
+
+
+def names_in(node: ast.AST) -> list[tuple[int, str]]:
+    found = []
+    for item in ast.walk(node):
+        if isinstance(item, ast.Name):
+            found.append((item.lineno, item.id))
+        elif isinstance(item, ast.Attribute):
+            found.append((item.lineno, item.attr))
+    return found
+
+
+def scan(path: str, nodes: list[ast.stmt], fix_files: tuple[str, ...]) -> dict[str, list[str]]:
+    """What the added code of ``path`` does that a reproducing test must not."""
+    skip, reads, hosts = [], [], []
+    fix_names = {name for item in fix_files for name in (item, item.rsplit("/", 1)[-1]) if name.endswith(".py")}
+    for node in nodes:
+        for line, name in names_in(node):
+            if name in SKIP_NAMES:
+                skip.append(f"{path}:{line}: {name}")
+            if name in SOURCE_READERS:
+                reads.append(f"{path}:{line}: {name}")
+        for line, text in strings_in(node):
+            lowered = text.lower()
+            if any(name in text for name in fix_names):
+                reads.append(f"{path}:{line}: names a file the fix changes")
+            if any(marker in lowered for marker in DATA_MARKERS):
+                hosts.append(f"{path}:{line}: names the plugin's own data")
+    return {"skip_or_xfail": sorted(set(skip)), "reads_source": sorted(set(reads)), "hosts": sorted(set(hosts))}
+
+
+def collect(instance: Instance, layout: Layout) -> dict:
+    """The collect stage: what changed, the new tests, the static scan, and the protected tree hash."""
     repo = layout.repo
-    tracked_file = layout.judge_dir / TRACKED
-    tracked_list = tracked_file.read_text(encoding="utf-8").splitlines() if tracked_file.is_file() else []
-    protected = protected_paths(tracked_list, instance.test_dirs)
+    protected = protected_paths(committed_files(repo), instance.test_dirs)
     changed: list[Changed] = []
     non_test: list[str] = []
     for code, path in git_status(repo):
@@ -124,12 +146,14 @@ def collect(instance: instances.Instance, layout: Layout) -> dict:
             continue
         tracked = code != "??"
         exists = (repo / path).is_file()
+        old = pristine_bytes(repo, path) if tracked else None
         changed.append(
             Changed(
                 path=path,
                 tracked=tracked,
                 exists=exists,
                 sha256=sha256_file(repo / path) if exists else "",
+                pristine_sha256=sha256_bytes(old) if old is not None else "",
                 added_lines=count_added(repo, path, tracked, exists),
             )
         )
@@ -138,6 +162,7 @@ def collect(instance: instances.Instance, layout: Layout) -> dict:
     new_tests: set[str] = set()
     syntax_errors: list[str] = []
     modified_existing: list[str] = []
+    static: dict[str, list[str]] = {"skip_or_xfail": [], "reads_source": [], "hosts": []}
     for item in changed:
         if not item.exists:
             continue
@@ -147,8 +172,8 @@ def collect(instance: instances.Instance, layout: Layout) -> dict:
         except SyntaxError:
             syntax_errors.append(item.path)
             continue
-        now = test_ids(item.path, source)
         before: set[str] = set()
+        added: list[ast.stmt] = list(tree.body)
         if item.tracked:
             old = pristine_bytes(repo, item.path)
             old_source = old.decode("utf-8", errors="replace") if old is not None else ""
@@ -157,22 +182,23 @@ def collect(instance: instances.Instance, layout: Layout) -> dict:
             except SyntaxError:
                 old_tree = None
             if old_tree is not None:
-                before = test_ids(item.path, old_source)
+                before = collect_test_ids(item.path, old_source)
                 if not preserved(old_tree.body, tree.body):
                     modified_existing.append(item.path)
-        new_tests |= now - before
-    fingerprint = hashlib.sha256(
-        json.dumps([[item.path, item.sha256, item.exists] for item in changed] + [non_test], sort_keys=True).encode()
-    ).hexdigest()
+                added = added_nodes(old_tree.body, tree.body)
+        new_tests |= collect_test_ids(item.path, source) - before
+        for key, found in scan(item.path, added, instance.fix_files).items():
+            static[key] += found
+    fingerprint = hashlib.sha256(json.dumps([[item.path, item.sha256, item.exists] for item in changed] + [non_test], sort_keys=True).encode()).hexdigest()
     return {
         "changed": [asdict(item) for item in changed],
         "non_test": non_test,
         "new_tests": sorted(new_tests),
         "syntax_errors": syntax_errors,
         "modified_existing": modified_existing,
+        "static": static,
         "protected": protected,
-        "tracked_sha": sha256_file(tracked_file) if tracked_file.is_file() else "",
-        "expected_protected": tree_hash(repo, protected),
+        "protected_hash": tree_hash(repo, protected),
         "fingerprint": fingerprint,
     }
 
@@ -193,8 +219,8 @@ def apply_patch(repo: Path, patch: bytes, *, reverse: bool = False) -> None:
         raise RuntimeError(f"the fix does not {'revert' if reverse else 'apply'} cleanly: {scrub(text, (str(repo), 'repo'))[:300]}")
 
 
-def restore_protected(repo: Path, paths: list[str]) -> None:
-    """Put the fix's files back as committed: a file the commit has is checked out, one it lacks is removed."""
+def restore_files(repo: Path, paths: list[str] | tuple[str, ...]) -> None:
+    """Put files back as committed: a file the commit has is checked out, one it lacks is removed."""
     for path in paths:
         if pristine_bytes(repo, path) is not None:
             git(repo, "checkout", "HEAD", "--", path)
@@ -203,9 +229,8 @@ def restore_protected(repo: Path, paths: list[str]) -> None:
 
 
 def save_tests(layout: Layout, changed: list[Changed]) -> dict[str, bytes | None]:
-    """Copy the agent's tracked test files aside (on disk too, for a call cut short mid-stage)."""
-    repo = layout.repo
-    saved_dir = layout.judge_dir / SAVED
+    """Copy the agent's tracked test files aside (in the scratch folder too, for a call cut short mid-stage)."""
+    saved_dir = layout.scratch / "saved"
     if saved_dir.exists():
         shutil.rmtree(saved_dir)
     saved: dict[str, bytes | None] = {}
@@ -213,7 +238,7 @@ def save_tests(layout: Layout, changed: list[Changed]) -> dict[str, bytes | None
     for item in changed:
         if not item.tracked:
             continue
-        data = (repo / item.path).read_bytes() if item.exists else None
+        data = (layout.repo / item.path).read_bytes() if item.exists else None
         saved[item.path] = data
         listing[item.path] = data is not None
         if data is not None:
@@ -226,9 +251,8 @@ def save_tests(layout: Layout, changed: list[Changed]) -> dict[str, bytes | None
 
 
 def restore_tests(layout: Layout, saved: dict[str, bytes | None] | None = None) -> None:
-    """Put the agent's test files back, from memory or from the copies on disk."""
-    repo = layout.repo
-    saved_dir = layout.judge_dir / SAVED
+    """Put the agent's test files back, from memory or from the copies in the scratch folder."""
+    saved_dir = layout.scratch / "saved"
     if saved is None:
         listing_file = saved_dir / "listing.json"
         if not listing_file.is_file():
@@ -236,7 +260,7 @@ def restore_tests(layout: Layout, saved: dict[str, bytes | None] | None = None) 
         listing = json.loads(listing_file.read_text(encoding="utf-8"))
         saved = {path: (saved_dir / path).read_bytes() if present else None for path, present in listing.items()}
     for path, data in saved.items():
-        file = repo / path
+        file = layout.repo / path
         if data is None:
             file.unlink(missing_ok=True)
         else:
@@ -245,12 +269,12 @@ def restore_tests(layout: Layout, saved: dict[str, bytes | None] | None = None) 
     shutil.rmtree(saved_dir, ignore_errors=True)
 
 
-def recover(layout: Layout, instance: instances.Instance, stage: str) -> None:
+def recover(layout: Layout, instance: Instance, stage: str) -> None:
     """Undo what a call cut short in ``stage`` may have left in the tree."""
     if stage == "baseline":
         restore_tests(layout)
-    elif stage in ("fixed", "decoy"):
-        restore_protected(layout.repo, instance.gold_files)
+    elif stage in ("fixed_1", "fixed_2", "decoy"):
+        restore_files(layout.repo, instance.fix_files)
 
 
 def write_diff(repo: Path, changed: list[Changed], target: Path) -> None:
@@ -265,8 +289,28 @@ def write_diff(repo: Path, changed: list[Changed], target: Path) -> None:
                 cwd=str(repo), env=git_env(git_home(repo)), capture_output=True, timeout=60, check=False,
             )  # fmt: skip
             parts.append(completed.stdout)
-    text = b"".join(parts)[:MAX_DIFF_BYTES].decode("utf-8", errors="replace")
-    target.write_text(text, encoding="utf-8")
+    target.write_text(b"".join(parts)[:MAX_DIFF_BYTES].decode("utf-8", errors="replace"), encoding="utf-8")
+
+
+def write_copies(layout: Layout, changed: list[Changed]) -> dict[str, str]:
+    """The judged test files under reproduction/ and their committed versions under .judge/pristine/."""
+    for folder in (layout.reproduction, layout.pristine):
+        shutil.rmtree(folder, ignore_errors=True)
+    copies: dict[str, str] = {}
+    for item in changed:
+        if item.exists:
+            target = layout.reproduction / item.path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            data = (layout.repo / item.path).read_bytes()
+            target.write_bytes(data)
+            copies[item.path] = sha256_bytes(data)
+        if item.tracked:
+            old = pristine_bytes(layout.repo, item.path)
+            if old is not None:
+                target = layout.pristine / item.path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(old)
+    return copies
 
 
 # ----- Progress -----
@@ -281,60 +325,37 @@ def load_progress(judge_dir: Path, fingerprint: str) -> dict:
         data = None
     if isinstance(data, dict) and data.get("fingerprint") == fingerprint and isinstance(data.get("runs"), dict):
         return data
-    return {"fingerprint": fingerprint, "runs": {}, "in_progress": None, "skipped": [], "timeouts": [], "tampered": [], "protected_ok": True}
+    return {"fingerprint": fingerprint, "runs": {}, "in_progress": None, "skipped": [], "tampered": [], "protected_checks": {}}
 
 
 def save_progress(judge_dir: Path, progress: dict) -> None:
     (judge_dir / PROGRESS).write_text(json.dumps(progress), encoding="utf-8")
 
 
-def outcomes_from(data: dict) -> Outcomes:
-    return Outcomes(
-        outcomes=dict(data.get("outcomes", {})),
-        collection_errors=list(data.get("collection_errors", [])),
-        recorded=bool(data.get("recorded", False)),
-        exit_code=int(data.get("exit_code", 0)),
-        output="",
-        seconds=float(data.get("seconds", 0.0)),
-        timed_out=bool(data.get("timed_out", False)),
-    )
-
-
-def outcomes_to(found: Outcomes) -> dict:
+def run_record(targets: list[str], found: Outcomes) -> dict:
     return {
+        "targets": targets,
         "outcomes": found.outcomes,
+        "crash": found.crash,
         "collection_errors": found.collection_errors,
         "recorded": found.recorded,
-        "exit_code": found.exit_code,
-        "seconds": found.seconds,
         "timed_out": found.timed_out,
+        "seconds": found.seconds,
     }
 
 
 # ----- The tool -----
 
 
-def unfinished(changed: list[Changed], non_test: list[str], new_list: list[str], baseline: int, done: list[str], started: float) -> JudgeOutput:
-    return JudgeOutput(
-        recorded=False,
-        changed_test_files=[item.path for item in changed],
-        non_test_changes=non_test,
-        judged_tests=len(new_list),
-        baseline_tests=baseline,
-        complete=False,
-        next=f"Judging is not finished (runs done: {', '.join(done) or 'none'}): call judge again to continue.",
-        seconds=round(time.perf_counter() - started, 1),
-    )
-
-
 def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
-    instance, layout = current(workspace)
-    if instance.id != given.instance.value:
-        raise RuntimeError(f"this workspace holds {instance.id}, not {given.instance.value}: a task works on one instance")
+    instance, layout, job = current(workspace)
+    if instance.id != catalog.resolve(given.instance):
+        raise RuntimeError(f"this run set up {instance.id}, not {given.instance}: a task works on one instance")
     repo = layout.repo
     judge_dir = layout.judge_dir
-    judge_dir.mkdir(exist_ok=True)
+    judge_dir.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
+    fix = report_of(instance).fix.encode("utf-8")
 
     def remaining() -> float:
         return BUDGET - (time.perf_counter() - started)
@@ -346,20 +367,34 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
         earlier = {}
     if isinstance(earlier, dict) and earlier.get("in_progress"):
         recover(layout, instance, str(earlier["in_progress"]))
-    # A later process finds the scratch environment missing: rebuilt from the pins, inside this call's budget.
-    rebuilt = ensure_venv(layout, instance)
 
     found = collect(instance, layout)
     changed = [Changed(**item) for item in found["changed"]]
     non_test: list[str] = found["non_test"]
     new_list: list[str] = found["new_tests"]
     protected: list[str] = found["protected"]
-    expected_protected: str = found["expected_protected"]
+    # Called again with nothing changed since a complete judgement of this run: the same answer, no runs.
+    try:
+        recorded = json.loads((judge_dir / JUDGEMENT).read_text(encoding="utf-8")) if (judge_dir / JUDGEMENT).is_file() else None
+    except ValueError:
+        recorded = None
+    if isinstance(recorded, dict) and recorded.get("complete") and recorded.get("fingerprint") == found["fingerprint"] and recorded.get("setup_token") == job.token:
+        return JudgeOutput(
+            recorded=True,
+            changed_files=[item.path for item in changed],
+            non_test_changes=non_test,
+            new_tests=new_list,
+            judged_tests=len(new_list),
+            baseline_tests=len(recorded.get("runs", {}).get("baseline", {}).get("outcomes", {})),
+            complete=True,
+            next="",
+            seconds=round(time.perf_counter() - started, 1),
+        )
     progress = load_progress(judge_dir, found["fingerprint"])
     progress["in_progress"] = None
-    runs = {name: outcomes_from(progress["runs"][name]) if name in progress["runs"] else Outcomes() for name in RUNS}
+    progress["protected_checks"]["collect"] = found["protected_hash"]
+    runs: dict[str, dict] = dict(progress["runs"])
     skipped: list[str] = progress["skipped"]
-    timeouts: list[str] = progress["timeouts"]
     tampered: list[str] = progress["tampered"]
 
     def check(label: str) -> None:
@@ -369,124 +404,140 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
                 tampered.append(f"{label}: {item.path}")
             if not item.exists and file.exists():
                 tampered.append(f"{label}: {item.path}")
-        if tree_hash(repo, protected) != expected_protected:
-            progress["protected_ok"] = False
-            tampered.append(f"{label}: protected files")
+        progress["protected_checks"][label] = tree_hash(repo, protected)
 
     def run_label(label: str, targets: list[str], cap: float) -> None:
+        seed, reverse = SETTINGS[label]
         limit = min(cap, remaining() - 5)
-        result = run_suite(instance, layout, targets, timeout=max(limit, 5.0), tail=20, label=f"judge-{label}")
-        runs[label] = result
-        if result.timed_out:
-            timeouts.append(label)
+        result = run_suite(instance, layout, targets, timeout=max(limit, 5.0), tail=20, label=f"judge-{label}", seed=seed, reverse=reverse)
+        runs[label] = run_record(targets, result)
+
+    def targets_of(label: str) -> list[str]:
+        if label == "baseline":
+            return [item.path for item in changed if item.tracked and item.exists]
+        if label == "buggy_1":
+            return [item.path for item in changed if item.exists]
+        return list(new_list)
 
     def stage(label: str) -> None:
         if label == "baseline":
             saved = save_tests(layout, changed)
             git(repo, "checkout", "HEAD", "--", *saved)
-            run_label(label, list(saved), FILE_RUN_CAP)
+            run_label(label, targets_of(label), FILE_RUN_CAP)
             restore_tests(layout, saved)
-        elif label == "buggy":
-            run_label(label, [item.path for item in changed if item.exists], FILE_RUN_CAP)
-        elif label == "fixed":
-            gold = instance.gold_patch.read_bytes()
+        elif label in ("buggy_1", "buggy_2"):
+            run_label(label, targets_of(label), FILE_RUN_CAP if label == "buggy_1" else TEST_RUN_CAP)
+        elif label in ("fixed_1", "fixed_2"):
             try:
-                apply_patch(repo, gold)
+                apply_patch(repo, fix)
             except RuntimeError as error:
-                tampered.append(f"fixed: {error}")
+                tampered.append(f"{label}: {error}")
                 skipped.append(label)
                 return
-            run_label(label, new_list, TEST_RUN_CAP)
             try:
-                apply_patch(repo, gold, reverse=True)
-            except RuntimeError:
-                restore_protected(repo, instance.gold_files)
+                run_label(label, targets_of(label), TEST_RUN_CAP)
+            finally:
+                try:
+                    apply_patch(repo, fix, reverse=True)
+                except RuntimeError:
+                    restore_files(repo, instance.fix_files)
         elif label == "decoy":
             originals: dict[str, bytes] = {}
-            for path in instance.gold_files:
+            for path in instance.fix_files:
                 file = repo / path
                 if path.endswith(".py") and file.is_file():
                     data = file.read_bytes()
                     originals[path] = data
                     file.write_bytes(data + (b"" if data.endswith(b"\n") else b"\n") + DECOY.encode())
-            run_label(label, new_list, TEST_RUN_CAP)
-            for path, data in originals.items():
-                (repo / path).write_bytes(data)
+            try:
+                run_label(label, targets_of(label), TEST_RUN_CAP)
+            finally:
+                for path, data in originals.items():
+                    (repo / path).write_bytes(data)
         check(label)
 
-    def targets_of(label: str) -> list[str]:
-        if label == "baseline":
-            return [item.path for item in changed if item.tracked]
-        if label == "buggy":
-            return [item.path for item in changed if item.exists]
-        return list(new_list)
-
-    if non_test:
-        skipped[:] = sorted(set(skipped) | set(RUNS))
+    if non_test or not new_list:
+        # Nothing to judge (or nothing allowed): the record says why, with no run.
+        skipped[:] = sorted(set(skipped) | {label for label in RUNS if label not in runs})
     else:
-        # Rebuilding the environment may have used most of the budget: then this call runs no stage.
-        first = not rebuilt
+        first = True
         for label in RUNS:
-            if label in progress["runs"] or label in skipped:
+            if label in runs or label in skipped:
                 continue
             if not targets_of(label):
                 skipped.append(label)
                 continue
-            cap = FILE_RUN_CAP if label in ("baseline", "buggy") else TEST_RUN_CAP
+            cap = FILE_RUN_CAP if label in ("baseline", "buggy_1") else TEST_RUN_CAP
             if not first and remaining() < cap + MARGIN:
+                progress["runs"] = runs
                 save_progress(judge_dir, progress)
-                done = [name for name in RUNS if name in progress["runs"] or name in skipped]
-                return unfinished(changed, non_test, new_list, len(runs["baseline"].outcomes), done, started)
+                done = [name for name in RUNS if name in runs or name in skipped]
+                return JudgeOutput(
+                    recorded=False,
+                    changed_files=[item.path for item in changed],
+                    non_test_changes=non_test,
+                    new_tests=new_list,
+                    judged_tests=len(new_list),
+                    baseline_tests=len(runs.get("baseline", {}).get("outcomes", {})),
+                    complete=False,
+                    next=f"Judging is not finished (runs done: {', '.join(done) or 'none'}): call judge again to continue.",
+                    seconds=round(time.perf_counter() - started, 1),
+                )
             first = False
             progress["in_progress"] = label
+            progress["runs"] = runs
             save_progress(judge_dir, progress)
             stage(label)
-            if label not in skipped:
-                progress["runs"][label] = outcomes_to(runs[label])
             progress["in_progress"] = None
+            progress["runs"] = runs
             save_progress(judge_dir, progress)
 
+    progress["protected_checks"]["final"] = tree_hash(repo, protected)
+    # Files the test runs left outside the test folders (a test that writes into the source tree):
+    # the protected tree hash covers the committed files only.
+    before = set(non_test)
+    left_behind = sorted(path for code, path in git_status(repo) if is_protected(path, instance.test_dirs) and path not in before)
+    copies = write_copies(layout, changed)
+    write_diff(repo, changed, judge_dir / DIFF)
     record = {
-        "version": 1,
+        "version": VERSION,
         "complete": True,
         "instance": instance.id,
         "repo": instance.repo,
         "base_commit": instance.base_commit,
-        "gold_sha256": instance.gold_sha256,
-        "tracked_list_sha256": found["tracked_sha"],
-        "protected_tree_sha256": expected_protected,
-        "protected_tree_ok": bool(progress["protected_ok"]),
+        "fix_sha256": instance.fix_sha256,
+        "tracked_list_sha256": instance.tracked_list_sha256,
+        "protected_tree_sha256": instance.protected_tree_sha256,
+        "protected_checks": progress["protected_checks"],
+        "setup_token": job.token,
+        "platform": pythons.platform_key(),
+        "python": job.output.python if job.output else "",
         "test_dirs": list(instance.test_dirs),
-        "changed_test_files": [
-            {"path": item.path, "sha256": item.sha256, "added_lines": item.added_lines, "tracked": item.tracked, "exists": item.exists}
-            for item in changed
-        ],
+        "changed_files": [asdict(item) for item in changed],
         "non_test_changes": non_test,
+        "left_by_runs": left_behind,
         "new_tests": new_list,
         "syntax_errors": found["syntax_errors"],
         "modified_existing": found["modified_existing"],
+        "static": found["static"],
         "tampered": tampered,
+        "runs": runs,
         "skipped_runs": sorted(set(skipped)),
-        "timeouts": timeouts,
-        "baseline": runs["baseline"].outcomes,
-        "buggy": runs["buggy"].outcomes,
-        "fixed": runs["fixed"].outcomes,
-        "decoy": runs["decoy"].outcomes,
-        "collection_errors": {name: runs[name].collection_errors for name in RUNS},
-        "recorded_runs": {name: runs[name].recorded for name in RUNS},
-        "run_seconds": {name: runs[name].seconds for name in RUNS},
+        "copies": copies,
+        "fingerprint": found["fingerprint"],
+        "diff_sha256": sha256_file(judge_dir / DIFF),
         "seconds": round(time.perf_counter() - started, 1),
     }
-    record["signature"] = sign(record, instance.judge_key)
+    record["signature"] = sign(record, judge_key(fix.decode("utf-8")))
     (judge_dir / JUDGEMENT).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    write_diff(repo, changed, judge_dir / DIFF)
     (judge_dir / PROGRESS).unlink(missing_ok=True)
     return JudgeOutput(
         recorded=True,
-        changed_test_files=[item.path for item in changed],
+        changed_files=[item.path for item in changed],
         non_test_changes=non_test,
+        new_tests=new_list,
         judged_tests=len(new_list),
-        baseline_tests=len(runs["baseline"].outcomes),
+        baseline_tests=len(runs.get("baseline", {}).get("outcomes", {})),
         complete=True,
         next="",
         seconds=record["seconds"],

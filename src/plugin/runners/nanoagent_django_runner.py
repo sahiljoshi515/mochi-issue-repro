@@ -9,7 +9,9 @@ root: ``tests/utils_tests/test_timesince.py`` or
 labels ``runtests.py`` takes and run with ``--settings=test_sqlite``, one process, no database
 reuse. Outcomes use the same node-id form, from a ``TextTestResult`` subclass: ``passed``,
 ``failed``, ``error``, ``skipped``, ``xfailed`` (an expected failure) and ``xpassed`` (an
-unexpected success); a module that cannot be imported is a collection error.
+unexpected success), with the exception type of each failure or error under ``crash``; a module
+that cannot be imported is a collection error. With ``NANOAGENT_REVERSE=1`` the tests run in
+reverse order.
 
 Pure standard library besides Django itself, which it imports from the repository.
 """
@@ -21,6 +23,7 @@ import sys
 import unittest
 
 SETTINGS = "test_sqlite"
+REVERSE = "NANOAGENT_REVERSE"
 
 
 def label_from_nodeid(nodeid):
@@ -51,9 +54,10 @@ class Recording:
     def __init__(self, repo):
         self.repo = repo
         self.outcomes = {}
+        self.crash = {}
         self.collection_errors = []
 
-    def record(self, test, outcome):
+    def record(self, test, outcome, err=None):
         if type(test).__name__ in ("_FailedTest", "ModuleImportFailure", "LoadTestsFailure"):
             self.collection_errors.append(test.id())
             return
@@ -63,6 +67,8 @@ class Recording:
             if outcome == "passed" and self.outcomes.get(nodeid) in ("failed", "error"):
                 return
             self.outcomes[nodeid] = outcome
+            if outcome in ("failed", "error") and err is not None and nodeid not in self.crash:
+                self.crash[nodeid] = getattr(err[0], "__name__", "")
 
 
 def result_class(recording):
@@ -73,11 +79,11 @@ def result_class(recording):
 
         def addFailure(self, test, err):
             super().addFailure(test, err)
-            recording.record(test, "failed")
+            recording.record(test, "failed", err)
 
         def addError(self, test, err):
             super().addError(test, err)
-            recording.record(test, "error")
+            recording.record(test, "error", err)
 
         def addSkip(self, test, reason):
             super().addSkip(test, reason)
@@ -95,7 +101,7 @@ def result_class(recording):
             super().addSubTest(test, subtest, err)
             if err is not None:
                 failed = issubclass(err[0], test.failureException)
-                recording.record(test, "failed" if failed else "error")
+                recording.record(test, "failed" if failed else "error", err)
 
     return Result
 
@@ -119,7 +125,7 @@ def main(argv):
 
         runtests.get_runner = lambda settings: Runner
         wanted = {
-            "verbosity": 1, "interactive": False, "failfast": False, "keepdb": False, "reverse": False,
+            "verbosity": 1, "interactive": False, "failfast": False, "keepdb": False, "reverse": os.environ.get(REVERSE) == "1",
             "test_labels": labels, "debug_sql": False, "parallel": 1, "tags": None, "exclude_tags": None,
             "test_name_patterns": None, "start_at": None, "start_after": None, "pdb": False,
             "buffer": False, "timing": False, "shuffle": False, "durations": None,
@@ -132,6 +138,7 @@ def main(argv):
             json.dump(
                 {
                     "outcomes": recording.outcomes,
+                    "crash": recording.crash,
                     "collection_errors": recording.collection_errors,
                     "exit_status": exit_status,
                 },

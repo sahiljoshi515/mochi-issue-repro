@@ -35,6 +35,21 @@ def test_pytest_plugin_records_every_outcome(tmp_path: Path) -> None:
     }
     assert found["collection_errors"] == ["tests/test_broken.py"]
     assert found["exit_status"] != 0
+    assert found["crash"] == {
+        "tests/test_sample.py::test_fail": "AssertionError",
+        "tests/test_sample.py::test_error": "RuntimeError",
+        "tests/test_sample.py::test_param[2]": "AssertionError",
+    }
+
+
+def test_pytest_plugin_reverses_the_order_on_request(tmp_path: Path) -> None:
+    orders = []
+    for reverse in ("0", "1"):
+        env = {**os.environ, "NANOAGENT_PYTEST_JSON": str(tmp_path / "out.json"), "PYTHONPATH": str(RUNNERS_DIR), "PYTHONDONTWRITEBYTECODE": "1", "NANOAGENT_REVERSE": reverse}
+        command = [sys.executable, "-m", "pytest", "-p", "nanoagent_pytest_json", "-p", "no:cacheprovider", "-v", "tests/test_sample.py"]
+        completed = subprocess.run(command, cwd=TINY, env=env, capture_output=True, text=True, timeout=120, check=False)
+        orders.append([line.split(" ", 1)[0] for line in completed.stdout.splitlines() if line.startswith("tests/test_sample.py::")])
+    assert len(orders[0]) == 9 and orders[1] == list(reversed(orders[0]))
 
 
 def test_django_labels_come_from_node_ids() -> None:
@@ -82,3 +97,4 @@ def test_django_result_records_unittest_outcomes(tmp_path: Path) -> None:
         prefix + "test_sub": "failed",
     }
     assert recording.collection_errors == []
+    assert recording.crash == {prefix + "test_bad": "AssertionError", prefix + "test_err": "RuntimeError", prefix + "test_sub": "AssertionError"}

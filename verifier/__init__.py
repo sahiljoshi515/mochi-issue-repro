@@ -2,7 +2,7 @@
 
 from contract import Task, Tool
 
-from . import files, instance, judge, runs, write
+from . import constraints, files, instance, judge, runs, write
 
 INPUTS = {
     Tool.PIN_INSTANCE: instance.verify_input,
@@ -24,8 +24,8 @@ OUTPUTS = {
     Tool.RUN_TESTS: runs.verify_output,
     Tool.JUDGE: judge.verify_output,
 }
-# task -> its outcome check, verify_task(arguments, reference, workspace)
-TASKS = {Task.REPRODUCE_ISSUE: judge.verify_task}
+# task -> its outcome check, verify_task(arguments, output, reference, workspace)
+TASKS = {Task.REPRODUCE_ISSUE: constraints.verify_task}
 
 
 def verify_input(tool, value):
@@ -36,5 +36,5 @@ def verify_output(tool, input_value, output_value, workspace):
     return OUTPUTS[Tool(tool)](input_value, output_value, workspace)
 
 
-def verify_task(task, arguments, reference, workspace):
-    return TASKS[Task(task)](arguments, reference, workspace)
+def verify_task(task, arguments, output, reference, workspace):
+    return TASKS[Task(task)](arguments, output, reference, workspace)

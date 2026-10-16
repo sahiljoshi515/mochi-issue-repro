@@ -1,14 +1,18 @@
-"""Setting an instance up and pinning it: the tarball of the buggy commit from GitHub, a git
-baseline of it, a virtual environment on this plugin's own Python with the pinned requirements,
-and the files the judge and the verifier read. ``pin_instance`` is the task's reference tool:
-it downloads the same archive into its scratch workspace and hashes what must never change.
+"""Setting an instance up and pinning it.
 
-The workspace holds only the repository (``issue-repro/<instance>/repo/``) and the judge's folder
-(``.judge/``): the host copies a workspace into every later run and refuses large files, so the
-environment, the downloaded archive, the subprocess home and the run records live in a scratch
-folder under the system's temp directory, named after the workspace, and are rebuilt whenever a
-later process finds them missing. No file over :data:`MAX_WORKSPACE_FILE` is ever written into
-the workspace."""
+``pin_instance`` is the task's reference tool: it reads the instance's bug report and fix from the
+SWE-bench Verified rows (checked against the catalog's digests) and pins the hashes the verifier
+holds the judgement to, with the key the judge signs it with and the digest of any judgement the
+workspace already held before this run.
+
+``start_instance`` sets the instance up for this run. Two threads work at once: one reads the bug
+report and fix, downloads the repository at the buggy commit from GitHub, checks its file list and
+protected tree against the catalog and commits it to git; the other unpacks the instance's CPython
+and installs the hashed, wheel-only lock into a virtual environment. The checkout, the environment
+and the run records live in a scratch folder outside the workspace (a checkout of Django has more
+files than the host writes back from a workspace); the workspace holds only ``issue.md``,
+``reproduction/`` (the changed tests as judged) and ``.judge/``. Set-up keeps running between calls:
+a call that runs out of its budget answers ``complete: false`` and the next call waits for it."""
 
 from __future__ import annotations
 
@@ -17,22 +21,23 @@ import io
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import tarfile
 import tempfile
+import threading
 import time
-import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from slimconfig import build_output, plain_output
-
 from contract import InstanceInput, PinOutput, StartOutput
-from plugin import instances
+from plugin import catalog, pythons, upstream
+from plugin.catalog import KEY_SALT, Instance
 from plugin.common import (
     ARTIFACT_PARTS,
     JUDGE_DIR,
+    LINE_WIDTH,
     PROTECTED_BASENAMES,
     RUNNERS_DIR,
     TASK_DIR,
@@ -40,7 +45,6 @@ from plugin.common import (
     clean_env,
     has_artifact_part,
     is_protected,
-    python_version,
     run,
     scrub,
     sha256_bytes,
@@ -52,24 +56,25 @@ from plugin.common import (
     venv_python,
 )
 
-MAX_ARCHIVE_BYTES = 64 << 20
-MAX_WORKSPACE_FILE = 8 << 20  # the host refuses larger files when it copies a workspace
-ISSUE_LIMIT = 6000
+MAX_ARCHIVE_BYTES = 96 << 20
+MAX_CHECKOUT_FILE = 32 << 20
+ISSUE_LIMIT = 4000
 MAX_TOP_LEVEL = 30
 MAX_RELATED = 10
-# One call's budget, inside the hosted limit per tool call; set-up resumes on the next call past it.
+MAX_DEFINITIONS = 6
+HEAD_LINES = 20
+# One call's budget, inside the hosted limit per tool call; set-up keeps going and the next call waits.
 BUDGET = 140.0
-USER_AGENT = "nanoagent-issue-repro/0.1 (+https://mochi-lab.org)"
-TRACKED = "tracked.txt"
 READY = "ready.json"
-SETUP_PROGRESS = "setup-progress.json"
 ISSUE_FILE = "issue.md"
+REPRODUCTION = "reproduction"
+PRISTINE = "pristine"
+JUDGEMENT = "judgement.json"
+STALE = ("judgement.json", "tests.diff", "progress.json", READY)
 VENV_MARKER = "nanoagent-venv.json"
 SCRATCH_PREFIX = "nanoagent-issue-repro-"
 SCRATCH_MAX_AGE = 24 * 3600  # another workspace's scratch folder older than this is removed
-SCRATCH_BASE: Path | None = None  # set by tests to keep scratch folders under their temp path
-# The set-up stages, in order, with the seconds a stage needs before this call starts it.
-STAGES = (("download", 30.0), ("extract", 20.0), ("git", 15.0), ("venv", 10.0), ("install", 45.0), ("finish", 15.0))
+SCRATCH_BASE: Path | None = None  # set by tests and the build pipeline
 GIT_ENV = {
     "GIT_CONFIG_NOSYSTEM": "1",
     "GIT_CONFIG_GLOBAL": "/dev/null",
@@ -96,8 +101,8 @@ def scratch_base(workspace: Path) -> Path:
 
 @dataclass(frozen=True)
 class Layout:
-    """Every path of one instance in one workspace: the checkout and the judge's folder inside the
-    workspace, everything else in the scratch folder."""
+    """Every path of one instance in one workspace: the reports in the workspace, the checkout and
+    its environment in the scratch folder."""
 
     workspace: Path
     instance_id: str
@@ -105,10 +110,6 @@ class Layout:
     @property
     def root(self) -> Path:
         return self.workspace / TASK_DIR / self.instance_id
-
-    @property
-    def repo(self) -> Path:
-        return self.root / "repo"
 
     @property
     def judge_dir(self) -> Path:
@@ -119,8 +120,28 @@ class Layout:
         return self.judge_dir / READY
 
     @property
+    def issue_file(self) -> Path:
+        return self.root / ISSUE_FILE
+
+    @property
+    def reproduction(self) -> Path:
+        return self.root / REPRODUCTION
+
+    @property
+    def pristine(self) -> Path:
+        return self.judge_dir / PRISTINE
+
+    @property
+    def base(self) -> Path:
+        return scratch_base(self.workspace)
+
+    @property
     def scratch(self) -> Path:
-        return scratch_base(self.workspace) / self.instance_id
+        return self.base / self.instance_id
+
+    @property
+    def repo(self) -> Path:
+        return self.scratch / "repo"
 
     @property
     def venv(self) -> Path:
@@ -135,22 +156,12 @@ class Layout:
         return self.scratch / "runs"
 
     @property
-    def archive(self) -> Path:
-        return self.scratch / "archive.tar.gz"
+    def lock(self) -> Path:
+        return self.scratch / "requirements.lock"
 
 
 def layout_of(workspace: Path, instance_id: str) -> Layout:
     return Layout(workspace=workspace, instance_id=instance_id)
-
-
-def check_workspace_sizes(folder: Path) -> None:
-    """Fail if any file under ``folder`` is over what the host accepts in a workspace."""
-    for dirpath, _, filenames in os.walk(folder):
-        for name in filenames:
-            path = Path(dirpath) / name
-            if path.is_file() and not path.is_symlink() and path.stat().st_size > MAX_WORKSPACE_FILE:
-                shown = path.relative_to(folder).as_posix()
-                raise RuntimeError(f"{shown} is {path.stat().st_size} bytes, over the {MAX_WORKSPACE_FILE >> 20} MB a workspace file may have")
 
 
 def tidy_scratch(keep: Path) -> None:
@@ -172,18 +183,6 @@ def tidy_scratch(keep: Path) -> None:
 # ----- The archive -----
 
 
-def download(url: str, *, timeout: float = 90.0) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/x-gzip"})
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            data = response.read(MAX_ARCHIVE_BYTES + 1)
-    except OSError as error:
-        raise RuntimeError(f"could not download the repository archive: {error}") from None
-    if len(data) > MAX_ARCHIVE_BYTES:
-        raise RuntimeError("the repository archive is larger than this plugin accepts")
-    return data
-
-
 def extract(data: bytes, dest: Path) -> None:
     """Extract a GitHub archive (one top folder) into ``dest`` without that top folder."""
     try:
@@ -197,8 +196,8 @@ def extract(data: bytes, dest: Path) -> None:
             for member in members:
                 if not (member.isfile() or member.isdir() or member.issym()):
                     raise RuntimeError(f"the archive holds an unexpected entry: {member.name}")
-                if member.isfile() and member.size > MAX_WORKSPACE_FILE:
-                    raise RuntimeError(f"the archive holds a file over {MAX_WORKSPACE_FILE >> 20} MB: {member.name}")
+                if member.isfile() and member.size > MAX_CHECKOUT_FILE:
+                    raise RuntimeError(f"the archive holds a file over {MAX_CHECKOUT_FILE >> 20} MB: {member.name}")
                 member.name = member.name[len(top) :].lstrip("/")
                 if member.name:
                     kept.append(member)
@@ -249,6 +248,10 @@ def digests(repo: Path, test_dirs: tuple[str, ...]) -> tuple[list[str], str, str
 # ----- git -----
 
 
+def git_home(repo: Path) -> Path:
+    return repo.parent / "home"
+
+
 def git_env(home: Path) -> dict[str, str]:
     return {**clean_env(home), **GIT_ENV}
 
@@ -262,23 +265,12 @@ def git(repo: Path, *args: str, timeout: float = 120, tail: int | None = 40) -> 
 
 def git_bytes(repo: Path, *args: str, timeout: float = 60) -> bytes | None:
     """``git <args>``'s exact stdout, or None when it fails (a path not in HEAD, say)."""
-    completed = subprocess.run(
-        ["git", *args], cwd=str(repo), env=git_env(git_home(repo)), capture_output=True, timeout=timeout, check=False
-    )
+    completed = subprocess.run(["git", *args], cwd=str(repo), env=git_env(git_home(repo)), capture_output=True, timeout=timeout, check=False)
     return completed.stdout if completed.returncode == 0 else None
 
 
-def git_home(repo: Path) -> Path:
-    """A home for git's subprocesses: the instance's scratch home when the checkout sits in a task folder."""
-    root = repo.parent
-    if root.parent.name == TASK_DIR:
-        return layout_of(root.parent.parent, root.name).home
-    return Path(tempfile.gettempdir()) / f"{SCRATCH_PREFIX}git-{hashlib.sha256(str(repo).encode()).hexdigest()[:16]}"
-
-
 def init_git(repo: Path) -> None:
-    """Commit the checkout as is: every file forced in, no line-ending or attribute conversion,
-    and no automatic packing (a pack of a big checkout would be a large file in the workspace)."""
+    """Commit the checkout as is: every file forced in, no line-ending or attribute conversion, no packing."""
     git(repo, "init", "-q")
     info = repo / ".git" / "info"
     info.mkdir(parents=True, exist_ok=True)
@@ -315,129 +307,67 @@ def pristine_bytes(repo: Path, path: str) -> bytes | None:
     return git_bytes(repo, "show", f"HEAD:{path}")
 
 
-# ----- The virtual environment, in the scratch folder -----
+# ----- The environment -----
 
 
-def requirements_sha256(instance: instances.Instance) -> str:
-    return sha256_file(instance.requirements)
+def lock_text(instance: Instance) -> str:
+    platform = pythons.platform_key()
+    digest = instance.env.locks.get(platform)
+    text = catalog.lock_texts().get(digest) if digest else None
+    if text is None:
+        raise RuntimeError(f"{instance.id}'s environment has no lock for {platform}")
+    if sha256_bytes(text.encode("utf-8")) != digest:
+        raise RuntimeError(f"{instance.id}'s environment lock for {platform} does not match its digest")
+    return text
 
 
-def create_venv(layout: Layout) -> None:
+def build_venv(layout: Layout, instance: Instance, timings: dict) -> str:
+    """The instance's CPython, a virtual environment on it and the hashed lock installed: returns the exact Python version."""
+    started = time.perf_counter()
+    python, version = pythons.python_for(instance.env.python, layout.base)
+    timings["python_s"] = round(time.perf_counter() - started, 1)
+    started = time.perf_counter()
     if layout.venv.exists():
         shutil.rmtree(layout.venv)
-    layout.scratch.mkdir(parents=True, exist_ok=True)
-    uv_venv(layout.venv, env=clean_env(layout.home, network=True))
+    env = clean_env(layout.home, network=True)
+    uv_venv(layout.venv, python, env=env)
+    text = lock_text(instance)
+    layout.lock.write_text(text, encoding="utf-8")
+    if text.strip():
+        uv_pip_install(layout.venv, layout.lock, env=env, timeout=150)
+    timings["install_s"] = round(time.perf_counter() - started, 1)
+    return version
 
 
-def install_pins(layout: Layout, instance: instances.Instance) -> None:
-    pins = [line for line in instance.requirements.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
-    if pins:
-        uv_pip_install(layout.venv, instance.requirements, env=clean_env(layout.home, network=True))
-
-
-def finish_venv(layout: Layout, instance: instances.Instance) -> None:
+def finish_venv(layout: Layout, instance: Instance) -> None:
     """The repository's source folders on the environment's path, the runners inside it, a check
     that it imports, and the marker that says which checkout it serves."""
     env = clean_env(layout.home, path_dirs=[layout.venv / "bin"])
     site = site_packages(layout.venv, env=env)
-    entries = "".join(f"{(layout.repo / entry).resolve()}\n" for entry in instance.path_entries)
+    entries = "".join(f"{(layout.repo / entry).resolve()}\n" for entry in instance.env.path_entries)
     (site / "nanoagent_instance.pth").write_text(entries, encoding="utf-8")
     for runner in ("nanoagent_pytest_json.py", "nanoagent_django_runner.py"):
         shutil.copyfile(RUNNERS_DIR / runner, layout.venv / runner)
-    check = run([venv_python(layout.venv), "-c", f"import {instance.import_check}"], cwd=layout.repo, env=env, timeout=60)
+    check = run([venv_python(layout.venv), "-c", f"import {instance.env.import_check}"], cwd=layout.repo, env=env, timeout=60)
     if check.exit_code:
-        raise RuntimeError(f"the repository does not import once set up: {scrub(check.output, (str(layout.repo), 'repo'))}")
-    marker = {"instance": instance.id, "requirements_sha256": requirements_sha256(instance), "repo": str(layout.repo.resolve())}
+        raise RuntimeError(f"the repository does not import once set up: {scrub(check.output, (str(layout.repo), 'repo'))[-600:]}")
+    marker = {"instance": instance.id, "lock_sha256": sha256_bytes(lock_text(instance).encode()), "repo": str(layout.repo.resolve())}
     (layout.venv / VENV_MARKER).write_text(json.dumps(marker), encoding="utf-8")
 
 
-def setup_venv(layout: Layout, instance: instances.Instance) -> None:
-    """Every environment stage at once (the build script, the tests, and a rebuild)."""
-    create_venv(layout)
-    install_pins(layout, instance)
-    finish_venv(layout, instance)
-
-
-def venv_ready(layout: Layout, instance: instances.Instance) -> bool:
-    """Whether the scratch environment exists and serves this checkout with these pins."""
-    marker = layout.venv / VENV_MARKER
-    if not venv_python(layout.venv).is_file() or not marker.is_file():
-        return False
-    try:
-        saved = json.loads(marker.read_text(encoding="utf-8"))
-    except ValueError:
-        return False
-    wanted = {"instance": instance.id, "requirements_sha256": requirements_sha256(instance), "repo": str(layout.repo.resolve())}
-    return saved == wanted
-
-
-def ensure_venv(layout: Layout, instance: instances.Instance) -> bool:
-    """Rebuild the scratch environment when a later process finds it missing; True when it was rebuilt."""
-    if venv_ready(layout, instance):
-        return False
-    setup_venv(layout, instance)
-    return True
-
-
-# ----- The tools -----
-
-
-def trimmed_issue(text: str) -> str:
-    text = text.strip()
-    if len(text) <= ISSUE_LIMIT:
-        return text
-    return text[:ISSUE_LIMIT].rstrip() + f"\n\n[... cut here: {len(text) - ISSUE_LIMIT} more characters of the report are not shown]"
-
-
-def run_hint(instance: instances.Instance) -> str:
-    where = ", ".join(instance.test_dirs)
-    if instance.framework == "django":
-        return (
-            "Tests run through Django's tests/runtests.py with --settings=test_sqlite. Name them as files or "
-            "methods relative to the repository root: tests/<app>/test_x.py or "
-            "tests/<app>/test_x.py::TestClass::test_name. New tests must be methods of a django.test "
-            f"SimpleTestCase/TestCase class in a test*.py file of an existing app folder under {where}."
-        )
-    return (
-        "Tests run with pytest. Name them as files or node ids relative to the repository root: "
-        f"{instance.test_dirs[0]}/test_x.py or {instance.test_dirs[0]}/test_x.py::TestClass::test_name. "
-        f"New tests go in a test*.py file under {where}."
-    )
-
-
-def pin_instance(given: InstanceInput, workspace: Path) -> PinOutput:
-    """Download the buggy commit into this scratch workspace and hash what the agent may never change."""
-    instance = instances.load(given.instance.value)
-    scratch = workspace / f"pin-{instance.id}"
-    if scratch.exists():
-        shutil.rmtree(scratch)
-    try:
-        extract(download(instance.tarball_url), scratch)
-        post_setup(scratch, instance.post_setup)
-        _, tracked_sha, protected_sha = digests(scratch, instance.test_dirs)
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
-    recorded = instance.data
-    if tracked_sha != recorded["tracked_list_sha256"] or protected_sha != recorded["protected_tree_sha256"]:
-        raise RuntimeError("the archive GitHub served differs from the instance this plugin was built with")
-    return PinOutput(
-        instance=instance.id,
-        repo=instance.repo,
-        base_commit=instance.base_commit,
-        gold_sha256=instance.gold_sha256,
-        judge_key=instance.judge_key,
-        tracked_list_sha256=tracked_sha,
-        protected_tree_sha256=protected_sha,
-        test_dirs=list(instance.test_dirs),
-        max_new_tests=instance.max_new_tests,
-        max_added_lines=instance.max_added_lines,
-    )
-
+# ----- What start_instance shows the agent -----
 
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9]+")
 STOP_WORDS = frozenset(
     ["the", "and", "for", "with", "that", "this", "from", "into", "when", "then", "than", "are", "was", "were", "not", "but", "can", "could", "should", "would", "also", "have", "has", "had", "does", "did", "which", "while", "where", "what", "who", "how", "why", "any", "all", "some", "each", "other", "such", "only", "more", "most", "very", "just", "like", "get", "got", "set", "use", "used", "using", "python", "error", "exception", "issue", "bug", "fix", "fixed", "problem", "expected", "actual", "behaviour", "behavior", "version", "versions", "code", "file", "files", "line", "lines", "test", "tests", "testing", "describe", "reproduce", "reproduces", "example", "output", "input", "result", "results", "value", "values", "return", "returns", "returned", "raise", "raises", "raised", "call", "calls", "called", "run", "runs", "running", "import", "imports"]
-)
+)  # fmt: skip
+# Names the report writes as code: `name`, name( or a dotted.name.
+CODE_NAME = re.compile(r"`([A-Za-z_][A-Za-z0-9_.]*)(?:\(\))?`|\b([A-Za-z_][A-Za-z0-9_]{2,})\(|\b([A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_.]*)")
+BUILTIN_NAMES = frozenset(
+    ["print", "len", "str", "int", "float", "list", "dict", "set", "tuple", "type", "range", "repr", "open", "isinstance", "getattr", "setattr", "super", "object", "self", "cls", "none", "true", "false", "assert", "lambda", "return", "import"]
+)  # fmt: skip
+MAX_SCAN_FILES = 8000
+SCAN_SECONDS = 6.0
 
 
 def tokens(text: str) -> set[str]:
@@ -472,123 +402,308 @@ def related_tests(repo: Path, test_dirs: tuple[str, ...], issue: str, *, most: i
     return [path for _, _, path in sorted(scored)[:most]]
 
 
-def load_progress(layout: Layout) -> dict:
-    path = layout.judge_dir / SETUP_PROGRESS
+def code_names(issue: str) -> list[str]:
+    """The names the report writes as code, in order of appearance: the last part of dotted names."""
+    found: list[str] = []
+    for match in CODE_NAME.finditer(issue):
+        name = next(group for group in match.groups() if group)
+        last = name.rstrip(".").split(".")[-1]
+        if len(last) >= 3 and last.lower() not in BUILTIN_NAMES and last.lower() not in STOP_WORDS and last not in found:
+            found.append(last)
+    return found[:20]
+
+
+def definitions(repo: Path, test_dirs: tuple[str, ...], issue: str, *, most: int = MAX_DEFINITIONS) -> list[str]:
+    """Where the source (outside the test folders) defines the names the report mentions, as ``path:line: line``."""
+    names = code_names(issue)
+    if not names:
+        return []
+    pattern = re.compile(r"^\s*(?:async\s+)?(?:def|class)\s+(" + "|".join(re.escape(name) for name in names) + r")\b")
+    hits: dict[str, list[str]] = {name: [] for name in names}
+    started = time.perf_counter()
+    scanned = 0
+    for dirpath, dirnames, filenames in os.walk(repo):
+        dirnames[:] = sorted(name for name in dirnames if name not in ARTIFACT_PARTS)
+        for filename in sorted(filenames):
+            if not filename.endswith(".py"):
+                continue
+            path = Path(dirpath) / filename
+            rel = path.relative_to(repo).as_posix()
+            if is_protected(rel, test_dirs) is False:
+                continue  # a test file
+            scanned += 1
+            if scanned > MAX_SCAN_FILES or time.perf_counter() - started > SCAN_SECONDS:
+                break
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            for number, line in enumerate(text.splitlines(), 1):
+                match = pattern.match(line)
+                if match and len(hits[match.group(1)]) < 2:
+                    hits[match.group(1)].append(f"{rel}:{number}: {line.strip()[:LINE_WIDTH - len(rel) - 10]}")
+    found: list[str] = []
+    for name in names:  # report order first, then at most two places each
+        for hit in hits[name]:
+            if len(found) < most:
+                found.append(hit)
+    return found
+
+
+def related_head(repo: Path, related: list[str]) -> str:
+    if not related:
+        return ""
     try:
-        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    except ValueError:
-        data = {}
-    return data if isinstance(data, dict) and isinstance(data.get("done"), list) else {"done": []}
+        lines = (repo / related[0]).read_text(encoding="utf-8", errors="replace").splitlines()[:HEAD_LINES]
+    except OSError:
+        return ""
+    return f"{related[0]}:\n" + "\n".join(line[:LINE_WIDTH] for line in lines)
 
 
-def save_progress(layout: Layout, progress: dict) -> None:
-    layout.judge_dir.mkdir(parents=True, exist_ok=True)
-    (layout.judge_dir / SETUP_PROGRESS).write_text(json.dumps(progress), encoding="utf-8")
+def trimmed_issue(text: str) -> str:
+    text = text.strip()
+    if len(text) <= ISSUE_LIMIT:
+        return text
+    return text[:ISSUE_LIMIT].rstrip() + f"\n\n[... cut here: {len(text) - ISSUE_LIMIT} more characters are in issue.md]"
 
 
-def start_stage(stage: str, layout: Layout, instance: instances.Instance, remaining: float) -> None:
-    repo = layout.repo
-    if stage == "download":
-        layout.scratch.mkdir(parents=True, exist_ok=True)
-        layout.archive.write_bytes(download(instance.tarball_url, timeout=max(20.0, min(90.0, remaining - 5))))
-    elif stage == "extract":
-        if repo.exists():
-            shutil.rmtree(repo)
-        extract(layout.archive.read_bytes(), repo)
-        post_setup(repo, instance.post_setup)
-        files, tracked_sha, _ = digests(repo, instance.test_dirs)
-        if tracked_sha != instance.data["tracked_list_sha256"]:
-            raise RuntimeError("the archive GitHub served differs from the instance this plugin was built with")
-        check_workspace_sizes(repo)
-        layout.judge_dir.mkdir(parents=True, exist_ok=True)
-        (layout.judge_dir / TRACKED).write_text(tracked_text(files), encoding="utf-8")
-    elif stage == "git":
-        if (repo / ".git").exists():
-            shutil.rmtree(repo / ".git")
-        init_git(repo)
-        check_workspace_sizes(repo / ".git")
-    elif stage == "venv":
-        create_venv(layout)
-    elif stage == "install":
-        install_pins(layout, instance)
-    elif stage == "finish":
-        finish_venv(layout, instance)
-        (layout.judge_dir / ISSUE_FILE).write_text(instance.issue, encoding="utf-8")
-        layout.archive.unlink(missing_ok=True)
-        check_workspace_sizes(layout.root)
+def run_hint(instance: Instance) -> str:
+    where = ", ".join(instance.test_dirs)
+    if instance.framework == "django":
+        return (
+            "Tests run through Django's tests/runtests.py with --settings=test_sqlite. Name them as files or "
+            "methods relative to the repository root: tests/<app>/test_x.py or "
+            "tests/<app>/test_x.py::TestClass::test_name. New tests are methods of a django.test "
+            f"SimpleTestCase/TestCase class in a test*.py file of an existing app folder under {where}."
+        )
+    return (
+        "Tests run with pytest. Name them as files or node ids relative to the repository root: "
+        f"{instance.test_dirs[0]}/test_x.py or {instance.test_dirs[0]}/test_x.py::TestClass::test_name. "
+        f"New tests go in a test*.py file under {where}."
+    )
 
 
-def start_output(instance: instances.Instance, layout: Layout, *, complete: bool, done: int) -> StartOutput:
+def start_output(instance: Instance, layout: Layout, *, complete: bool, python: str, issue: str, next_step: str = "") -> StartOutput:
     top_level: list[str] = []
     related: list[str] = []
+    found: list[str] = []
+    head = ""
     if complete:
         top_level = sorted(path.name + ("/" if path.is_dir() else "") for path in layout.repo.iterdir() if path.name not in ARTIFACT_PARTS)
-        related = related_tests(layout.repo, instance.test_dirs, instance.issue)
+        related = related_tests(layout.repo, instance.test_dirs, issue)
+        found = definitions(layout.repo, instance.test_dirs, issue)
+        head = related_head(layout.repo, related)
     return StartOutput(
         root=f"{TASK_DIR}/{instance.id}",
+        instance=instance.id,
         repo=instance.repo,
         base_commit=instance.base_commit,
         framework=instance.framework,
-        python=python_version(),
-        issue=trimmed_issue(instance.issue),
+        python=python,
+        environment=instance.env.id,
+        issue=trimmed_issue(issue) if issue else "",
         test_dirs=list(instance.test_dirs),
         run_hint=run_hint(instance),
         top_level=top_level[:MAX_TOP_LEVEL],
+        definitions=found,
         related_tests=related,
+        related_head=head,
+        fit=instance.fit,
+        fit_note=instance.fit_note,
         complete=complete,
-        next="" if complete else f"Set-up is not finished ({done} of {len(STAGES)} stages done): call start_instance again with the same instance to continue.",
+        next=next_step,
     )
+
+
+# ----- Set-up, in the background of this process -----
+
+
+@dataclass
+class Setup:
+    instance: Instance
+    layout: Layout
+    token: str
+    started: float
+    done: threading.Event = field(default_factory=threading.Event)
+    error: BaseException | None = None
+    output: StartOutput | None = None
+    timings: dict = field(default_factory=dict)
+
+
+SETUPS: dict[tuple[str, str], Setup] = {}
+REPORTS: dict[str, upstream.Report] = {}  # each set-up instance's bug report and fix, in this process only
+LOCK = threading.Lock()
+
+
+def workspace_key(workspace: Path) -> str:
+    return str(workspace.resolve())
+
+
+def clear_stale(layout: Layout) -> None:
+    """A run starts clean: no judgement, copies or set-up record of an earlier run stay in the workspace."""
+    for name in STALE:
+        (layout.judge_dir / name).unlink(missing_ok=True)
+    for folder in (layout.pristine, layout.reproduction, layout.judge_dir / "saved"):
+        shutil.rmtree(folder, ignore_errors=True)
+    layout.issue_file.unlink(missing_ok=True)
+
+
+def source_stage(job: Setup) -> None:
+    """The bug report and fix, the archive, its digests and the git baseline."""
+    instance, layout, timings = job.instance, job.layout, job.timings
+    started = time.perf_counter()
+    REPORTS[instance.id] = upstream.report(instance.id, instance.row, instance.issue_sha256, instance.fix_sha256)
+    timings["dataset_s"] = round(time.perf_counter() - started, 1)
+    started = time.perf_counter()
+    data = upstream.tarball(instance.tarball_url, timeout=90.0, max_bytes=MAX_ARCHIVE_BYTES)
+    timings["download_s"] = round(time.perf_counter() - started, 1)
+    started = time.perf_counter()
+    extract(data, layout.repo)
+    del data
+    post_setup(layout.repo, instance.env.post_setup)
+    _, tracked_sha, protected_sha = digests(layout.repo, instance.test_dirs)
+    if tracked_sha != instance.tracked_list_sha256 or protected_sha != instance.protected_tree_sha256:
+        raise RuntimeError("the archive GitHub served differs from the checkout this plugin validated")
+    init_git(layout.repo)
+    timings["extract_git_s"] = round(time.perf_counter() - started, 1)
+
+
+def run_setup(job: Setup) -> None:
+    instance, layout = job.instance, job.layout
+    try:
+        if layout.scratch.exists():
+            shutil.rmtree(layout.scratch)
+        layout.scratch.mkdir(parents=True)
+        layout.root.mkdir(parents=True, exist_ok=True)
+        clear_stale(layout)
+        results: dict = {}
+        errors: list[BaseException] = []
+
+        def worker(name: str, function) -> None:
+            try:
+                results[name] = function()
+            except BaseException as error:  # noqa: BLE001 - reported by the call that waits for set-up
+                errors.append(error)
+
+        threads = [
+            threading.Thread(target=worker, args=("source", lambda: source_stage(job)), daemon=True),
+            threading.Thread(target=worker, args=("python", lambda: build_venv(layout, instance, job.timings)), daemon=True),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        if errors:
+            raise errors[0]
+        started = time.perf_counter()
+        finish_venv(layout, instance)
+        job.timings["finish_s"] = round(time.perf_counter() - started, 1)
+        issue = REPORTS[instance.id].issue
+        layout.issue_file.write_text(issue.strip() + "\n", encoding="utf-8")
+        output = start_output(instance, layout, complete=True, python=results["python"], issue=issue)
+        layout.judge_dir.mkdir(parents=True, exist_ok=True)
+        job.timings["setup_s"] = round(time.perf_counter() - job.started, 1)
+        record = {
+            "instance": instance.id,
+            "setup_token": job.token,
+            "python": results["python"],
+            "platform": pythons.platform_key(),
+            "timings": job.timings,
+        }
+        layout.ready.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        job.output = output
+    except BaseException as error:  # noqa: BLE001
+        job.error = error
+    finally:
+        job.done.set()
 
 
 def start_instance(given: InstanceInput, workspace: Path) -> StartOutput:
-    """Set the instance up at ``issue-repro/<instance>/`` in stages, each recorded in
-    ``.judge/setup-progress.json``: a call that runs out of its budget answers ``complete: false``
-    and the next call carries on; once ``.judge/ready.json`` is written every call returns the same
-    answer, rebuilding the scratch environment first when a later process finds it missing."""
-    instance = instances.load(given.instance.value)
+    """Set the instance up for this run (see the module docstring); waits up to the call's budget."""
+    called = time.perf_counter()
+    instance = catalog.load(given.instance)
     layout = layout_of(workspace, instance.id)
-    tidy_scratch(scratch_base(workspace))
-    if layout.ready.is_file():
-        saved = json.loads(layout.ready.read_text(encoding="utf-8"))
-        if saved.get("instance") == instance.id and (layout.repo / ".git").is_dir():
-            ensure_venv(layout, instance)
-            return build_output(saved["output"], StartOutput)
-    if layout.root.exists() and not (layout.judge_dir / SETUP_PROGRESS).is_file():
-        shutil.rmtree(layout.root)
-    layout.root.mkdir(parents=True, exist_ok=True)
-    progress = load_progress(layout)
-    started = time.perf_counter()
-    first = True
-    for stage, needed in STAGES:
-        if stage in progress["done"]:
-            continue
-        remaining = BUDGET - (time.perf_counter() - started)
-        if not first and remaining < needed:
-            save_progress(layout, progress)
-            return start_output(instance, layout, complete=False, done=len(progress["done"]))
-        first = False
-        try:
-            start_stage(stage, layout, instance, remaining)
-        except BaseException:
-            save_progress(layout, progress)
-            raise
-        progress["done"].append(stage)
-        save_progress(layout, progress)
-    output = start_output(instance, layout, complete=True, done=len(STAGES))
-    layout.ready.write_text(
-        json.dumps({"instance": instance.id, "seconds": round(time.perf_counter() - started, 1), "output": plain_output(output)}, indent=1),
-        encoding="utf-8",
+    key = (workspace_key(workspace), instance.id)
+    with LOCK:
+        others = [other for other in SETUPS if other[0] == key[0] and other[1] != instance.id]
+        if others:
+            raise RuntimeError(f"this run already set up {others[0][1]}: a task works on one instance")
+        job = SETUPS.get(key)
+        if job is None or job.error is not None:
+            tidy_scratch(layout.base)
+            job = Setup(instance=instance, layout=layout, token=secrets.token_hex(16), started=time.perf_counter())
+            SETUPS[key] = job
+            threading.Thread(target=run_setup, args=(job,), daemon=True).start()
+    job.done.wait(timeout=max(1.0, BUDGET - (time.perf_counter() - called)))
+    if job.error is not None:
+        raise RuntimeError(f"set-up failed: {scrub(str(job.error), (str(layout.base), '<scratch>'))}") from None
+    if job.output is not None:
+        return job.output
+    waited = round(time.perf_counter() - job.started)
+    return start_output(
+        instance,
+        layout,
+        complete=False,
+        python=instance.env.python,
+        issue="",
+        next_step=f"Set-up is still running ({waited} s so far): call start_instance again with the same instance to continue.",
     )
-    (layout.judge_dir / SETUP_PROGRESS).unlink(missing_ok=True)
-    return output
 
 
-def current(workspace: Path) -> tuple[instances.Instance, Layout]:
-    """The one instance set up in this workspace, and where its files are."""
-    base = workspace / TASK_DIR
-    roots = sorted(path for path in base.iterdir() if (path / JUDGE_DIR / READY).is_file()) if base.is_dir() else []
-    if not roots:
-        raise RuntimeError("no instance is set up: call start_instance first")
-    if len(roots) > 1:
-        raise RuntimeError("several instances are set up in this workspace; a task works on one")
-    return instances.load(roots[0].name), layout_of(workspace, roots[0].name)
+def current(workspace: Path) -> tuple[Instance, Layout, Setup]:
+    """The one instance set up in this run, where its files are, and its set-up."""
+    with LOCK:
+        jobs = [job for (where, _), job in SETUPS.items() if where == workspace_key(workspace)]
+    if not jobs:
+        raise RuntimeError("no instance is set up in this run: call start_instance first (set-up is per run)")
+    job = jobs[0]
+    if not job.done.is_set():
+        raise RuntimeError("set-up is still running: call start_instance again to wait for it")
+    if job.error is not None or job.output is None:
+        raise RuntimeError("set-up failed: call start_instance again")
+    return job.instance, job.layout, job
+
+
+def report_of(instance: Instance) -> upstream.Report:
+    """This run's bug report and fix, read again from the dataset if this process lost them."""
+    found = REPORTS.get(instance.id)
+    if found is None:
+        found = upstream.report(instance.id, instance.row, instance.issue_sha256, instance.fix_sha256)
+        REPORTS[instance.id] = found
+    return found
+
+
+# ----- The reference -----
+
+
+def judge_key(fix: str) -> str:
+    """What signs a judgement: derived from the fix itself, which the workspace never holds."""
+    return hashlib.sha256(KEY_SALT + fix.encode("utf-8")).hexdigest()
+
+
+def pin_instance(given: InstanceInput, workspace: Path) -> PinOutput:
+    """Read the instance's report and fix from the dataset (checked against the catalog) and pin what
+    the verifier holds the judgement to."""
+    instance = catalog.load(given.instance)
+    found = upstream.report(instance.id, instance.row, instance.issue_sha256, instance.fix_sha256)
+    prior = workspace / TASK_DIR / instance.id / JUDGE_DIR / JUDGEMENT
+    return PinOutput(
+        instance=instance.id,
+        repo=instance.repo,
+        base_commit=instance.base_commit,
+        dataset_revision=found.revision or catalog.catalog()["dataset"].get("revision", ""),
+        issue_sha256=instance.issue_sha256,
+        fix_sha256=instance.fix_sha256,
+        judge_key=judge_key(found.fix),
+        tracked_list_sha256=instance.tracked_list_sha256,
+        protected_tree_sha256=instance.protected_tree_sha256,
+        test_dirs=list(instance.test_dirs),
+        fix_files=list(instance.fix_files),
+        max_new_tests=instance.max_new_tests,
+        max_added_lines=instance.max_added_lines,
+        max_changed_files=instance.max_changed_files,
+        python=instance.env.python,
+        environment=instance.env.id,
+        fit=instance.fit,
+        prior_judgement_sha256=sha256_file(prior) if prior.is_file() else "",
+    )

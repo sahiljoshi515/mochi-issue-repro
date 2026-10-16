@@ -1,5 +1,5 @@
-"""Running tests in an instance's environment: the runners record every outcome in JSON, and
-``run_tests`` is the agent's view of one run on the buggy checkout."""
+"""Running tests in an instance's environment: the runners record every outcome (and each failure's
+exception type) in JSON, and ``run_tests`` is the agent's view of one run on the buggy checkout."""
 
 from __future__ import annotations
 
@@ -9,24 +9,26 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from contract import RunTestsInput, RunTestsOutput
-from plugin import instances
+from contract import RunSummary, RunTestsInput, RunTestsOutput
+from plugin.catalog import Instance
 from plugin.common import LINE_WIDTH, clean_env, confine, run, scrub, venv_python
-from plugin.repo import Layout, current, ensure_venv
+from plugin.repo import Layout, current
 
 MAX_TARGETS = 20
 MAX_TAIL = 60
 RUN_TIMEOUT = 120.0
-BUDGET = 140.0  # one call, rebuilding the environment included
+BUDGET = 140.0
 JSON_ENV = "NANOAGENT_PYTEST_JSON"
+REVERSE_ENV = "NANOAGENT_REVERSE"
 TARGET = re.compile(r"^[^\s:\-][^\s:]*\.py(?:::[^:\n]+)*$")
 
 
 @dataclass
 class Outcomes:
-    """One run's results: an outcome per node id, the modules that failed to load, and the run itself."""
+    """One run's results: an outcome and a crash type per test id, the modules that failed to load, and the run itself."""
 
     outcomes: dict[str, str] = field(default_factory=dict)
+    crash: dict[str, str] = field(default_factory=dict)
     collection_errors: list[str] = field(default_factory=list)
     recorded: bool = False
     exit_code: int = 0
@@ -46,7 +48,15 @@ def check_target(target: str, repo: Path) -> str:
 
 
 def run_suite(
-    instance: instances.Instance, layout: Layout, targets: list[str], *, timeout: float, tail: int | None, label: str
+    instance: Instance,
+    layout: Layout,
+    targets: list[str],
+    *,
+    timeout: float,
+    tail: int | None,
+    label: str,
+    seed: int = 0,
+    reverse: bool = False,
 ) -> Outcomes:
     """Run ``targets`` with the instance's framework in its environment and collect the outcomes."""
     repo = layout.repo
@@ -55,15 +65,17 @@ def run_suite(
     layout.runs.mkdir(parents=True, exist_ok=True)
     record = layout.runs / f"{label}.json"
     record.unlink(missing_ok=True)
-    env = clean_env(layout.home, path_dirs=[venv / "bin"])
+    env = clean_env(layout.home, path_dirs=[venv / "bin"], seed=seed)
     env[JSON_ENV] = str(record)
     env["PYTHONPATH"] = str(venv)  # the runners copied there at set-up
+    if reverse:
+        env[REVERSE_ENV] = "1"
     if instance.framework == "django":
         command = [python, venv / "nanoagent_django_runner.py", repo, record, *targets]
     else:
         command = [
             python, "-m", "pytest", "-p", "nanoagent_pytest_json", "-p", "no:cacheprovider", f"--rootdir={repo}",
-            "--continue-on-collection-errors", "-q", "--no-header", "-rfE", *instance.pytest_args, *targets,
+            "--continue-on-collection-errors", "-q", "-rfE", *instance.env.pytest_args, *targets,
         ]  # fmt: skip
     result = run(command, cwd=repo, env=env, timeout=timeout, tail=tail, width=LINE_WIDTH)
     found = Outcomes(exit_code=result.exit_code, output=result.output, seconds=result.seconds, timed_out=result.timed_out)
@@ -71,6 +83,7 @@ def run_suite(
         try:
             data = json.loads(record.read_text(encoding="utf-8"))
             found.outcomes = {str(key): str(value) for key, value in data.get("outcomes", {}).items()}
+            found.crash = {str(key): str(value) for key, value in data.get("crash", {}).items()}
             found.collection_errors = [str(item) for item in data.get("collection_errors", [])]
             found.recorded = True
         except (OSError, ValueError):
@@ -79,7 +92,7 @@ def run_suite(
     return found
 
 
-def shown_command(instance: instances.Instance, targets: list[str]) -> str:
+def shown_command(instance: Instance, targets: list[str]) -> str:
     if instance.framework == "django":
         labels = []
         for target in targets:
@@ -87,40 +100,29 @@ def shown_command(instance: instances.Instance, targets: list[str]) -> str:
             module = path[len("tests/") : -len(".py")].replace("/", ".")
             labels.append(".".join([module, *rest.split("::")]) if rest else module)
         return "python tests/runtests.py --settings=test_sqlite " + " ".join(labels)
-    return "python -m pytest -p no:cacheprovider " + " ".join([*instance.pytest_args, *targets])
+    return "python -m pytest -p no:cacheprovider " + " ".join([*instance.env.pytest_args, *targets])
 
 
-def run_tests(given: RunTestsInput, workspace: Path) -> RunTestsOutput:
-    started = time.perf_counter()
-    instance, layout = current(workspace)
-    repo = layout.repo
-    if not 1 <= len(given.tests) <= MAX_TARGETS:
-        raise ValueError(f"tests must name 1 to {MAX_TARGETS} test files or tests")
-    if not 1 <= given.max_lines <= MAX_TAIL:
-        raise ValueError(f"max_lines must be 1 to {MAX_TAIL}")
-    targets = [check_target(target.strip(), repo) for target in given.tests]
-    ensure_venv(layout, instance)  # a later process finds the scratch environment missing: rebuilt from the pins
-    timeout = max(10.0, min(RUN_TIMEOUT, BUDGET - (time.perf_counter() - started)))
-    found = run_suite(instance, layout, targets, timeout=timeout, tail=given.max_lines, label="run")
+def summarize(instance: Instance, layout: Layout, targets: list[str], found: Outcomes) -> RunSummary:
+    """The agent's view of a run: counts, the failing tests and the end of the output, without local paths."""
     counts = {"passed": 0, "failed": 0, "error": 0, "skipped": 0}
     failing = []
     for nodeid, outcome in sorted(found.outcomes.items()):
-        if outcome in ("passed", "xfailed"):
-            counts["passed"] += 1 if outcome == "passed" else 0
-            counts["skipped"] += 1 if outcome == "xfailed" else 0
+        if outcome == "passed":
+            counts["passed"] += 1
+        elif outcome in ("xfailed", "skipped"):
+            counts["skipped"] += 1
         elif outcome in ("failed", "xpassed"):
             counts["failed"] += 1
             failing.append(nodeid)
         elif outcome == "error":
             counts["error"] += 1
             failing.append(nodeid)
-        elif outcome == "skipped":
-            counts["skipped"] += 1
     failing += [f"collection error: {item}" for item in found.collection_errors]
-    tail = scrub(found.output, (str(repo), "repo"), (str(layout.root), "<root>"), (str(layout.scratch), "<scratch>"))
+    tail = scrub(found.output, (str(layout.repo), "repo"), (str(layout.scratch), "<scratch>"), (str(layout.base), "<scratch>"), (str(layout.root), "<root>"))
     if not found.recorded:
         tail = (tail + "\n[no test outcomes were recorded: the run did not reach the end]").strip()
-    return RunTestsOutput(
+    return RunSummary(
         command=shown_command(instance, targets),
         exit_code=found.exit_code,
         passed=counts["passed"],
@@ -131,3 +133,17 @@ def run_tests(given: RunTestsInput, workspace: Path) -> RunTestsOutput:
         tail=tail,
         seconds=found.seconds,
     )
+
+
+def run_tests(given: RunTestsInput, workspace: Path) -> RunTestsOutput:
+    started = time.perf_counter()
+    instance, layout, _ = current(workspace)
+    if not 1 <= len(given.tests) <= MAX_TARGETS:
+        raise ValueError(f"tests must name 1 to {MAX_TARGETS} test files or tests")
+    if not 1 <= given.max_lines <= MAX_TAIL:
+        raise ValueError(f"max_lines must be 1 to {MAX_TAIL}")
+    targets = [check_target(target.strip(), layout.repo) for target in given.tests]
+    timeout = max(10.0, min(RUN_TIMEOUT, BUDGET - (time.perf_counter() - started)))
+    found = run_suite(instance, layout, targets, timeout=timeout, tail=given.max_lines, label="run")
+    summary = summarize(instance, layout, targets, found)
+    return RunTestsOutput(**{name: getattr(summary, name) for name in RunTestsOutput.__dataclass_fields__})

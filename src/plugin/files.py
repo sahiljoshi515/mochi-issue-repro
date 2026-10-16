@@ -1,5 +1,5 @@
 """Looking at the repository and writing tests into it: list_files, read_file, search, write_test.
-Every path is relative to the repository root of the instance set up in the workspace."""
+Every path is relative to the repository root of the instance set up in this run."""
 
 from __future__ import annotations
 
@@ -22,8 +22,10 @@ from contract import (
     WriteTestInput,
     WriteTestOutput,
 )
-from plugin.common import ARTIFACT_PARTS, PROTECTED_BASENAMES, confine, is_test_file_name, is_under
-from plugin.repo import current
+from plugin.common import ARTIFACT_PARTS, PROTECTED_BASENAMES, confine, is_test_file, is_under
+from plugin.pyast import collect_test_ids
+from plugin.repo import current, pristine_bytes
+from plugin.testing import RUN_TIMEOUT, run_suite, summarize
 
 MAX_ENTRIES = 500
 MAX_LINES = 200
@@ -39,7 +41,7 @@ LINE_WIDTH = 200
 
 
 def list_files(given: ListFilesInput, workspace: Path) -> ListFilesOutput:
-    _, layout = current(workspace)
+    _, layout, _ = current(workspace)
     repo = layout.repo
     if not 1 <= given.max_entries <= MAX_ENTRIES:
         raise ValueError(f"max_entries must be 1 to {MAX_ENTRIES}")
@@ -62,7 +64,7 @@ def list_files(given: ListFilesInput, workspace: Path) -> ListFilesOutput:
 
 
 def read_file(given: ReadFileInput, workspace: Path) -> ReadFileOutput:
-    _, layout = current(workspace)
+    _, layout, _ = current(workspace)
     path = confine(layout.repo, given.path)
     if not path.is_file():
         raise FileNotFoundError(f"no such file: {given.path!r}")
@@ -94,7 +96,7 @@ def read_file(given: ReadFileInput, workspace: Path) -> ReadFileOutput:
 
 
 def search(given: SearchInput, workspace: Path) -> SearchOutput:
-    _, layout = current(workspace)
+    _, layout, _ = current(workspace)
     repo = layout.repo
     if not given.pattern or len(given.pattern) > 300:
         raise ValueError("pattern must be 1 to 300 characters")
@@ -145,26 +147,35 @@ def search(given: SearchInput, workspace: Path) -> SearchOutput:
     return SearchOutput(pattern=given.pattern, hits=hits, total=total, truncated=truncated or total > len(hits))
 
 
-def test_path_problem(path: str, test_dirs: tuple[str, ...]) -> str | None:
+def test_path_problem(path: str, test_dirs: tuple[str, ...], globs: tuple[str, ...] = ()) -> str | None:
     """Why ``path`` may not be written as a test, or None."""
     name = path.rsplit("/", 1)[-1]
     if not path.endswith(".py"):
         return "a test file is a .py file"
     if name in PROTECTED_BASENAMES:
         return f"{name} may not be written: only test modules may change"
-    if not is_test_file_name(name):
-        return "a test file is named test*.py or tests.py"
+    if not is_test_file(path, globs):
+        return "a test file is named test*.py or tests.py" + (f" or matches {', '.join(globs)}" if globs else "")
     if not is_under(path, test_dirs):
         return f"tests go inside the test folders: {', '.join(test_dirs)}"
     return None
 
 
+def new_tests_in(repo: Path, rel: str) -> list[str]:
+    """The test ids ``rel`` has now and its committed version lacked."""
+    now = collect_test_ids(rel, (repo / rel).read_bytes().decode("utf-8", errors="replace")) if (repo / rel).is_file() else set()
+    old = pristine_bytes(repo, rel)
+    before = collect_test_ids(rel, old.decode("utf-8", errors="replace")) if old is not None else set()
+    return sorted(now - before)
+
+
 def write_test(given: WriteTestInput, workspace: Path) -> WriteTestOutput:
-    instance, layout = current(workspace)
+    started = time.perf_counter()
+    instance, layout, _ = current(workspace)
     repo = layout.repo
     rel = given.path.strip().strip("/")
     path = confine(repo, rel)
-    problem = test_path_problem(rel, instance.test_dirs)
+    problem = test_path_problem(rel, instance.test_dirs, instance.env.test_globs)
     if problem:
         raise ValueError(problem)
     data = given.content.encode("utf-8")
@@ -189,4 +200,10 @@ def write_test(given: WriteTestInput, workspace: Path) -> WriteTestOutput:
         path.write_bytes(current_bytes + joint + data)
     else:
         path.write_bytes(data)
-    return WriteTestOutput(path=rel, bytes=path.stat().st_size, created=not exists)
+    tests = new_tests_in(repo, rel)
+    ran = None
+    if given.run:
+        targets = tests or [rel]
+        timeout = max(10.0, min(RUN_TIMEOUT, 140.0 - (time.perf_counter() - started)))
+        ran = summarize(instance, layout, targets, run_suite(instance, layout, targets, timeout=timeout, tail=30, label="write"))
+    return WriteTestOutput(path=rel, bytes=path.stat().st_size, created=not exists, tests=tests, run=ran)

@@ -1,26 +1,35 @@
-"""A synthetic instance for the offline tests: a tiny package with a bug, its fix as a patch, and a
-task folder set up the way start_instance leaves one (git baseline, runners, a .venv on this very
-interpreter), so the file tools, the judge and the verifier run end to end without the network."""
+"""A synthetic instance for the offline tests: a tiny package with a bug, its fix as a patch, a
+catalog that offers it, and a fake upstream serving its dataset row and its archive, so that
+start_instance, the file tools, the judge and the verifier run end to end without the network.
+The instance's environment is a stand-in: a wrapper around this very interpreter, which has pytest."""
 
 from __future__ import annotations
 
 import difflib
+import hashlib
 import importlib
+import io
 import json
 import shutil
 import sys
+import tarfile
+import tempfile
+import urllib.parse
 from pathlib import Path
 
 from slimconfig import build_output
 
-from contract import InstanceInput, PinOutput
-from plugin import instances
-from plugin.common import RUNNERS_DIR
-from plugin.repo import digests, init_git, tracked_text
+from contract import InstanceInput, ReproductionOutput
+from plugin import catalog, upstream
+from plugin.common import RUNNERS_DIR, sha256_bytes
 
 plugin_repo = importlib.import_module("plugin.repo")
+verifier_catalog = importlib.import_module("verifier.catalog")
 
-INSTANCE = "pallets__flask-5014"  # an id the contract knows; the synthetic content stands in for it
+INSTANCE = "example__calc-1"
+ENV_ID = "example/calc-1.0"
+REPO = "example/calc"
+BASE_COMMIT = "a" * 40
 BUGGY = '"""A tiny calculator."""\n\n\ndef add(a, b):\n    return a - b  # the bug\n\n\ndef mul(a, b):\n    return a * b\n'
 FIXED = BUGGY.replace("return a - b  # the bug", "return a + b")
 TESTS = "from calc import add, mul\n\n\ndef test_mul():\n    assert mul(2, 3) == 6\n\n\ndef test_add_zero():\n    assert add(2, 0) == 2\n"
@@ -31,79 +40,107 @@ FILES = {
     "tests/conftest.py": "import sys\nsys.path.insert(0, '.')\n",
     "README.md": "# calc\n",
 }
-ISSUE = "calc.add() returns the difference\n\nCalling calc.add(2, 3) gives -1 instead of 5.\n"
+ISSUE = "calc.add() returns the difference\n\nCalling `add(2, 3)` gives -1 instead of 5.\n"
+TASK = "reproduce-issue"
 
 
 def gold_patch() -> str:
-    lines = difflib.unified_diff(
-        BUGGY.splitlines(keepends=True), FIXED.splitlines(keepends=True), fromfile="a/calc/__init__.py", tofile="b/calc/__init__.py"
-    )
-    return "".join(lines)
+    lines = difflib.unified_diff(BUGGY.splitlines(keepends=True), FIXED.splitlines(keepends=True), fromfile="a/calc/__init__.py", tofile="b/calc/__init__.py")
+    return "diff --git a/calc/__init__.py b/calc/__init__.py\n" + "".join(lines)
 
 
-def make_instance(tmp_path: Path, monkeypatch, *, instance_id: str = INSTANCE) -> tuple[Path, Path]:
-    """Register the synthetic instance and set it up in a workspace; returns (workspace, task root)."""
-    instances_dir = tmp_path / "instances"
-    folder = instances_dir / instance_id
-    folder.mkdir(parents=True)
-    workspace = tmp_path / "workspace"
-    root = workspace / "issue-repro" / instance_id
-    repo = root / "repo"
-    for path, content in FILES.items():
-        (repo / path).parent.mkdir(parents=True, exist_ok=True)
-        (repo / path).write_text(content, encoding="utf-8")
-    files, tracked_sha, protected_sha = digests(repo, ("tests",))
-    (folder / "gold.patch").write_text(gold_patch(), encoding="utf-8")
-    (folder / "gold_test.patch").write_text("", encoding="utf-8")
-    (folder / "requirements.txt").write_text("", encoding="utf-8")
-    (folder / "issue.md").write_text(ISSUE, encoding="utf-8")
-    record = {
-        "instance_id": instance_id,
-        "repo": "example/calc",
-        "base_commit": "0" * 40,
-        "framework": "pytest",
-        "tarball_url": "",
-        "title": "calc.add() returns the difference",
-        "test_dirs": ["tests"],
-        "path_entries": ["."],
-        "post_setup": [],
-        "pytest_args": [],
-        "import_check": "calc",
-        "max_new_tests": 5,
-        "max_added_lines": 150,
-        "tracked_list_sha256": tracked_sha,
-        "protected_tree_sha256": protected_sha,
+def tarball() -> bytes:
+    """The repository at the buggy commit, as codeload serves it: one top folder."""
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        for path, content in sorted(FILES.items()):
+            data = content.encode("utf-8")
+            info = tarfile.TarInfo(f"calc-{BASE_COMMIT}/{path}")
+            info.size, info.mtime, info.mode = len(data), 0, 0o644
+            archive.addfile(info, io.BytesIO(data))
+    return buffer.getvalue()
+
+
+def row(fix: str | None = None, issue: str | None = None) -> dict:
+    return {
+        "instance_id": INSTANCE, "repo": REPO, "base_commit": BASE_COMMIT, "patch": fix if fix is not None else gold_patch(),
+        "test_patch": "", "problem_statement": issue if issue is not None else ISSUE, "version": "1.0",
+    }  # fmt: skip
+
+
+class FakeUpstream:
+    """Answers the dataset server's rows API and codeload for the synthetic instance."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+        self.failures = 0  # answer 503 this many times first
+        self.row = row()
+        self.offset = 0  # where the row sits
+
+    def __call__(self, url: str, *, timeout: float, max_bytes: int, accept: str) -> upstream.Response:
+        self.calls.append(url)
+        if self.failures:
+            self.failures -= 1
+            return upstream.Response(503, {}, b"")
+        if url.startswith("https://datasets-server.huggingface.co/rows"):
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+            offset, length = int(query["offset"][0]), int(query["length"][0])
+            rows = [{"row_idx": self.offset, "row": self.row, "truncated_cells": []}] if offset <= self.offset < offset + length else []
+            body = json.dumps({"rows": rows, "num_rows_total": 1}).encode()
+            return upstream.Response(200, {"x-revision": "r" * 40}, body)
+        if url == f"https://codeload.github.com/{REPO}/tar.gz/{BASE_COMMIT}":
+            return upstream.Response(200, {}, tarball())
+        return upstream.Response(404, {}, b"")
+
+
+def digests() -> tuple[str, str]:
+    """The tracked-list and protected-tree hashes of the synthetic checkout, as the build pipeline records them."""
+    scratch = Path(tempfile.mkdtemp(prefix="synthetic-digests-"))
+    try:
+        plugin_repo.extract(tarball(), scratch / "repo")
+        _, tracked, protected = plugin_repo.digests(scratch / "repo", ("tests",))
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    return tracked, protected
+
+
+def write_data(folder: Path, *, fit: str = "hosted") -> None:
+    tracked, protected = digests()
+    platforms = ("macos-arm64", "macos-x86_64", "linux-x86_64")
+    entry = {
+        "row": 0, "repo": REPO, "version": "1.0", "base_commit": BASE_COMMIT, "created_at": "2024-01-01T00:00:00Z",
+        "title": "calc.add() returns the difference", "difficulty": "<15 min fix", "license": "MIT",
+        "pull_request": f"https://github.com/{REPO}/pull/1", "issue_sha256": sha256_bytes(ISSUE.encode()),
+        "fix_sha256": sha256_bytes(gold_patch().encode()), "test_patch_sha256": sha256_bytes(b""),
+        "fix_files": ["calc/__init__.py"], "env": ENV_ID, "test_dirs": ["tests"], "upstream_test_files": [],
+        "tracked_files": len(FILES), "tracked_list_sha256": tracked, "protected_tree_sha256": protected,
+        "limits": {"max_new_tests": 5, "max_added_lines": 150, "max_changed_files": 2}, "timings": {},
+        "fit": fit, "fit_note": "Fits a hosted run (a synthetic instance).", "validated": {},
+    }  # fmt: skip
+    data = {
+        "version": 2,
+        "dataset": {"hf_id": upstream.DATASET, "revision": "r" * 40, "license": "MIT"},
+        "offered": {INSTANCE: entry},
+        "rejected": {"example__calc-2": {"reason": "f2p_not_failing", "detail": "its upstream test does not fail on the buggy commit"}},
     }
-    (folder / "instance.json").write_text(json.dumps(record), encoding="utf-8")
-    monkeypatch.setattr(instances, "INSTANCES_DIR", instances_dir)
-    monkeypatch.setattr(plugin_repo, "SCRATCH_BASE", tmp_path / "scratch")  # the scratch folder stays under the test's path
-    layout = plugin_repo.layout_of(workspace, instance_id)
-    judge_dir = root / ".judge"
-    judge_dir.mkdir(parents=True)
-    (judge_dir / "tracked.txt").write_text(tracked_text(files), encoding="utf-8")
-    init_git(repo)
-    fake_venv(layout, instances.load(instance_id))
-    output = {
-        "root": f"issue-repro/{instance_id}",
-        "repo": "example/calc",
-        "base_commit": "0" * 40,
-        "framework": "pytest",
-        "python": "3.12",
-        "issue": ISSUE,
-        "test_dirs": ["tests"],
-        "run_hint": "pytest",
-        "top_level": ["README.md", "calc/", "tests/"],
-        "related_tests": ["tests/test_calc.py"],
-        "complete": True,
-        "next": "",
-    }
-    (judge_dir / "ready.json").write_text(json.dumps({"instance": instance_id, "output": output}), encoding="utf-8")
-    return workspace, root
+    envs = {
+        "envs": {
+            ENV_ID: {
+                "repo": REPO, "version": "1.0", "python": f"{sys.version_info.major}.{sys.version_info.minor}", "runner": "pytest",
+                "path_entries": ["."], "post_setup": [], "pytest_args": [], "import_check": "calc", "test_globs": [],
+                "locks": {platform: sha256_bytes(b"") for platform in platforms},
+            }
+        },
+        "locks": {sha256_bytes(b""): ""},
+    }  # fmt: skip
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "catalog.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+    (folder / "envs.json").write_text(json.dumps(envs, indent=1), encoding="utf-8")
+    (folder / "pythons.json").write_text("{}", encoding="utf-8")
 
 
-def fake_venv(layout, instance) -> None:
-    """A stand-in for the scratch environment: this interpreter (which has pytest) behind a wrapper,
-    the runners and the marker, as setup_venv would leave them."""
+def fake_build_venv(layout, instance, timings) -> str:
+    """A stand-in for the instance's environment: this interpreter (which has pytest) behind a wrapper."""
     venv = layout.venv
     if venv.exists():
         shutil.rmtree(venv)
@@ -112,31 +149,52 @@ def fake_venv(layout, instance) -> None:
     python = venv / "bin" / "python"
     python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
     python.chmod(0o755)
+    timings["python_s"] = timings["install_s"] = 0.0
+    return "{}.{}.{}".format(*sys.version_info[:3])
+
+
+def fake_finish_venv(layout, instance) -> None:
     for runner in ("nanoagent_pytest_json.py", "nanoagent_django_runner.py"):
-        shutil.copyfile(RUNNERS_DIR / runner, venv / runner)
-    marker = {"instance": instance.id, "requirements_sha256": plugin_repo.requirements_sha256(instance), "repo": str(layout.repo.resolve())}
-    (venv / plugin_repo.VENV_MARKER).write_text(json.dumps(marker), encoding="utf-8")
+        shutil.copyfile(RUNNERS_DIR / runner, layout.venv / runner)
 
 
-def reference(instance_id: str = INSTANCE) -> PinOutput:
-    """The pin the host would record for the synthetic instance (from its instance.json)."""
-    instance = instances.load(instance_id)
-    return build_output(
-        {
-            "instance": instance.id,
-            "repo": instance.repo,
-            "base_commit": instance.base_commit,
-            "gold_sha256": instance.gold_sha256,
-            "judge_key": instance.judge_key,
-            "tracked_list_sha256": instance.data["tracked_list_sha256"],
-            "protected_tree_sha256": instance.data["protected_tree_sha256"],
-            "test_dirs": list(instance.test_dirs),
-            "max_new_tests": instance.max_new_tests,
-            "max_added_lines": instance.max_added_lines,
-        },
-        PinOutput,
-    )
+def install(tmp_path: Path, monkeypatch, *, fit: str = "hosted") -> tuple[Path, FakeUpstream]:
+    """The synthetic catalog, the fake upstream and the stand-in environment, for one test."""
+    data = tmp_path / "data"
+    write_data(data, fit=fit)
+    monkeypatch.setattr(catalog, "DATA_DIR", data)
+    catalog.reset()
+    monkeypatch.setattr(verifier_catalog, "CATALOG", data / "catalog.json")
+    verifier_catalog.catalog.cache_clear()
+    fake = FakeUpstream()
+    monkeypatch.setattr(upstream, "OPENER", fake)
+    monkeypatch.setattr(upstream, "RETRY_DELAYS", (0.0, 0.0, 0.0))
+    monkeypatch.setattr(plugin_repo, "SCRATCH_BASE", tmp_path / "scratch")
+    monkeypatch.setattr(plugin_repo, "build_venv", fake_build_venv)
+    monkeypatch.setattr(plugin_repo, "finish_venv", fake_finish_venv)
+    monkeypatch.setattr(plugin_repo, "SETUPS", {})
+    monkeypatch.setattr(plugin_repo, "REPORTS", {})
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    return workspace, fake
 
 
-def arguments(instance_id: str = INSTANCE) -> InstanceInput:
-    return build_output({"instance": instance_id}, InstanceInput)
+def arguments(instance: str = INSTANCE) -> InstanceInput:
+    return build_output({"instance": instance}, InstanceInput)
+
+
+def make_instance(tmp_path: Path, monkeypatch, **options):
+    """Install everything and set the instance up as start_instance does; returns (workspace, layout, reference)."""
+    workspace, _ = install(tmp_path, monkeypatch, **options)
+    reference = plugin_repo.pin_instance(arguments(), workspace)
+    started = plugin_repo.start_instance(arguments(), workspace)
+    assert started.complete, started
+    return workspace, plugin_repo.layout_of(workspace, INSTANCE), reference
+
+
+def submission(tests: list[str], files: list[str], claim: str = "test_add_sums asserts add(2, 3) == 5; the bug subtracts, so it fails.") -> ReproductionOutput:
+    return build_output({"instance": INSTANCE, "tests": tests, "files": files, "claim": claim}, ReproductionOutput)
+
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()

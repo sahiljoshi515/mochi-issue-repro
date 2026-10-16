@@ -19,7 +19,8 @@ from pathlib import Path, PurePosixPath
 PACKAGE_DIR = Path(__file__).resolve().parent  # src/plugin
 PLUGIN_ROOT = PACKAGE_DIR.parents[1]
 RUNNERS_DIR = PACKAGE_DIR / "runners"
-# The task root inside the workspace: issue-repro/<instance>/ holds repo/, .venv/ and .judge/.
+# The task root inside the workspace: issue-repro/<instance>/ holds issue.md, reproduction/ and .judge/;
+# the checkout and its environment live in the scratch folder (see plugin.repo.Layout).
 TASK_DIR = "issue-repro"
 JUDGE_DIR = ".judge"
 # Files that may never change wherever they sit, test folders included: test configuration,
@@ -42,6 +43,38 @@ def is_under(path: str, folders: Iterable[str]) -> bool:
 def is_test_file_name(name: str) -> bool:
     """``test*.py`` or ``tests.py``, and never a protected name (``test_sqlite.py`` is Django's settings)."""
     return bool(TEST_FILE_NAME.fullmatch(name)) and name not in PROTECTED_BASENAMES
+
+
+def is_test_file(path: str, globs: Iterable[str] = ()) -> bool:
+    """A test module: named test*.py or tests.py, or matching one of the repository's own test globs; never a protected name."""
+    name = PurePosixPath(path).name
+    if name in PROTECTED_BASENAMES or not name.endswith(".py"):
+        return False
+    return is_test_file_name(name) or matches_glob(path, tuple(globs))
+
+
+def glob_regex(pattern: str) -> str:
+    """A path glob as a regular expression: ``*`` within a folder, ``**/`` across folders, ``?`` one character."""
+    out = []
+    index = 0
+    while index < len(pattern):
+        if pattern.startswith("**/", index):
+            out.append("(?:.*/)?")
+            index += 3
+        elif pattern[index] == "*":
+            out.append("[^/]*")
+            index += 1
+        elif pattern[index] == "?":
+            out.append("[^/]")
+            index += 1
+        else:
+            out.append(re.escape(pattern[index]))
+            index += 1
+    return "".join(out)
+
+
+def matches_glob(path: str, globs: tuple[str, ...]) -> bool:
+    return any(re.fullmatch(glob_regex(glob), path) for glob in globs)
 
 
 def is_protected(path: str, test_dirs: Iterable[str]) -> bool:
@@ -177,9 +210,9 @@ NETWORK_PASS_THROUGH = (
 )  # fmt: skip
 
 
-def clean_env(home: Path, *, path_dirs: Sequence[Path] = (), network: bool = False) -> dict[str, str]:
+def clean_env(home: Path, *, path_dirs: Sequence[Path] = (), network: bool = False, seed: int = 0) -> dict[str, str]:
     """A fixed environment for a subprocess: nothing inherited (no PYTHONPATH, no PYTEST_* and no
-    UV_OFFLINE/UV_NO_SYNC), UTC, a fixed hash seed, no bytecode, no colour. ``network`` keeps the
+    UV_OFFLINE/UV_NO_SYNC), UTC, the hash seed ``seed``, no bytecode, no colour. ``network`` keeps the
     proxy and uv cache variables the host set, for the subprocesses that must reach the package index."""
     home.mkdir(parents=True, exist_ok=True)
     tmp = home / "tmp"
@@ -191,7 +224,7 @@ def clean_env(home: Path, *, path_dirs: Sequence[Path] = (), network: bool = Fal
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
         "TZ": "UTC",
-        "PYTHONHASHSEED": "0",
+        "PYTHONHASHSEED": str(seed),
         "PYTHONDONTWRITEBYTECODE": "1",
         "PYTHONNOUSERSITE": "1",
         "PYTHONIOENCODING": "utf-8",
@@ -222,8 +255,7 @@ def find_uv() -> str:
 
 
 def plugin_python() -> Path:
-    """The interpreter this plugin runs on, outside its own virtual environment: instance
-    environments are built on the very same Python, never a downloaded one."""
+    """The interpreter this plugin runs on, outside its own virtual environment."""
     for candidate in (
         getattr(sys, "_base_executable", None),
         Path(sys.base_prefix) / "bin" / f"python{sys.version_info.major}.{sys.version_info.minor}",
@@ -242,17 +274,17 @@ def venv_python(venv: Path) -> Path:
     return venv / "bin" / "python"
 
 
-def uv_venv(venv: Path, *, env: dict[str, str], timeout: float = 60) -> None:
-    result = run([find_uv(), "venv", "--quiet", "--python", str(plugin_python()), str(venv)], cwd=venv.parent, env=env, timeout=timeout)
+def uv_venv(venv: Path, python: Path, *, env: dict[str, str], timeout: float = 60) -> None:
+    result = run([find_uv(), "venv", "--quiet", "--python", str(python), str(venv)], cwd=venv.parent, env=env, timeout=timeout)
     if result.exit_code:
         raise RuntimeError(f"could not create the virtual environment: {scrub(result.output)}")
 
 
-def uv_pip_install(venv: Path, requirements: Path, *, env: dict[str, str], timeout: float = 120) -> None:
-    """Install exactly the pins in ``requirements`` (no resolution: every transitive dependency is pinned)."""
+def uv_pip_install(venv: Path, lock: Path, *, env: dict[str, str], timeout: float = 120) -> None:
+    """Install exactly the hashed pins in ``lock``: wheels only, no resolution, every file checked against its sha256."""
     command = [
         find_uv(), "pip", "install", "--quiet", "--python", str(venv_python(venv)), "--no-deps", "--only-binary", ":all:",
-        "--requirement", str(requirements),
+        "--require-hashes", "--requirement", str(lock),
     ]  # fmt: skip
     result = run(command, cwd=venv.parent, env=env, timeout=timeout)
     if result.exit_code:

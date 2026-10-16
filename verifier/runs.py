@@ -7,6 +7,16 @@ MAX_TAIL = 60
 MAX_FAILED = 20
 
 
+def summary_problem(summary, max_lines):
+    """Why a run's summary is malformed, or None."""
+    if len(summary.tail.splitlines()) > max_lines + 1:
+        return "the tail holds more lines than asked for"
+    counts = (summary.passed, summary.failed, summary.errors, summary.skipped)
+    if any(count < 0 for count in counts) or len(summary.failed_tests) > MAX_FAILED:
+        return "counts must be non-negative and failed_tests at most 20 long"
+    return None
+
+
 def verify_input(value):
     if not 1 <= len(value.tests) <= MAX_TARGETS:
         return result(False, f"tests must name 1 to {MAX_TARGETS} test files or tests")
@@ -21,9 +31,7 @@ def verify_input(value):
 
 
 def verify_output(input_value, output_value, workspace):
-    if len(output_value.tail.splitlines()) > input_value.max_lines + 1:
-        return result(False, "the tail holds more lines than asked for")
-    counts = (output_value.passed, output_value.failed, output_value.errors, output_value.skipped)
-    if any(count < 0 for count in counts) or len(output_value.failed_tests) > MAX_FAILED:
-        return result(False, "counts must be non-negative and failed_tests at most 20 long")
+    problem = summary_problem(output_value, input_value.max_lines)
+    if problem:
+        return result(False, problem)
     return result(True, "run is well formed", passed=output_value.passed, failed=output_value.failed, errors=output_value.errors)

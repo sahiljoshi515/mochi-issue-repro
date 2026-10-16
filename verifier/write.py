@@ -1,17 +1,22 @@
 """write_test: the one tool that changes the repository, held to the test-file rules."""
 
-from contract import WriteMode
+from pathlib import PurePosixPath
 
-from .checks import result, roots, test_path_problem
+from .checks import PROTECTED_BASENAMES, path_problem, result
+from .runs import summary_problem
 
 MAX_BYTES = 64 * 1024
 
 
 def verify_input(value):
+    # The instance's own test globs are not known here: the path's safety and the protected names are,
+    # and the tool and the task's verdict hold the rest.
     path = value.path.strip().strip("/")
-    problem = test_path_problem(path, None)
+    problem = path_problem(path)
     if problem:
         return result(False, problem)
+    if not path.endswith(".py") or PurePosixPath(path).name in PROTECTED_BASENAMES:
+        return result(False, "only test modules (.py, never conftest.py, __init__.py or configuration) may be written")
     if "\0" in value.content:
         return result(False, "content may not hold a NUL byte")
     if len(value.content.encode("utf-8")) > MAX_BYTES:
@@ -23,16 +28,14 @@ def verify_output(input_value, output_value, workspace):
     path = input_value.path.strip().strip("/")
     if output_value.path != path:
         return result(False, "the output names another path")
-    files = [root / "repo" / path for root in roots(workspace) if (root / "repo" / path).is_file()]
-    if len(files) != 1:
-        return result(False, "the test file is not in the set-up repository")
-    data = files[0].read_bytes()
-    wanted = input_value.content.encode("utf-8")
-    if output_value.bytes != len(data):
-        return result(False, "bytes does not match the file")
-    if input_value.mode is WriteMode.APPEND:
-        if not data.endswith(wanted):
-            return result(False, "the file does not end with the appended content")
-    elif data != wanted:
-        return result(False, "the file does not hold the content")
-    return result(True, "the test file is written", bytes=len(data))
+    if output_value.bytes < len(input_value.content.encode("utf-8")) or output_value.bytes < 1:
+        return result(False, "the file is smaller than the content written")
+    if any(not test.startswith(path + "::") for test in output_value.tests):
+        return result(False, "a listed test is not in the written file")
+    if input_value.run != (output_value.run is not None):
+        return result(False, "a run is returned exactly when one was asked for")
+    if output_value.run is not None:
+        problem = summary_problem(output_value.run, 30)
+        if problem:
+            return result(False, problem)
+    return result(True, "the test file is written", tests=len(output_value.tests))

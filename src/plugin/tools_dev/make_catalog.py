@@ -1,0 +1,116 @@
+"""Steps 5 and 7: src/plugin/data/catalog.json from the oracle's and the harness's results.
+
+    uv run --frozen python -m plugin.tools_dev.make_catalog --provisional   # offer every instance the oracle passed
+    uv run --frozen python -m plugin.tools_dev.make_catalog                 # offer those whose gold also passed
+                                                                             # the harness (V4-V6), with fit tags
+
+The fit tag comes from the timing pass (build/harness/timing.json: one case at a time, under
+seatbelt, from a cold cache): "hosted" when the answer key, set-up, a test run and judging take
+at most 60 s of tool time, set-up at most 45 s and judging at most 40 s, each in one call;
+"local" otherwise. Every other SWE-bench Verified instance is listed under "rejected" with the
+plain reason, which the plugin and the verifier both show."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+
+from plugin import catalog
+from plugin.tools_dev.shared import BUILD, DATA, REASONS, load_dataset, log, read_json, write_json
+
+LICENSES = {
+    "django/django": "BSD-3-Clause", "sympy/sympy": "BSD-3-Clause", "sphinx-doc/sphinx": "BSD-2-Clause", "pytest-dev/pytest": "MIT",
+    "pallets/flask": "BSD-3-Clause", "psf/requests": "Apache-2.0", "pylint-dev/pylint": "GPL-2.0", "pydata/xarray": "Apache-2.0",
+    "mwaskom/seaborn": "BSD-3-Clause",
+}  # fmt: skip
+LIMITS = {"max_new_tests": 5, "max_added_lines": 150, "max_changed_files": 2}
+HOSTED = {"tool_s": 60.0, "setup_s": 45.0, "judge_s": 40.0}
+
+
+def fit_of(timing: dict | None) -> tuple[str, str]:
+    if not timing:
+        return "local", "Not measured on a hosted run yet: treat it as local runner only."
+    tool = timing["tool_s"]
+    hosted = tool <= HOSTED["tool_s"] and timing["setup_s"] <= HOSTED["setup_s"] and timing["judge_s"] <= HOSTED["judge_s"] and timing["single_calls"]
+    if hosted:
+        return "hosted", f"Fits a hosted run: about {tool:.0f} s of tool time measured (set-up {timing['setup_s']:.0f} s, judging {timing['judge_s']:.0f} s)."
+    return "local", (
+        f"Local runner only: the answer key, set-up and judging took about {tool:.0f} s, more than a hosted run's 180 s leaves "
+        "beside the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600."
+    )
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--provisional", action="store_true")
+    args = parser.parse_args(argv)
+    meta = read_json(BUILD / "dataset.json")
+    envs = catalog.read("envs.json")["envs"]
+    gold_pass = read_json(BUILD / "harness" / "gold.json", {})
+    timing = read_json(BUILD / "harness" / "timing.json", {})
+    offered, rejected = {}, {}
+    for row in load_dataset():
+        instance = row["instance_id"]
+        found = read_json(BUILD / "oracle" / f"{instance}.json")
+        if found is None:
+            rejected[instance] = {"reason": "error", "detail": "the build has not checked it"}
+            continue
+        if not found["ok"]:
+            reason = found.get("reason", "error")
+            rejected[instance] = {"reason": reason, "detail": REASONS.get(reason, REASONS["error"])}
+            continue
+        if not args.provisional:
+            verdict = gold_pass.get(instance)
+            if not verdict or not verdict.get("valid"):
+                rejected[instance] = {"reason": "gold_failed", "detail": REASONS["gold_failed"]}
+                continue
+        fit, note = fit_of(timing.get(instance))
+        number = instance.rsplit("-", 1)[1]
+        offered[instance] = {
+            "row": found["row"],
+            "repo": row["repo"],
+            "version": row["version"],
+            "base_commit": row["base_commit"],
+            "created_at": row["created_at"],
+            "title": found["title"],
+            "difficulty": row.get("difficulty", ""),
+            "license": LICENSES.get(row["repo"], ""),
+            "pull_request": f"https://github.com/{row['repo']}/pull/{number}",
+            "issue_sha256": found["issue_sha256"],
+            "fix_sha256": found["fix_sha256"],
+            "test_patch_sha256": found["test_patch_sha256"],
+            "fix_files": found["fix_files"],
+            "env": found["env"],
+            "test_dirs": found["test_dirs"],
+            "test_globs": envs[found["env"]].get("test_globs", []),
+            "upstream_test_files": found["upstream_test_files"],
+            "tracked_files": found["tracked_files"],
+            "tracked_list_sha256": found["tracked_list_sha256"],
+            "protected_tree_sha256": found["protected_tree_sha256"],
+            "archive_bytes": found["archive_bytes"],
+            "limits": LIMITS,
+            "gold": {"path": found["gold"]["path"], "tests": len(found["gold"]["tests"]), "added_lines": found["gold"]["added_lines"], "mode": found["gold"]["mode"]},
+            "timings": {**found.get("timings", {}), **({"measured": timing[instance]} if instance in timing else {})},
+            "fit": fit,
+            "fit_note": note,
+            "validated": {"native": ["macos-arm64"], "resolved": ["macos-x86_64", "linux-x86_64"], "harness": bool(gold_pass.get(instance, {}).get("valid"))},
+        }
+    data = {
+        "version": 2,
+        "dataset": {"hf_id": "princeton-nlp/SWE-bench_Verified", "revision": meta["revision"], "license": "MIT", "rows": len(load_dataset()), "url": "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified"},
+        "built": {"plugin": "0.2.0", "uv": "0.12.22", "at": time.strftime("%Y-%m-%d"), "platform": "macos-arm64", "provisional": bool(args.provisional)},
+        "offered": offered,
+        "rejected": rejected,
+    }
+    write_json(DATA / "catalog.json", data)
+    counts: dict[str, int] = {}
+    for item in rejected.values():
+        counts[item["reason"]] = counts.get(item["reason"], 0) + 1
+    hosted = sum(1 for item in offered.values() if item["fit"] == "hosted")
+    log(f"offered {len(offered)} ({hosted} hosted), rejected {len(rejected)}: {dict(sorted(counts.items()))}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
