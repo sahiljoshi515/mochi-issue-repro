@@ -123,6 +123,14 @@ the workspace and the plugin's own catalog: it runs nothing and has no clock.
   fail, but a test written to evade all three is out of scope.
 - Existing tests are re-run for the modules the agent changed; a new test
   module's import-time side effects on other modules' tests are not observed.
+- The bug report and the fix are read at run time from the Hugging Face
+  dataset server's `/rows` API, which has outages: during the build it twice
+  refused every request for about ten minutes, and otherwise answered 503 to
+  roughly 2 % of set-ups. Set-up retries for about a minute (six tries), then
+  fails in plain words; calling `start_instance` again retries. The dataset's
+  text is not bundled with the plugin.
+- Tests that need the network fail under the sandbox, so instances whose
+  upstream test does (linkcheck, httpbin) are rejected.
 - Environments are validated by running on macOS arm64 only; the macOS x86-64
   and Linux x86-64 locks are resolved for their platforms (wheels exist and
   hash-pin) but have not been run there.
