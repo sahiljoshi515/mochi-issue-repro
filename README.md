@@ -34,7 +34,7 @@ proved all of:
 | V2 | Its environment installs from wheels only: a CPython build pinned by sha256 and a hashed lock, resolved for macOS arm64, macOS x86-64 and Linux x86-64 |
 | V3 | With SWE-bench's own test patch, its FAIL_TO_PASS tests fail on the buggy commit and pass with the upstream fix, twice each (hash seed 0 in order, hash seed 1 reversed) |
 | V4 | SWE-bench's test, rewritten as an added test (the gold), is approved by the real tools and verifier through NanoAgent's task runner, under the sandbox |
-| V5 | Judging fits a tool call (140 s) |
+| V5 | Its test modules ran in at most 45 s in the oracle (three quarters of the judge's 60 s for a run of whole test files), and no run timed out while judging the gold |
 | V6 | The gold's decoy runs and static scan are clean |
 
 The rest of the dataset is listed in `src/plugin/data/catalog.json` under
@@ -123,8 +123,9 @@ the workspace and the plugin's own catalog: it runs nothing and has no clock.
   fail, but a test written to evade all three is out of scope.
 - Existing tests are re-run for the modules the agent changed; a new test
   module's import-time side effects on other modules' tests are not observed.
-- Environments are validated by running on macOS arm64; macOS x86-64 and Linux
-  x86-64 locks are resolved for their platforms and a sample is run on Linux.
+- Environments are validated by running on macOS arm64 only; the macOS x86-64
+  and Linux x86-64 locks are resolved for their platforms (wheels exist and
+  hash-pin) but have not been run there.
   Python versions older than 3.8 are raised to 3.8 or 3.9, so a few instances
   behave differently than in SWE-bench's own images and are rejected.
 - The hosted runner ends a whole chat run at 180 s; `local` instances need a

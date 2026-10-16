@@ -636,7 +636,9 @@ def start_instance(given: InstanceInput, workspace: Path) -> StartOutput:
             threading.Thread(target=run_setup, args=(job,), daemon=True).start()
     job.done.wait(timeout=max(1.0, BUDGET - (time.perf_counter() - called)))
     if job.error is not None:
-        raise RuntimeError(f"set-up failed: {scrub(str(job.error), (str(layout.base), '<scratch>'))}") from None
+        reason = scrub(str(job.error), (str(layout.base), "<scratch>"))
+        retry = " (a passing outage: call start_instance again to retry)" if reason.startswith("could not fetch") else ""
+        raise RuntimeError(f"set-up failed: {reason}{retry}") from None
     if job.output is not None:
         return job.output
     waited = round(time.perf_counter() - job.started)

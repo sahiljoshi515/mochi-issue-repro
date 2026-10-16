@@ -102,6 +102,23 @@ def test_set_up_fails_in_plain_words(tmp_path: Path, monkeypatch) -> None:
     assert start_instance(arguments(), workspace).complete  # a failed set-up is retried by the next call
 
 
+def test_an_outage_says_to_call_again(tmp_path: Path, monkeypatch) -> None:
+    workspace, fake = install(tmp_path, monkeypatch)
+    original = fake.__call__
+    down = {"on": True}
+
+    def flaky(url, **options):
+        if down["on"] and "datasets-server" in url:
+            return upstream.Response(503, {}, b"")
+        return original(url, **options)
+
+    monkeypatch.setattr(upstream, "OPENER", flaky)
+    with pytest.raises(RuntimeError, match=r"HTTP 503 \(after \d+ tries\) \(a passing outage: call start_instance again to retry\)"):
+        start_instance(arguments(), workspace)
+    down["on"] = False
+    assert start_instance(arguments(), workspace).complete
+
+
 def test_refuses_an_archive_that_differs(tmp_path: Path, monkeypatch) -> None:
     workspace, fake = install(tmp_path, monkeypatch)
     original = fake.__call__

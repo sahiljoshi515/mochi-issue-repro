@@ -25,7 +25,7 @@ ROWS_URL = "https://datasets-server.huggingface.co/rows?dataset={dataset}&config
 PAGE = 100
 ROWS_TOTAL = 500
 USER_AGENT = "nanoagent-issue-repro/0.2 (+https://rush-lab.org)"
-RETRY_DELAYS = (2.0, 5.0, 10.0, 20.0)
+RETRY_DELAYS = (2.0, 5.0, 10.0, 20.0, 30.0)  # the dataset server answers 503 in bursts under load
 MAX_RETRY_AFTER = 30.0
 TRANSIENT = frozenset({408, 425, 429, 500, 502, 503, 504})
 
