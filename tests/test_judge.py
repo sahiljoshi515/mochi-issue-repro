@@ -3,6 +3,7 @@ twenty constraints holding, and each adversarial row fails on its own constraint
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import json
 from pathlib import Path
@@ -53,6 +54,20 @@ def test_gold_path_is_valid_and_reveals_no_outcome(tmp_path: Path, monkeypatch) 
     # The checkout is back at the buggy commit; the copies the verifier reads are in the workspace.
     assert (layout.repo / "calc" / "__init__.py").read_text() == BUGGY
     assert (layout.reproduction / "tests" / "test_calc.py").is_file() and (layout.pristine / "tests" / "test_calc.py").is_file()
+
+
+def test_a_timed_out_run_says_what_to_do(tmp_path: Path, monkeypatch) -> None:
+    real = plugin_judge.run_suite
+
+    def slow_buggy(instance, layout, targets, **options):
+        found = real(instance, layout, targets, **options)
+        return dataclasses.replace(found, timed_out=True) if options.get("label") == "judge-buggy_1" else found
+
+    monkeypatch.setattr(plugin_judge, "run_suite", slow_buggy)
+    workspace, _, judged, found = run_case(tmp_path, monkeypatch, GOOD)
+    assert judged.complete and judged.next.startswith("Runs timed out (buggy_1)") and "new test file" in judged.next
+    assert found["valid"] is False and first_failed(found) == "runs_complete" and "(timed out)" in found["message"]
+    assert judge(arguments(), workspace).next == judged.next  # the repeat answer says the same
 
 
 def test_judge_called_again_answers_without_rerunning(tmp_path: Path, monkeypatch) -> None:

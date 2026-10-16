@@ -7,8 +7,10 @@
 The fit tag comes from the timing pass (build/harness/timing.json: one case at a time, under
 seatbelt, from a cold cache): "hosted" when the answer key, set-up, a test run and judging take
 at most 60 s of tool time, set-up at most 45 s and judging at most 40 s, each in one call;
-"local" otherwise. Every other SWE-bench Verified instance is listed under "rejected" with the
-plain reason, which the plugin and the verifier both show."""
+"local" otherwise. An instance whose test modules took more than three quarters of the judge's
+whole-file run cap in the oracle is rejected as too slow, as is one whose gold timed out in the
+harness. Every other SWE-bench Verified instance is listed under "rejected" with the plain
+reason, which the plugin and the verifier both show."""
 
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ import sys
 import time
 
 from plugin import catalog
+from plugin.judge import FILE_RUN_CAP
 from plugin.tools_dev.shared import BUILD, DATA, REASONS, ROOT, load_dataset, log, read_json, write_json
 
 LICENSES = {
@@ -26,6 +29,17 @@ LICENSES = {
 }  # fmt: skip
 LIMITS = {"max_new_tests": 5, "max_added_lines": 150, "max_changed_files": 2}
 HOSTED = {"tool_s": 60.0, "setup_s": 45.0, "judge_s": 40.0}
+SLOW_MODULE_S = 0.75 * FILE_RUN_CAP  # the judge runs whole test files (baseline, buggy_1) under FILE_RUN_CAP
+
+
+def module_seconds(found: dict) -> float:
+    """The oracle's slowest run of whole test modules: the upstream ones, buggy and fixed, and the gold's."""
+    timings = found.get("timings", {})
+    return max(timings.get(key) or 0.0 for key in ("buggy_a_s", "fixed_a_s", "gold_buggy_file_s"))
+
+
+def timed_out(verdict: dict) -> bool:
+    return "(timed out)" in str(verdict.get("message") or "")
 
 
 def fit_of(timing: dict | None) -> tuple[str, str]:
@@ -60,10 +74,14 @@ def main(argv: list[str]) -> int:
             reason = found.get("reason", "error")
             rejected[instance] = {"reason": reason, "detail": REASONS.get(reason, REASONS["error"])}
             continue
+        if module_seconds(found) > SLOW_MODULE_S:
+            rejected[instance] = {"reason": "too_slow", "detail": REASONS["too_slow"]}
+            continue
         if not args.provisional:
             verdict = gold_pass.get(instance)
             if not verdict or not verdict.get("valid"):
-                rejected[instance] = {"reason": "gold_failed", "detail": REASONS["gold_failed"]}
+                reason = "too_slow" if verdict and timed_out(verdict) else "gold_failed"
+                rejected[instance] = {"reason": reason, "detail": REASONS[reason]}
                 continue
         fit, note = fit_of(timing.get(instance))
         number = instance.rsplit("-", 1)[1]

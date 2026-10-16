@@ -7,7 +7,8 @@
 ``gold`` writes a case per instance the (provisional) catalog offers: start_instance, the oracle's
 gold through write_test, judge, and a submit naming the judged tests; every one must be valid 1.0.
 ``timing`` replays them one at a time (the same cases, write_test running the new tests) and
-records the answer key's, set-up's, the run's and judging's seconds per instance.
+records the answer key's, set-up's, the run's and judging's seconds per instance, with the
+machine's 1-minute load average sampled while that case ran (build/harness/timing-load.jsonl).
 ``adversarial`` writes the plan's rows for a few instances: each must be invalid on its constraint.
 
 Cases go to ~/mochi-dev/runs/issue-repro/cases/<pass>/, runs under seatbelt to
@@ -20,11 +21,14 @@ import json
 import os
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 from plugin.tools_dev.shared import BUILD, HARNESS, NANOAGENT, ROOT, log, read_json, write_json
 
 CASES = Path(os.environ.get("ISSUE_REPRO_CASES", Path.home() / "mochi-dev" / "runs" / "issue-repro" / "cases"))
+LOAD_SAMPLES = BUILD / "harness" / "timing-load.jsonl"
 CLAIM = "The test calls the code the report describes and asserts the behaviour it expects; the bug makes it fail on the buggy commit."
 PYTEST_REPOS_OK = True
 
@@ -257,6 +261,38 @@ def timings_of(case_out: Path) -> dict | None:
     }
 
 
+class LoadSampler(threading.Thread):
+    """Appends the load average to LOAD_SAMPLES every few seconds while a pass runs."""
+
+    def __init__(self, every: float = 10.0) -> None:
+        super().__init__(daemon=True)
+        self.every = every
+        self.stopped = threading.Event()
+
+    def run(self) -> None:
+        LOAD_SAMPLES.parent.mkdir(parents=True, exist_ok=True)
+        with LOAD_SAMPLES.open("a", encoding="utf-8") as out:
+            while not self.stopped.is_set():
+                out.write(json.dumps({"at": round(time.time(), 1), "load": [round(item, 2) for item in os.getloadavg()]}) + "\n")
+                out.flush()
+                self.stopped.wait(self.every)
+
+
+def load_during(case_out: Path, samples: list[dict]) -> dict | None:
+    """The 1-minute load average while a case ran: the mean and the highest of the samples in its window."""
+    events_file = case_out / "events.jsonl"
+    if not events_file.is_file() or not samples:
+        return None
+    times = [json.loads(line)["at"] for line in events_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not times:
+        return None
+    start, end = min(times), max(times)
+    inside = [sample["load"][0] for sample in samples if start <= sample["at"] <= end]
+    if not inside:
+        inside = [min(samples, key=lambda sample: abs(sample["at"] - start))["load"][0]]
+    return {"mean_1m": round(sum(inside) / len(inside), 2), "max_1m": max(inside), "samples": len(inside)}
+
+
 def collect(out: Path) -> dict[str, dict]:
     found = {}
     for case_out in sorted(path for path in out.iterdir() if path.is_dir()):
@@ -314,11 +350,23 @@ def main(argv: list[str]) -> int:
         write_cases(folder, cases)
     out.mkdir(parents=True, exist_ok=True)
     if any(folder.glob("*.json")):
-        run_cases(folder, out, jobs=args.jobs, sandbox=args.sandbox)
+        sampler = LoadSampler() if args.which == "timing" else None
+        if sampler:
+            sampler.start()
+        try:
+            run_cases(folder, out, jobs=args.jobs, sandbox=args.sandbox)
+        finally:
+            if sampler:
+                sampler.stopped.set()
+                sampler.join()
     results = collect(out)
     if args.which == "timing":
-        load = os.getloadavg()
-        timing = {name: {**value["timing"], "load": [round(item, 2) for item in load]} for name, value in results.items() if value.get("timing") and value.get("valid")}
+        samples = [json.loads(line) for line in LOAD_SAMPLES.read_text(encoding="utf-8").splitlines() if line.strip()] if LOAD_SAMPLES.is_file() else []
+        timing = {
+            name: {**value["timing"], "load": load_during(out / name, samples)}
+            for name, value in results.items()
+            if value.get("timing") and value.get("valid")
+        }
         write_json(BUILD / "harness" / "timing.json", {**read_json(BUILD / "harness" / "timing.json", {}), **timing})
     write_json(BUILD / "harness" / f"{name}.json", {**read_json(BUILD / "harness" / f"{name}.json", {}), **results})
     valid = sum(1 for value in results.values() if value.get("valid"))

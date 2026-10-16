@@ -353,6 +353,17 @@ def save_progress(judge_dir: Path, progress: dict) -> None:
     (judge_dir / PROGRESS).write_text(json.dumps(progress), encoding="utf-8")
 
 
+def timeout_note(runs: dict) -> str:
+    """What to do when a run timed out (the verifier fails such a judgement)."""
+    slow = [label for label in RUNS if runs.get(label, {}).get("timed_out")]
+    if not slow:
+        return ""
+    return (
+        f"Runs timed out ({', '.join(slow)}): a run of whole test files gets {FILE_RUN_CAP:.0f} s and a run of the new tests "
+        f"{TEST_RUN_CAP:.0f} s. Put the new tests in a smaller or new test file, then call judge again."
+    )
+
+
 def run_record(targets: list[str], found: Outcomes) -> dict:
     return {
         "targets": targets,
@@ -408,7 +419,7 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
             judged_tests=len(new_list),
             baseline_tests=len(recorded.get("runs", {}).get("baseline", {}).get("outcomes", {})),
             complete=True,
-            next="",
+            next=timeout_note(recorded.get("runs", {})),
             seconds=round(time.perf_counter() - started, 1),
         )
     progress = load_progress(judge_dir, found["fingerprint"])
@@ -575,6 +586,6 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
         judged_tests=len(new_list),
         baseline_tests=len(runs.get("baseline", {}).get("outcomes", {})),
         complete=True,
-        next="",
+        next=timeout_note(runs),
         seconds=record["seconds"],
     )
