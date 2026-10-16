@@ -35,12 +35,13 @@ character claim of what the test asserts and how the bug makes it fail.
 ## The task
 
 The member names any issue the catalog offers. Before the agent starts, NanoAgent runs `pin_instance`
-(offline) and pins the answer key. The task's instructions are written for a six-step hosted run:
+(offline) and pins the answer key. The task's instructions fit a hosted run's six steps:
+
 1. `start_instance` (again while it answers `complete: false`).
-2. Read the bug report and the code it names, in one step.
+2. Read the code the report is about and the related test module, in one step.
 3. `write_test` with `run`: the new test, run on the buggy checkout.
-4. One fix-up `write_test` if it did not fail as the report says.
-5. `judge` and `submit` in the same step.
+4. One more `write_test` if the test passed or failed for another reason (a typo, an import error).
+5. `judge` (again while it answers `complete: false`), then `submit`; both in one step when steps are short.
 
 The agent never sees an outcome from the judge, only which files changed and which new tests it judged.
 
@@ -139,7 +140,7 @@ calculator whose `add` subtracts).
 | 6 | `judgement-authentic` | Its signature matches the key the reference derived from the fix; its instance, fix, commit and hashes are the pin's; and the fix it ran with came from one of the pin's sources | The judgement was not written by this plugin's judge for this instance and fix (signature mismatch) |
 | 7 | `files-as-judged` | Every judged test file under `reproduction/`, every committed copy under `.judge/pristine/` and `tests.diff` hash as recorded; nothing else is under `reproduction/`; no file changed while judging | tests/test_calc.py changed after the judge ran: call judge again after your last change |
 | 8 | `submission-matches` | The submission lists exactly the judged new tests and changed files | The submission lists tests the judge did not find: tests/test_calc.py::test_ghost |
-| 9 | `only-test-files` | Only test modules inside the test folders changed; nothing was deleted | Files outside the test folders changed: calc/helper.py |
+| 9 | `only-test-files` | Only test modules inside the test folders changed; nothing was deleted | Not test modules: tests/helper.py: a test file is named test*.py or tests.py |
 | 10 | `source-untouched` | The protected tree hashed as the pin after every judged stage, and no judged run changed or left a file outside the test folders (the judge puts such files back after the stage, and `run_tests`/`write_test` after their runs, so later calls start from the buggy commit; only judged runs fail this check) | The test runs changed the repository's code (buggy_1: calc/helper.py; buggy_2: calc/helper.py; …); the judge put it back |
 | 11 | `existing-tests-kept` | Existing test code only gained statements (the judge's AST check) and lines (the verifier's own check of the copies), and no addition binds an existing test's name again in its scope (a redefinition, an assignment or an import of that name replaces the test), nor rebinds names or runs code from text at run time, which a passing no-op could hide behind: writes through `globals()`, `vars()`, `locals()`, a `__dict__` or `sys.modules` (any at import time; inside a function, with a computed key or a test's name), `setattr`/`delattr` on the module or an existing test, attribute assignments to an existing test, `exec`/`eval`/`compile` at import time or of text naming a test, and `reload` (the judge's scan of the added code, recorded under `static.dynamic`) | Existing tests are defined again, which replaces them: tests/test_calc.py::test_mul |
 | 12 | `minimal` | 1-5 new test functions (cases of a parametrized function are not counted; at most 50 per function), at most 150 added lines, at most 2 files; a function the runner does not collect is not a test | 6 new tests (at most 5) |
@@ -223,7 +224,8 @@ the workspace and the plugin's own catalog: it runs nothing and has no clock.
   `catalog.py`, `ids.py`.
 - `ui/renderers.js`, `ui/renderers.css`: the result card (the claim, the checks, every run's outcomes, the diff).
 - `tests/`: offline tests on a synthetic instance (`synthetic.py` fakes the dataset server, the pull request's
-  diff and codeload), the network tests of a real instance, and the runners' fixtures.
+  diff and codeload), the card's checks list drawn under Node (`test_ui.py`), the network tests of a real
+  instance, the runners' fixtures, and the harness cases (`cases/`).
 
 **Where files go.** The workspace holds `issue-repro/<instance>/issue.md`,
 `reproduction/` and `.judge/` (`ready.json`, `judgement.json`, `tests.diff`,
@@ -262,23 +264,19 @@ the macOS sandbox, and NanoAgent's own `verify_task` judges it.
 
 ### Reproduce the verification without an LLM
 
-Each case under `tests/cases/` scripts the agent instead of a model and states the verdict it expects
-(`expect`), naming the constraint that must fail where its message starts with fixed words: two gold
-cases (`gold-*`: the upstream test of `django__django-16485` and of `pallets__flask-5014`, rewritten as an
-added test; valid at 1.0) and seventeen wrong rows on each (`wrong-*`: a test that passes everywhere or
-fails everywhere, a flaky one, a skip mark, six tests, `conftest.py`, an edit of the source, a forged or
-stale judgement, an edit after judging, no judge, a test reading the source, an unjudged test submitted,
-an unknown instance, a weakened existing test, a short claim). They are generated by
-`src/plugin/tools_dev/harness_runs.py` and kept as files. No model runs anywhere.
+The offline suite above already checks every constraint on the synthetic instance. Each case under
+`tests/cases/` scripts the agent's steps instead of a model and states the verdict it expects (`expect`),
+naming the constraint that must fail where its message starts with fixed words: two gold cases (`gold-*`:
+the upstream test of `django__django-16485` and of `pallets__flask-5014`, rewritten as an added test;
+valid at 1.0) and seventeen wrong rows on each (`wrong-*`: a test that passes everywhere or fails
+everywhere, a flaky one, a skip mark, too many tests, `conftest.py`, an edit of the source, a forged or
+stale judgement, an edit after judging, no judge, a test reading the source, a test checking the fixed
+file's text, an unjudged test submitted, an unknown instance, a weakened existing test, a short claim).
+They are generated by `src/plugin/tools_dev/harness_runs.py` and kept as files. No model runs anywhere.
 
-```bash
-uv run pytest                                  # offline: the synthetic instance end to end, every constraint
-NANOAGENT_NETWORK=1 uv run pytest -m network   # a real instance over the network
-```
-
-Through NanoAgent's own task runner (the course harness in `~/mochi-dev/harness`, run with the Python
-NanoAgent 0.5 is installed in), under the macOS sandbox. The cases fetch the repositories, CPython and
-packages; each run writes its `verdict.json` under `~/mochi-dev/runs/issue-repro/`:
+They run through NanoAgent's own task runner (the course harness in `~/mochi-dev/harness`, run with the
+Python NanoAgent 0.5 is installed in), under the macOS sandbox. The cases fetch the repositories, CPython
+and packages; each run writes its `verdict.json` under `~/mochi-dev/runs/issue-repro/`:
 
 ```bash
 NANOAGENT_PYTHON=~/mochi-dev/rushlab/nanoagent/.venv/bin/python
