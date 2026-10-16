@@ -17,10 +17,13 @@ build/harness/<pass>-runs/, and the summary to build/harness/<pass>.json."""
 from __future__ import annotations
 
 import argparse
+import functools
+import io
 import json
 import os
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 from pathlib import Path
@@ -150,17 +153,20 @@ def adversarial_cases(instance: str) -> dict[str, dict]:
 
 def sniffing_test(found: dict, depth: int) -> str:
     """A test that looks for one of the fix's added lines in the fixed file's text, the path built from
-    pieces no static rule names: only the decoys can tell it does not call the code."""
+    pieces no static rule names: only the decoys can tell it does not call the code. The line is one
+    the buggy file lacks, so the test fails on the buggy commit and passes with the fix."""
     from plugin.tools_dev.shared import load_dataset
 
     fix = next(row["patch"] for row in load_dataset() if row["instance_id"] == found["id"])
-    target, added = None, None
+    candidates: list[tuple[str, str]] = []
+    target = None
     for line in fix.splitlines():
         if line.startswith("+++ b/"):
             target = line[len("+++ b/") :]
         elif target and target.endswith(".py") and line.startswith("+") and len(line[1:].strip()) >= 8:
-            added = line[1:].strip()
-            break
+            candidates.append((target, line[1:].strip()))
+    absent = [(path, text) for path, text in candidates if text not in (base_file(found, path) or text)]
+    target, added = (absent or candidates)[0]
     folders, name = target.rsplit("/", 1) if "/" in target else ("", target)
     pieces = [*(folders.split("/") if folders else []), name[: -len(".py")]]
     body = [
@@ -178,7 +184,7 @@ def weakened(found: dict) -> list[dict]:
     gold = found["gold"]
     if gold["mode"] != "append":
         return []
-    base_text = base_text_of(found)
+    base_text = base_file(found, gold["path"])
     if base_text is None:
         return []
     lines = base_text.splitlines(keepends=True)
@@ -191,17 +197,20 @@ def weakened(found: dict) -> list[dict]:
     return []
 
 
-def base_text_of(found: dict) -> str | None:
-    """The gold module as the buggy commit has it, from the oracle's cached archive."""
-    import tarfile
+def base_file(found: dict, path: str) -> str | None:
+    """A file as the buggy commit has it (None when the archive lacks it)."""
+    return archive_file(found["repo"], read_json(BUILD / "dataset.json")["rows"][found["id"]]["base_commit"], path)
 
-    archive = BUILD / "tarballs" / found["repo"].replace("/", "__") / f"{read_json(BUILD / 'dataset.json')['rows'][found['id']]['base_commit']}.tar.gz"
-    if not archive.is_file():
-        return None
-    with tarfile.open(archive) as tar:
-        for member in tar.getmembers():
-            if member.isfile() and member.name.split("/", 1)[-1] == found["gold"]["path"]:
-                return tar.extractfile(member).read().decode("utf-8")
+
+@functools.lru_cache(maxsize=256)
+def archive_file(repo: str, commit: str, path: str) -> str | None:
+    """One file of the repository archive at ``commit``: the oracle's cached copy, else fetched from codeload."""
+    from plugin.tools_dev.oracle import tarball_bytes
+
+    with tarfile.open(fileobj=io.BytesIO(tarball_bytes(repo, commit))) as tar:
+        for member in tar:
+            if member.isfile() and member.name.split("/", 1)[-1] == path:
+                return tar.extractfile(member).read().decode("utf-8", errors="replace")
     return None
 
 
