@@ -54,6 +54,8 @@ def verify_pin_output(input_value, output_value, workspace):
         return result(False, "test_dirs must be relative folders inside the repository")
     if output_value.fit not in FITS:
         return result(False, "fit must be hosted or local")
+    if list(output_value.fix_sources) != (["dataset", "pull_request"] if entry.get("fix_fallback") else ["dataset"]):
+        return result(False, "the pin's fix sources differ from the catalog")
     return result(True, "the instance is pinned", instance=instance, fit=output_value.fit)
 
 

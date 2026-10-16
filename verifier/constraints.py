@@ -47,6 +47,7 @@ CONSTRAINTS = (
 CLAIM = (20, 600)
 FAILING = frozenset({"failed", "error"})
 SKIPPED = frozenset({"skipped", "xfailed", "xpassed"})
+FIX_RUNS = ("fixed_1", "fixed_2", "decoy", "decoy_fixed")  # the judge's runs that apply the fix or its lines
 DIFF_LINES = 150
 SHOW = 5
 
@@ -144,6 +145,7 @@ def verify_task(arguments, output, reference, workspace):
         and reference.tracked_list_sha256 == entry.get("tracked_list_sha256")
         and reference.protected_tree_sha256 == entry.get("protected_tree_sha256")
         and reference.base_commit == entry.get("base_commit")
+        and list(reference.fix_sources) == (["dataset", "pull_request"] if entry.get("fix_fallback") else ["dataset"])
     )
     note = catalog.problem(arguments.instance) or ("no pinned reference for this task" if reference is None else "the pinned reference is not this instance's catalog entry")
     if not verdict.add("instance_offered", pinned_ok, instance, reference.instance if reference is not None else None, note):
@@ -156,6 +158,8 @@ def verify_task(arguments, output, reference, workspace):
         "pull_request": entry.get("pull_request", ""),
         "fix_sha256": reference.fix_sha256,
         "issue_sha256": reference.issue_sha256,
+        "issue_source": "bundled",
+        "fix_sources": list(reference.fix_sources),
     }
     details["fit"] = reference.fit
 
@@ -183,13 +187,17 @@ def verify_task(arguments, output, reference, workspace):
     # 6. Authentic.
     signed = dict(record)
     given = signed.pop("signature", None)
+    runs_with_fix = any(label in record.get("runs", {}) for label in FIX_RUNS) if isinstance(record.get("runs"), dict) else False
     same = {
         "instance": record.get("instance") == instance,
         "fix": record.get("fix_sha256") == reference.fix_sha256,
+        # Runs with the fix name where it came from, one of the pin's sources; runs without it name none.
+        "fix_source": record.get("fix_source") in reference.fix_sources if runs_with_fix else record.get("fix_source") in ("", None),
         "base_commit": record.get("base_commit") == reference.base_commit,
         "tracked": record.get("tracked_list_sha256") == reference.tracked_list_sha256,
         "protected": record.get("protected_tree_sha256") == reference.protected_tree_sha256,
     }
+    details["provenance"]["fix_source"] = str(record.get("fix_source") or "")
     authentic = given == signature(signed, reference.judge_key) and all(same.values())
     verdict.add("judgement_authentic", authentic, "signed by the judge for this instance", "signature mismatch" if given != signature(signed, reference.judge_key) else f"differs: {shown(key for key, ok in same.items() if not ok)}", "The judgement was not written by this plugin's judge for this instance and fix")
 

@@ -93,13 +93,17 @@ def test_refuses_instances_it_does_not_offer(tmp_path: Path, monkeypatch, text: 
     assert not found["valid"] and words in found["message"]
 
 
-def test_set_up_fails_in_plain_words(tmp_path: Path, monkeypatch) -> None:
+def test_set_up_needs_no_dataset_request(tmp_path: Path, monkeypatch) -> None:
     workspace, fake = install(tmp_path, monkeypatch)
-    fake.row = {**fake.row, "patch": "a different fix"}
-    with pytest.raises(RuntimeError, match="set-up failed: the dataset now serves a different fix"):
+    fake.dataset_down = fake.github_down = True
+    started = start_instance(arguments(), workspace)
+    assert started.complete and started.issue == ISSUE.strip() and fake.dataset_calls() == 0
+
+
+def test_set_up_fails_in_plain_words(tmp_path: Path, monkeypatch) -> None:
+    workspace, _ = install(tmp_path, monkeypatch, issue=ISSUE + "tampered\n")  # the bundle no longer matches its digest
+    with pytest.raises(RuntimeError, match="set-up failed: the bundled bug report of example__calc-1 does not match its digest"):
         start_instance(arguments(), workspace)
-    fake.row = __import__("synthetic").row()
-    assert start_instance(arguments(), workspace).complete  # a failed set-up is retried by the next call
 
 
 def test_an_outage_says_to_call_again(tmp_path: Path, monkeypatch) -> None:
@@ -108,7 +112,7 @@ def test_an_outage_says_to_call_again(tmp_path: Path, monkeypatch) -> None:
     down = {"on": True}
 
     def flaky(url, **options):
-        if down["on"] and "datasets-server" in url:
+        if down["on"] and "codeload" in url:
             return upstream.Response(503, {}, b"")
         return original(url, **options)
 

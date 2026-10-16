@@ -7,12 +7,14 @@ recorded them in ``src/plugin/data/``:
 - ``envs.json``: one recipe per repository version: the CPython minor, how tests run, and a lock of
   hashed, wheel-only pins per platform.
 - ``pythons.json``: the python-build-standalone build for each CPython minor and platform, with its sha256.
+- ``issues.json``: the bug report of every offered instance, as SWE-bench Verified states it (each
+  matched by sha256 to the Hugging Face row when the plugin was built), so set-up needs no dataset request.
 
-Nothing here holds a bug report, a fix or a test: those are fetched at run time and checked against
-the digests."""
+Nothing here holds a fix or a test: the fix is fetched when judging and checked against its digest."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass
 from functools import lru_cache
@@ -60,11 +62,20 @@ class Instance:
     max_changed_files: int
     fit: str
     fit_note: str
+    fix_fallback: bool  # the build proved the pull request's diff gives the same fix
     data: dict
 
     @property
     def tarball_url(self) -> str:
         return f"https://codeload.github.com/{self.repo}/tar.gz/{self.base_commit}"
+
+    @property
+    def pull_number(self) -> int:
+        return int(self.id.rsplit("-", 1)[1])
+
+    @property
+    def fix_sources(self) -> list[str]:
+        return ["dataset", "pull_request"] if self.fix_fallback else ["dataset"]
 
     @property
     def framework(self) -> str:
@@ -90,11 +101,27 @@ def pythons() -> dict:
     return read("pythons.json")
 
 
+@lru_cache(maxsize=1)
+def issues() -> dict[str, str]:
+    return read("issues.json")["issues"]
+
+
+def issue_text(instance: Instance) -> str:
+    """The bundled bug report of ``instance``, checked against the digest the catalog recorded."""
+    text = issues().get(instance.id)
+    if text is None:
+        raise RuntimeError(f"this plugin's bundle lacks the bug report of {instance.id}")
+    if hashlib.sha256(text.encode("utf-8")).hexdigest() != instance.issue_sha256:
+        raise RuntimeError(f"the bundled bug report of {instance.id} does not match its digest")
+    return text
+
+
 def reset() -> None:
     """Forget the cached data files (tests swap them)."""
     catalog.cache_clear()
     envs.cache_clear()
     pythons.cache_clear()
+    issues.cache_clear()
 
 
 def rejected_reasons() -> dict[str, str]:
@@ -155,6 +182,7 @@ def load(text: str) -> Instance:
         max_changed_files=int(limits["max_changed_files"]),
         fit=data["fit"],
         fit_note=data["fit_note"],
+        fix_fallback=bool(data.get("fix_fallback", False)),
         data=data,
     )
 

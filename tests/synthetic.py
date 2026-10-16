@@ -1,6 +1,7 @@
 """A synthetic instance for the offline tests: a tiny package with a bug, its fix as a patch, a
-catalog that offers it, and a fake upstream serving its dataset row and its archive, so that
-start_instance, the file tools, the judge and the verifier run end to end without the network.
+catalog that offers it with its bundled bug report, and a fake upstream serving its dataset row, its
+pull request's diff and its archive, so that start_instance, the file tools, the judge and the
+verifier run end to end without the network.
 The instance's environment is a stand-in: a wrapper around this very interpreter, which has pytest."""
 
 from __future__ import annotations
@@ -49,6 +50,18 @@ def gold_patch() -> str:
     return "diff --git a/calc/__init__.py b/calc/__init__.py\n" + "".join(lines)
 
 
+def pull_diff() -> str:
+    """The pull request's diff as GitHub serves it: a changelog and a test beside the fix, with index lines."""
+    head, body = gold_patch().split("\n", 1)
+    return (
+        "diff --git a/CHANGES.md b/CHANGES.md\nindex 1111111..2222222 100644\n--- a/CHANGES.md\n+++ b/CHANGES.md\n"
+        "@@ -1 +1,2 @@\n # Changes\n+- add() adds\n"
+        f"{head}\nindex 3333333..4444444 100644\n{body}"
+        "diff --git a/tests/test_calc.py b/tests/test_calc.py\nindex 5555555..6666666 100644\n--- a/tests/test_calc.py\n"
+        "+++ b/tests/test_calc.py\n@@ -1 +1 @@\n-from calc import add, mul\n+from calc import add, mul  # noqa\n"
+    )
+
+
 def tarball() -> bytes:
     """The repository at the buggy commit, as codeload serves it: one top folder."""
     buffer = io.BytesIO()
@@ -69,13 +82,16 @@ def row(fix: str | None = None, issue: str | None = None) -> dict:
 
 
 class FakeUpstream:
-    """Answers the dataset server's rows API and codeload for the synthetic instance."""
+    """Answers the dataset server's rows API, GitHub's pull request diff and codeload for the synthetic instance."""
 
     def __init__(self) -> None:
         self.calls: list[str] = []
         self.failures = 0  # answer 503 this many times first
         self.row = row()
         self.offset = 0  # where the row sits
+        self.dataset_down = False  # the dataset server answers 503 to everything
+        self.github_down = False  # GitHub answers 503 to everything
+        self.diff = pull_diff()
 
     def __call__(self, url: str, *, timeout: float, max_bytes: int, accept: str) -> upstream.Response:
         self.calls.append(url)
@@ -83,14 +99,21 @@ class FakeUpstream:
             self.failures -= 1
             return upstream.Response(503, {}, b"")
         if url.startswith("https://datasets-server.huggingface.co/rows"):
+            if self.dataset_down:
+                return upstream.Response(503, {}, b"")
             query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
             offset, length = int(query["offset"][0]), int(query["length"][0])
             rows = [{"row_idx": self.offset, "row": self.row, "truncated_cells": []}] if offset <= self.offset < offset + length else []
             body = json.dumps({"rows": rows, "num_rows_total": 1}).encode()
             return upstream.Response(200, {"x-revision": "r" * 40}, body)
+        if url == f"https://github.com/{REPO}/pull/1.diff":
+            return upstream.Response(503, {}, b"") if self.github_down else upstream.Response(200, {}, self.diff.encode())
         if url == f"https://codeload.github.com/{REPO}/tar.gz/{BASE_COMMIT}":
             return upstream.Response(200, {}, tarball())
         return upstream.Response(404, {}, b"")
+
+    def dataset_calls(self) -> int:
+        return sum(1 for url in self.calls if url.startswith("https://datasets-server.huggingface.co/"))
 
 
 def digests() -> tuple[str, str]:
@@ -104,14 +127,14 @@ def digests() -> tuple[str, str]:
     return tracked, protected
 
 
-def write_data(folder: Path, *, fit: str = "hosted") -> None:
+def write_data(folder: Path, *, fit: str = "hosted", fallback: bool = True, issue: str = ISSUE) -> None:
     tracked, protected = digests()
     platforms = ("macos-arm64", "macos-x86_64", "linux-x86_64")
     entry = {
         "row": 0, "repo": REPO, "version": "1.0", "base_commit": BASE_COMMIT, "created_at": "2024-01-01T00:00:00Z",
         "title": "calc.add() returns the difference", "difficulty": "<15 min fix", "license": "MIT",
         "pull_request": f"https://github.com/{REPO}/pull/1", "issue_sha256": sha256_bytes(ISSUE.encode()),
-        "fix_sha256": sha256_bytes(gold_patch().encode()), "test_patch_sha256": sha256_bytes(b""),
+        "fix_sha256": sha256_bytes(gold_patch().encode()), "fix_fallback": fallback, "test_patch_sha256": sha256_bytes(b""),
         "fix_files": ["calc/__init__.py"], "env": ENV_ID, "test_dirs": ["tests"], "upstream_test_files": [],
         "tracked_files": len(FILES), "tracked_list_sha256": tracked, "protected_tree_sha256": protected,
         "limits": {"max_new_tests": 5, "max_added_lines": 150, "max_changed_files": 2}, "timings": {},
@@ -137,6 +160,7 @@ def write_data(folder: Path, *, fit: str = "hosted") -> None:
     (folder / "catalog.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
     (folder / "envs.json").write_text(json.dumps(envs, indent=1), encoding="utf-8")
     (folder / "pythons.json").write_text("{}", encoding="utf-8")
+    (folder / "issues.json").write_text(json.dumps({"dataset": upstream.DATASET, "revision": "r" * 40, "issues": {INSTANCE: issue}}), encoding="utf-8")
 
 
 def fake_build_venv(layout, instance, timings) -> str:
@@ -158,10 +182,10 @@ def fake_finish_venv(layout, instance) -> None:
         shutil.copyfile(RUNNERS_DIR / runner, layout.venv / runner)
 
 
-def install(tmp_path: Path, monkeypatch, *, fit: str = "hosted") -> tuple[Path, FakeUpstream]:
+def install(tmp_path: Path, monkeypatch, *, fit: str = "hosted", fallback: bool = True, issue: str = ISSUE) -> tuple[Path, FakeUpstream]:
     """The synthetic catalog, the fake upstream and the stand-in environment, for one test."""
     data = tmp_path / "data"
-    write_data(data, fit=fit)
+    write_data(data, fit=fit, fallback=fallback, issue=issue)
     monkeypatch.setattr(catalog, "DATA_DIR", data)
     catalog.reset()
     monkeypatch.setattr(verifier_catalog, "CATALOG", data / "catalog.json")
@@ -169,11 +193,12 @@ def install(tmp_path: Path, monkeypatch, *, fit: str = "hosted") -> tuple[Path, 
     fake = FakeUpstream()
     monkeypatch.setattr(upstream, "OPENER", fake)
     monkeypatch.setattr(upstream, "RETRY_DELAYS", (0.0, 0.0, 0.0))
+    monkeypatch.setattr(upstream, "FALLBACK_DELAYS", (0.0,))
     monkeypatch.setattr(plugin_repo, "SCRATCH_BASE", tmp_path / "scratch")
     monkeypatch.setattr(plugin_repo, "build_venv", fake_build_venv)
     monkeypatch.setattr(plugin_repo, "finish_venv", fake_finish_venv)
     monkeypatch.setattr(plugin_repo, "SETUPS", {})
-    monkeypatch.setattr(plugin_repo, "REPORTS", {})
+    monkeypatch.setattr(plugin_repo, "FIXES", {})
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     return workspace, fake

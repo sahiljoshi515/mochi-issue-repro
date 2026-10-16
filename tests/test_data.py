@@ -36,6 +36,16 @@ def test_every_offered_instance_can_be_set_up_everywhere() -> None:
         assert instance not in catalog["offered"] and entry["detail"], instance
 
 
+def test_every_offered_bug_report_is_bundled_and_matches() -> None:
+    catalog, bundle = load("catalog.json"), load("issues.json")
+    assert set(bundle["issues"]) == set(catalog["offered"]) and bundle["dataset"] == catalog["dataset"]["hf_id"]
+    for instance, text in bundle["issues"].items():
+        assert hashlib.sha256(text.encode()).hexdigest() == catalog["offered"][instance]["issue_sha256"], instance
+        assert isinstance(catalog["offered"][instance]["fix_fallback"], bool), instance
+    assert (DATA / "issues.json").stat().st_size < 2 << 20
+    assert all("patch" not in entry and "fix" not in entry for entry in catalog["offered"].values())  # the fix never ships
+
+
 def test_pythons_are_pinned_builds_from_one_host() -> None:
     for minor, spec in load("pythons.json").items():
         for platform, build in spec["builds"].items():

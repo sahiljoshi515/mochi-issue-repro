@@ -1,13 +1,13 @@
 """Setting an instance up and pinning it.
 
-``pin_instance`` is the task's reference tool: it reads the instance's bug report and fix from the
-SWE-bench Verified rows (checked against the catalog's digests) and pins the hashes the verifier
-holds the judgement to, with the key the judge signs it with and the digest of any judgement the
-workspace already held before this run.
+``pin_instance`` is the task's reference tool: offline, it pins the catalog's digests of the
+instance's bug report, fix and checkout, the sources the judge may take the fix from, the key the
+judge signs with, and the digest of any judgement the workspace already held before this run.
 
-``start_instance`` sets the instance up for this run. Two threads work at once: one reads the bug
-report and fix, downloads the repository at the buggy commit from GitHub, checks its file list and
-protected tree against the catalog and commits it to git; the other unpacks the instance's CPython
+``start_instance`` sets the instance up for this run. Two threads work at once: one takes the bug
+report from the plugin's bundle (checked against its digest), downloads the repository at the buggy
+commit from GitHub, checks its file list and protected tree against the catalog and commits it to
+git; the other unpacks the instance's CPython
 and installs the hashed, wheel-only lock into a virtual environment. The checkout, the environment
 and the run records live in a scratch folder outside the workspace (a checkout of Django has more
 files than the host writes back from a workspace); the workspace holds only ``issue.md``,
@@ -536,7 +536,7 @@ class Setup:
 
 
 SETUPS: dict[tuple[str, str], Setup] = {}
-REPORTS: dict[str, upstream.Report] = {}  # each set-up instance's bug report and fix, in this process only
+FIXES: dict[str, upstream.Fix] = {}  # each judged instance's upstream fix, in this process's memory only
 LOCK = threading.Lock()
 
 
@@ -554,11 +554,8 @@ def clear_stale(layout: Layout) -> None:
 
 
 def source_stage(job: Setup) -> None:
-    """The bug report and fix, the archive, its digests and the git baseline."""
+    """The archive, its digests and the git baseline (the bug report comes from the bundle)."""
     instance, layout, timings = job.instance, job.layout, job.timings
-    started = time.perf_counter()
-    REPORTS[instance.id] = upstream.report(instance.id, instance.row, instance.issue_sha256, instance.fix_sha256)
-    timings["dataset_s"] = round(time.perf_counter() - started, 1)
     started = time.perf_counter()
     data = upstream.tarball(instance.tarball_url, timeout=90.0, max_bytes=MAX_ARCHIVE_BYTES)
     timings["download_s"] = round(time.perf_counter() - started, 1)
@@ -576,6 +573,7 @@ def source_stage(job: Setup) -> None:
 def run_setup(job: Setup) -> None:
     instance, layout = job.instance, job.layout
     try:
+        issue = catalog.issue_text(instance)  # the bundled bug report, checked before anything is fetched
         if layout.scratch.exists():
             shutil.rmtree(layout.scratch)
         layout.scratch.mkdir(parents=True)
@@ -603,7 +601,6 @@ def run_setup(job: Setup) -> None:
         started = time.perf_counter()
         finish_venv(layout, instance)
         job.timings["finish_s"] = round(time.perf_counter() - started, 1)
-        issue = REPORTS[instance.id].issue
         layout.issue_file.write_text(issue.strip() + "\n", encoding="utf-8")
         output = start_output(instance, layout, complete=True, python=results["python"], issue=issue)
         layout.judge_dir.mkdir(parents=True, exist_ok=True)
@@ -671,12 +668,22 @@ def current(workspace: Path) -> tuple[Instance, Layout, Setup]:
     return job.instance, job.layout, job
 
 
-def report_of(instance: Instance) -> upstream.Report:
-    """This run's bug report and fix, read again from the dataset if this process lost them."""
-    found = REPORTS.get(instance.id)
+def fix_of(instance: Instance) -> upstream.Fix:
+    """The upstream fix the judge applies: fetched on first use (the dataset server, else the pull
+    request's diff where the build proved it equal), checked against its digest, and kept in this
+    process's memory only, never in the workspace."""
+    found = FIXES.get(instance.id)
     if found is None:
-        found = upstream.report(instance.id, instance.row, instance.issue_sha256, instance.fix_sha256)
-        REPORTS[instance.id] = found
+        found = upstream.fix(
+            instance.id,
+            row=instance.row,
+            fix_sha256=instance.fix_sha256,
+            repo=instance.repo,
+            number=instance.pull_number,
+            files=instance.fix_files,
+            fallback=instance.fix_fallback,
+        )
+        FIXES[instance.id] = found
     return found
 
 
@@ -690,8 +697,8 @@ def judge_key(fix_sha256: str) -> str:
 
 def pin_instance(given: InstanceInput, workspace: Path) -> PinOutput:
     """Pin what the verifier holds the judgement to: the catalog's digests of the instance (set-up
-    fetches the bug report and the fix from the dataset and refuses them unless they match), the
-    judge's key, the limits, and the digest of any judgement the workspace already held."""
+    refuses a bundled bug report, and the judge a fetched fix, unless they match), where the fix may
+    come from, the judge's key, the limits, and the digest of any judgement the workspace already held."""
     instance = catalog.load(given.instance)
     prior = workspace / TASK_DIR / instance.id / JUDGE_DIR / JUDGEMENT
     return PinOutput(
@@ -701,6 +708,7 @@ def pin_instance(given: InstanceInput, workspace: Path) -> PinOutput:
         dataset_revision=catalog.catalog()["dataset"].get("revision", ""),
         issue_sha256=instance.issue_sha256,
         fix_sha256=instance.fix_sha256,
+        fix_sources=instance.fix_sources,
         judge_key=judge_key(instance.fix_sha256),
         tracked_list_sha256=instance.tracked_list_sha256,
         protected_tree_sha256=instance.protected_tree_sha256,

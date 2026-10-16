@@ -9,7 +9,8 @@ call that runs out of its budget answers ``complete: false`` and the next call c
 - ``buggy_1`` and ``buggy_2``: the changed modules, then the new tests alone with another hash seed
   and in reverse order, on the buggy checkout;
 - ``fixed_1`` and ``fixed_2``: the new tests twice the same two ways with the upstream fix applied
-  (from memory: the fix never enters the workspace), then the fix reverted;
+  (fetched before the first of these stages and kept in memory: the fix never enters the workspace),
+  then the fix reverted; when no source answers, the call says so and records nothing;
 - ``decoy`` and ``decoy_fixed``: the new tests on the buggy files with the lines the fix adds appended
   as comments, and on the fixed files with the lines the fix removes appended as comments. Behaviour
   is unchanged either way, so a test that calls the code behaves as on its side; a test that reads the
@@ -40,6 +41,7 @@ from plugin.repo import (
     JUDGEMENT,
     Layout,
     current,
+    fix_of,
     git,
     git_bytes,
     git_env,
@@ -48,7 +50,6 @@ from plugin.repo import (
     judge_key,
     pristine_bytes,
     protected_paths,
-    report_of,
 )
 from plugin.testing import Outcomes, run_suite
 
@@ -62,6 +63,7 @@ DIFF = "tests.diff"
 MAX_DIFF_BYTES = 200_000
 VERSION = 2
 RUNS = ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy", "decoy_fixed")
+FIX_RUNS = ("fixed_1", "fixed_2", "decoy", "decoy_fixed")  # the stages that apply the fix or its lines
 # Each run's hash seed and order.
 SETTINGS = {
     "baseline": (0, False), "buggy_1": (0, False), "buggy_2": (1, True), "fixed_1": (0, False), "fixed_2": (1, True),
@@ -415,7 +417,7 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
     judge_dir = layout.judge_dir
     judge_dir.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
-    fix = report_of(instance).fix.encode("utf-8")
+    fix = b""  # fetched before the first stage that applies it
 
     def remaining() -> float:
         return BUDGET - (time.perf_counter() - started)
@@ -535,6 +537,26 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
         # Nothing to judge (or nothing allowed): the record says why, with no run.
         skipped[:] = sorted(set(skipped) | {label for label in RUNS if label not in runs})
     else:
+        if any(label not in runs and label not in skipped for label in FIX_RUNS):
+            try:
+                fetched = fix_of(instance)
+            except RuntimeError as error:
+                # No source answered: nothing is recorded, so no verdict can rest on a run without the fix.
+                progress["runs"] = runs
+                save_progress(judge_dir, progress)
+                return JudgeOutput(
+                    recorded=False,
+                    changed_files=[item.path for item in changed],
+                    non_test_changes=non_test,
+                    new_tests=new_list,
+                    judged_tests=len(new_list),
+                    baseline_tests=len(runs.get("baseline", {}).get("outcomes", {})),
+                    complete=False,
+                    next=f"Could not fetch the upstream fix to judge with ({error}). Nothing was judged: call judge again in a minute.",
+                    seconds=round(time.perf_counter() - started, 1),
+                )
+            fix = fetched.text.encode("utf-8")
+            progress["fix_source"] = fetched.source
         first = True
         for label in RUNS:
             if label in runs or label in skipped:
@@ -581,6 +603,7 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
         "repo": instance.repo,
         "base_commit": instance.base_commit,
         "fix_sha256": instance.fix_sha256,
+        "fix_source": progress.get("fix_source", ""),
         "tracked_list_sha256": instance.tracked_list_sha256,
         "protected_tree_sha256": instance.protected_tree_sha256,
         "protected_checks": progress["protected_checks"],

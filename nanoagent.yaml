@@ -11,14 +11,14 @@ runtime > nanoagent.plugin.manifest.RuntimeConfig:
 
 permissions > nanoagent.plugin.manifest.PermissionsConfig:
   network > nanoagent.plugin.manifest.NetworkConfig:
-    hosts: [codeload.github.com, datasets-server.huggingface.co, releases.astral.sh, pypi.org, files.pythonhosted.org]
+    hosts: [codeload.github.com, datasets-server.huggingface.co, github.com, patch-diff.githubusercontent.com, releases.astral.sh, pypi.org, files.pythonhosted.org]
   filesystem > nanoagent.plugin.manifest.FilesystemConfig:
     write: [workspace]
 
 # One entry per contract.Tool; its input and output classes are contract.TOOLS's.
 tools > dict[contract.Tool, nanoagent.plugin.manifest.ToolConfig]:
   pin_instance:
-    description: Pin an instance from the dataset (its bug report's and fix's digests, its checkout's hashes and the judge's key); the task's reference, never the agent's
+    description: Pin an instance from the catalog (its bug report's and fix's digests, where the fix may be fetched from, its checkout's hashes and the judge's key); the task's reference, never the agent's
   start_instance:
     description: Set the instance up for this run (the repository at the buggy commit, its CPython and pinned packages) and return the bug report, where its names are defined, related test modules and how tests run; answers complete false while set-up still runs
   list_files:
@@ -32,7 +32,7 @@ tools > dict[contract.Tool, nanoagent.plugin.manifest.ToolConfig]:
   run_tests:
     description: Run test files or single tests on the buggy checkout and return the outcome counts and the last lines of output
   judge:
-    description: Record the changed tests and how they behave on the buggy checkout and with the upstream fix, twice each, for the check; call it after your last change, and again while it answers complete false
+    description: Record the changed tests and how they behave on the buggy checkout and with the upstream fix (fetched now, never shown), twice each, for the check; call it after your last change, and again while it answers complete false
 
 # One entry per contract.Task; its input and output classes are contract.TASKS's.
 tasks > dict[contract.Task, nanoagent.plugin.manifest.TaskConfig]:

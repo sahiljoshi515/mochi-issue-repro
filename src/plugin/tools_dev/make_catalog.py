@@ -20,7 +20,18 @@ import time
 
 from plugin import catalog
 from plugin.judge import FILE_RUN_CAP
-from plugin.tools_dev.shared import BUILD, DATA, FIT_FILE, REASONS, ROOT, load_dataset, log, read_json, write_json
+from plugin.tools_dev.shared import (
+    BUILD,
+    DATA,
+    FIT_FILE,
+    REASONS,
+    ROOT,
+    load_dataset,
+    log,
+    read_json,
+    sha256_text,
+    write_json,
+)
 
 LICENSES = {
     "django/django": "BSD-3-Clause", "sympy/sympy": "BSD-3-Clause", "sphinx-doc/sphinx": "BSD-2-Clause", "pytest-dev/pytest": "MIT",
@@ -68,7 +79,10 @@ def main(argv: list[str]) -> int:
     envs = catalog.read("envs.json")["envs"]
     gold_pass = read_json(BUILD / "harness" / "gold.json", {})
     timing = read_json(FIT_FILE, {})
-    offered, rejected = {}, {}
+    sources = read_json(BUILD / "sources.json")
+    if not sources or not sources.get("issues"):
+        sys.exit("run plugin.tools_dev.sources first")
+    offered, rejected, issues = {}, {}, {}
     for row in load_dataset():
         instance = row["instance_id"]
         found = read_json(BUILD / "oracle" / f"{instance}.json")
@@ -78,6 +92,11 @@ def main(argv: list[str]) -> int:
         if not found["ok"]:
             reason = found.get("reason", "error")
             rejected[instance] = {"reason": reason, "detail": REASONS.get(reason, REASONS["error"])}
+            continue
+        # The bundled bug report: the published copy, equal by sha256 to the Hugging Face row read for this build.
+        issue = row["problem_statement"]
+        if not (sha256_text(issue) == found["issue_sha256"] == sources["issues"].get(instance)):
+            rejected[instance] = {"reason": "dataset_mismatch", "detail": REASONS["dataset_mismatch"]}
             continue
         if module_seconds(found) > SLOW_MODULE_S:
             rejected[instance] = {"reason": "too_slow", "detail": REASONS["too_slow"]}
@@ -102,6 +121,7 @@ def main(argv: list[str]) -> int:
             "pull_request": f"https://github.com/{row['repo']}/pull/{number}",
             "issue_sha256": found["issue_sha256"],
             "fix_sha256": found["fix_sha256"],
+            "fix_fallback": bool(sources["pulls"].get(instance, {}).get("equal")),
             "test_patch_sha256": found["test_patch_sha256"],
             "fix_files": found["fix_files"],
             "env": found["env"],
@@ -119,6 +139,7 @@ def main(argv: list[str]) -> int:
             "fit_note": note,
             "validated": {"native": ["macos-arm64"], "resolved": ["macos-x86_64", "linux-x86_64"], "harness": bool(gold_pass.get(instance, {}).get("valid"))},
         }
+        issues[instance] = issue
     data = {
         "version": 2,
         "dataset": {"hf_id": "princeton-nlp/SWE-bench_Verified", "revision": meta["revision"], "license": "MIT", "rows": len(load_dataset()), "url": "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified"},
@@ -127,11 +148,13 @@ def main(argv: list[str]) -> int:
         "rejected": rejected,
     }
     write_json(DATA / "catalog.json", data)
+    write_json(DATA / "issues.json", {"dataset": data["dataset"]["hf_id"], "revision": sources.get("revision", ""), "read_at": sources.get("read_at", ""), "issues": issues})
     counts: dict[str, int] = {}
     for item in rejected.values():
         counts[item["reason"]] = counts.get(item["reason"], 0) + 1
     hosted = sum(1 for item in offered.values() if item["fit"] == "hosted")
-    log(f"offered {len(offered)} ({hosted} hosted), rejected {len(rejected)}: {dict(sorted(counts.items()))}")
+    fallback = sum(1 for item in offered.values() if item["fix_fallback"])
+    log(f"offered {len(offered)} ({hosted} hosted, {fallback} with the pull request fallback), rejected {len(rejected)}: {dict(sorted(counts.items()))}")
     if not args.provisional:
         write_readme_numbers(offered, rejected)
     return 0
@@ -148,10 +171,12 @@ def write_readme_numbers(offered: dict, rejected: dict) -> None:
     for item in rejected.values():
         reasons[item["reason"]] = reasons.get(item["reason"], 0) + 1
     hosted = sum(counts[1] for counts in repos.values())
+    fallback = sum(1 for item in offered.values() if item["fix_fallback"])
     lines = [
         (
             f"This build offers **{len(offered)} of the dataset's {len(offered) + len(rejected)} instances**, "
-            f"{hosted} of them tagged `hosted` and {len(offered) - hosted} `local`:"
+            f"{hosted} of them tagged `hosted` and {len(offered) - hosted} `local`; for {fallback} of them the judge can "
+            "also take the fix from the pull request's diff:"
         ),
         "",
         "| Repository | Offered | Hosted |",

@@ -6,15 +6,16 @@ the commit that had the bug, and asks for a minimal test that fails because of
 that bug, passes once the project's actual fix is applied, and leaves the
 existing tests unaffected. The member names any issue the catalog offers (by
 its id, such as `django__django-16485`, its GitHub pull request URL, or
-`owner/repo#16485`); the bug report, the repository and the hidden fix are
-fetched at run time and checked against the digests the build recorded. The
-fix never enters the agent's workspace: the trusted `judge` tool applies it in
-place and reverts it, and the verifier reads only what the judge recorded.
+`owner/repo#16485`). The bug report ships with the plugin; the repository is
+fetched at set-up and the hidden fix only when judging, each checked against
+the digests the build recorded. The fix never enters the agent's workspace or
+the plugin's package: the trusted `judge` tool fetches it, applies it in place
+and reverts it, and the verifier reads only what the judge recorded.
 
 ## The catalog
 
 <!-- catalog-numbers -->
-This build offers **280 of the dataset's 500 instances**, 277 of them tagged `hosted` and 3 `local`:
+This build offers **280 of the dataset's 500 instances**, 277 of them tagged `hosted` and 3 `local`; for 280 of them the judge can also take the fix from the pull request's diff:
 
 | Repository | Offered | Hosted |
 |---|---|---|
@@ -44,7 +45,7 @@ proved all of:
 
 | | Check |
 |---|---|
-| V1 | The dataset server's row is byte for byte the published dataset's; the repository archive at the buggy commit fits, and its file list and protected tree are hashed |
+| V1 | The dataset server's row is byte for byte the published dataset's (its bug report is bundled; whether its pull request's diff gives the same fix is recorded as `fix_fallback`); the repository archive at the buggy commit fits, and its file list and protected tree are hashed |
 | V2 | Its environment installs from wheels only: a CPython build pinned by sha256 and a hashed lock, resolved for macOS arm64, macOS x86-64 and Linux x86-64 |
 | V3 | With SWE-bench's own test patch, its FAIL_TO_PASS tests fail on the buggy commit and pass with the upstream fix, twice each (hash seed 0 in order, hash seed 1 reversed) |
 | V4 | SWE-bench's test, rewritten as an added test (the gold), is approved by the real tools and verifier through NanoAgent's task runner, under the sandbox |
@@ -59,14 +60,14 @@ repository builds C extensions, its test needs non-test files changed, ...).
 
 | Tool | Does | Code |
 |---|---|---|
-| `pin_instance` | The task's reference, never the agent's, and offline: pins the catalog's sha256 of the bug report and the fix (set-up fetches both from the dataset and refuses them unless they match), the judge's key (derived from the fix's digest), the checkout's hashes, the limits, and the digest of any judgement the workspace held before the run | `src/plugin/repo.py` |
-| `start_instance` | Sets the instance up for this run in two threads: the bug report and fix, the archive from codeload (its file list and protected tree checked against the catalog) and a git baseline; and the pinned CPython build (downloaded from releases.astral.sh, checked by sha256) with the hashed lock installed into a virtual environment. Set-up keeps running between calls: a call past its 140 s answers `complete: false` and the next call waits for it. Returns the bug report (4 000 characters; the whole of it is in `issue.md`), where the names it mentions are defined, related test modules and the first lines of one, the test folders, how tests are named, and the fit tag | `src/plugin/repo.py` |
+| `pin_instance` | The task's reference, never the agent's, and offline: pins the catalog's sha256 of the bug report and the fix (set-up refuses a bundled report, and the judge a fetched fix, unless they match), where the judge may take the fix from (`fix_sources`), the judge's key (derived from the fix's digest), the checkout's hashes, the limits, and the digest of any judgement the workspace held before the run | `src/plugin/repo.py` |
+| `start_instance` | Sets the instance up for this run with no dataset request, in two threads: the bundled bug report (checked by sha256), the archive from codeload (its file list and protected tree checked against the catalog) and a git baseline; and the pinned CPython build (downloaded from releases.astral.sh, checked by sha256) with the hashed lock installed into a virtual environment. Set-up keeps running between calls: a call past its 140 s answers `complete: false` and the next call waits for it. Returns the bug report (4 000 characters; the whole of it is in `issue.md`), where the names it mentions are defined, related test modules and the first lines of one, the test folders, how tests are named, and the fit tag | `src/plugin/repo.py` |
 | `list_files` | One folder of the repository, up to 500 entries | `src/plugin/files.py` |
 | `read_file` | Up to 200 lines (8 KB) of one file | `src/plugin/files.py` |
 | `search` | A regular expression over the files a glob selects, up to 50 hits | `src/plugin/files.py` |
 | `write_test` | Creates, appends to or replaces a test module inside a test folder (`test*.py`, `tests.py`, or the repository's own test globs such as pytest's `testing/python/*.py`), at most 64 KB; refuses `conftest.py`, `__init__.py`, configuration and anything outside the test folders. Lists the file's new tests and, with `run`, runs them on the buggy checkout | `src/plugin/files.py` |
 | `run_tests` | Runs up to 20 test files or tests on the buggy checkout, 120 s at most, and returns the counts, the failing tests and the last lines of output | `src/plugin/testing.py` |
-| `judge` | Records what changed and how the changed tests behave, in stages (`.judge/progress.json`; a call past its budget answers `complete: false`): the changed modules as committed (baseline); the agent's on the buggy checkout, then its new tests alone with another hash seed in reverse order; the new tests twice the same two ways with the fix applied from memory; and two decoys, the buggy files with the fix's added lines appended as comments and the fixed files with its removed lines appended as comments, where a test that calls the code behaves as on its side and one that reads the source text does not. It scans the added code (unconditional skip and xfail marks, reading source instead of calling it, the plugin's data hosts), hashes the protected files after every stage, writes the signed `.judge/judgement.json`, the judged copies under `reproduction/` and their committed versions under `.judge/pristine/`, and tells the agent which files changed and which new tests it judged: never an outcome. A run of whole test files gets 60 s and a run of the new tests 45 s; when one times out, the answer says so and suggests a smaller or new test file. Called again with nothing changed, it answers from its record | `src/plugin/judge.py` |
+| `judge` | Records what changed and how the changed tests behave, in stages (`.judge/progress.json`; a call past its budget answers `complete: false`): the changed modules as committed (baseline); the agent's on the buggy checkout, then its new tests alone with another hash seed in reverse order; the new tests twice the same two ways with the fix applied from memory (fetched before the first of these runs from the dataset server, else from the pull request's diff where the build proved it gives the same fix, and checked by sha256; when neither answers, the call records nothing and asks to be called again); and two decoys, the buggy files with the fix's added lines appended as comments and the fixed files with its removed lines appended as comments, where a test that calls the code behaves as on its side and one that reads the source text does not. It scans the added code (unconditional skip and xfail marks, reading source instead of calling it, the plugin's data hosts), hashes the protected files after every stage, writes the signed `.judge/judgement.json`, the judged copies under `reproduction/` and their committed versions under `.judge/pristine/`, and tells the agent which files changed and which new tests it judged: never an outcome. A run of whole test files gets 60 s and a run of the new tests 45 s; when one times out, the answer says so and suggests a smaller or new test file. Called again with nothing changed, it answers from its record | `src/plugin/judge.py` |
 
 The task, `reproduce-issue` (agent runner, reference `pin_instance`), takes
 one input, the instance, and ends with `submit` and a `ReproductionOutput`:
@@ -85,12 +86,12 @@ unless valid; the message names the first that failed.
 
 | # | id | Holds when |
 |---|---|---|
-| 1 | `instance_offered` | The input names an offered instance and the reference is its pin (fix, report, checkout and commit digests equal the catalog's) |
+| 1 | `instance_offered` | The input names an offered instance and the reference is its pin (fix, report, checkout and commit digests, and the fix's sources, equal the catalog's) |
 | 2 | `submitted_instance` | The submission names the task's instance |
 | 3 | `claim_written` | The claim has 20 to 600 characters |
 | 4 | `judged` | A complete version-2 judgement exists |
 | 5 | `judged_this_run` | It differs from any judgement the workspace held before the run, and carries this run's set-up token |
-| 6 | `judgement_authentic` | Its signature matches the key the reference derived from the fix, and its instance, fix, commit and hashes are the pin's |
+| 6 | `judgement_authentic` | Its signature matches the key the reference derived from the fix; its instance, fix, commit and hashes are the pin's; and the fix it ran with came from one of the pin's sources |
 | 7 | `files_as_judged` | Every judged test file under `reproduction/`, every committed copy under `.judge/pristine/` and `tests.diff` hash as recorded; nothing else is under `reproduction/`; no file changed while judging |
 | 8 | `submission_matches` | The submission lists exactly the judged new tests and changed files |
 | 9 | `only_test_files` | Only test modules inside the test folders changed; nothing was deleted |
@@ -113,8 +114,20 @@ the workspace and the plugin's own catalog: it runs nothing and has no clock.
 
 ## Data sources
 
-- **Bug reports and fixes**: [SWE-bench Verified](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified)
-  (MIT), read row by row from `datasets-server.huggingface.co` and checked by sha256.
+- **Bug reports**: [SWE-bench Verified](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified)
+  (MIT), bundled in `src/plugin/data/issues.json` (the offered instances' problem
+  statements, about 0.4 MB). Each equals by sha256 the published copy and the
+  Hugging Face row the build read; set-up checks it against the catalog again.
+  They ship because the dataset server's `/rows` API has outages (see Limitations)
+  and set-up should not depend on it; a bug report is what the agent reads anyway.
+- **Fixes**: never bundled, so the answer stays out of the package. The judge
+  fetches the fix before its first run with the fix: from the dataset server's
+  `/rows` API (one row by its offset), else, for the instances whose
+  `fix_fallback` the build proved, from the pull request's diff
+  (`github.com/<repo>/pull/<n>.diff`, which redirects to
+  `patch-diff.githubusercontent.com`) cut to the dataset's form: the sections of
+  the fix's files in its order, without the `index` lines. Either way it is
+  checked by sha256 and kept in the judge's memory only.
 - **Repositories**: `codeload.github.com` at each instance's buggy commit,
   checked against the file list and protected tree the build recorded. Licences
   are each project's own, listed per instance in the catalog; nothing from the
@@ -137,12 +150,14 @@ the workspace and the plugin's own catalog: it runs nothing and has no clock.
   fail, but a test written to evade all three is out of scope.
 - Existing tests are re-run for the modules the agent changed; a new test
   module's import-time side effects on other modules' tests are not observed.
-- The bug report and the fix are read at run time from the Hugging Face
-  dataset server's `/rows` API, which has outages: during the build it twice
-  refused every request for about ten minutes, and otherwise answered 503 to
-  roughly 2 % of set-ups. Set-up retries for about a minute (six tries), then
-  fails in plain words; calling `start_instance` again retries. The dataset's
-  text is not bundled with the plugin.
+- The fix is read when judging from the Hugging Face dataset server's `/rows`
+  API, which has outages: during the build it twice refused every request for
+  about ten minutes, and otherwise answered 503 or 502 to roughly 2 % of
+  requests. With a proven fallback the judge tries the dataset three times, then
+  the pull request's diff; without one it retries for about a minute. When no
+  source answers, `judge` records nothing and says so, and calling it again
+  retries: no verdict rests on a run without the fix. Set-up no longer contacts
+  the dataset server.
 - Tests that need the network fail under the sandbox, so instances whose
   upstream test does (linkcheck, httpbin) are rejected.
 - Environments are validated by running on macOS arm64 only; the macOS x86-64
@@ -160,14 +175,14 @@ the workspace and the plugin's own catalog: it runs nothing and has no clock.
 - `src/plugin/`: the MCP server (`__main__.py`); `repo.py` (pin, set-up, layout), `files.py`, `testing.py`,
   `judge.py`; `catalog.py`, `ids.py` (instance ids, byte-identical in `verifier/ids.py`), `pythons.py`,
   `upstream.py` (every fetch), `pyast.py`; `runners/` (the pytest JSON plugin and the Django runner copied into
-  each environment); `data/` (`catalog.json`, `envs.json`, `pythons.json`).
+  each environment); `data/` (`catalog.json`, `envs.json`, `pythons.json`, `issues.json`).
 - `src/plugin/tools_dev/`: the build pipeline (`dataset`, `pythons`, `recipes`, `envs`, `names`, `gold`, `oracle`,
-  `make_catalog`, `harness_runs`), development only.
+  `sources`, `make_catalog`, `harness_runs`), development only.
 - `verifier/`: `constraints.py` (the twenty), `instance.py`, `judge.py`, `files.py`, `write.py`, `runs.py`, `checks.py`,
   `catalog.py`, `ids.py`.
 - `ui/renderers.js`, `ui/renderers.css`: the result card (the claim, the checks, every run's outcomes, the diff).
-- `tests/`: offline tests on a synthetic instance (`synthetic.py` fakes the dataset server and codeload), the
-  network test of a real instance, and the runners' fixtures.
+- `tests/`: offline tests on a synthetic instance (`synthetic.py` fakes the dataset server, the pull request's
+  diff and codeload), the network tests of a real instance, and the runners' fixtures.
 
 **Where files go.** The workspace holds `issue-repro/<instance>/issue.md`,
 `reproduction/` and `.judge/` (`ready.json`, `judgement.json`, `tests.diff`,
@@ -192,6 +207,7 @@ uv run --frozen python -m plugin.tools_dev.dataset
 uv run --frozen python -m plugin.tools_dev.pythons
 uv run --frozen python -m plugin.tools_dev.envs
 uv run --frozen python -m plugin.tools_dev.oracle --jobs 6
+uv run --frozen python -m plugin.tools_dev.sources          # the bundled reports' rows, the pull request fallbacks
 uv run --frozen python -m plugin.tools_dev.make_catalog --provisional
 uv run --frozen python -m plugin.tools_dev.harness_runs gold --jobs 4
 uv run --frozen python -m plugin.tools_dev.harness_runs adversarial --instances pallets__flask-5014 django__django-16485

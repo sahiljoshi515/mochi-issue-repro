@@ -13,8 +13,10 @@ from synthetic import BUGGY, INSTANCE, TASK, arguments, make_instance, submissio
 
 import verifier
 from contract import WriteMode, WriteTestInput
+from plugin import upstream
 from plugin.files import write_test
 from plugin.judge import judge
+from plugin.repo import judge_key
 
 plugin_judge = importlib.import_module("plugin.judge")
 GOOD = "\n\ndef test_add_sums():\n    assert add(2, 3) == 5\n"
@@ -54,6 +56,59 @@ def test_gold_path_is_valid_and_reveals_no_outcome(tmp_path: Path, monkeypatch) 
     # The checkout is back at the buggy commit; the copies the verifier reads are in the workspace.
     assert (layout.repo / "calc" / "__init__.py").read_text() == BUGGY
     assert (layout.reproduction / "tests" / "test_calc.py").is_file() and (layout.pristine / "tests" / "test_calc.py").is_file()
+
+
+def record_of(layout) -> dict:
+    return json.loads((layout.judge_dir / "judgement.json").read_text())
+
+
+def test_the_fix_is_fetched_when_judging(tmp_path: Path, monkeypatch) -> None:
+    workspace, layout, reference = make_instance(tmp_path, monkeypatch)
+    assert upstream.OPENER.dataset_calls() == 0  # set-up read the bundled bug report
+    write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=GOOD, run=False), workspace)
+    judged = judge(arguments(), workspace)
+    assert judged.complete and upstream.OPENER.dataset_calls() == 1 and record_of(layout)["fix_source"] == "dataset"
+    found = verdict_of(workspace, reference, submission(judged.new_tests, judged.changed_files))
+    assert found["valid"] is True and found["details"]["provenance"]["fix_source"] == "dataset"
+
+
+def test_an_outage_falls_back_to_the_pull_request(tmp_path: Path, monkeypatch) -> None:
+    workspace, layout, reference = make_instance(tmp_path, monkeypatch)
+    upstream.OPENER.dataset_down = True
+    write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=GOOD, run=False), workspace)
+    judged = judge(arguments(), workspace)
+    assert judged.complete and record_of(layout)["fix_source"] == "pull_request"
+    found = verdict_of(workspace, reference, submission(judged.new_tests, judged.changed_files))
+    assert found["valid"] is True, found["message"]
+
+
+@pytest.mark.parametrize(("fallback", "words"), [(True, "then could not fetch the pull request's diff"), (False, "no other source")])
+def test_no_source_answering_records_nothing(tmp_path: Path, monkeypatch, fallback: bool, words: str) -> None:
+    workspace, layout, reference = make_instance(tmp_path, monkeypatch, fallback=fallback)
+    upstream.OPENER.dataset_down = upstream.OPENER.github_down = True
+    write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=GOOD, run=False), workspace)
+    judged = judge(arguments(), workspace)
+    assert not judged.complete and not judged.recorded and words in judged.next and "Nothing was judged: call judge again" in judged.next
+    assert not (layout.judge_dir / "judgement.json").exists()
+    assert verifier.verify_output("judge", arguments(), judged, str(workspace))["valid"]
+    early = verdict_of(workspace, reference, submission([ADDED], ["tests/test_calc.py"]))
+    assert early["valid"] is False and first_failed(early) == "judged"  # no verdict rests on a run without the fix
+    upstream.OPENER.dataset_down = False
+    again = judge(arguments(), workspace)
+    assert again.complete and verdict_of(workspace, reference, submission(again.new_tests, again.changed_files))["valid"] is True
+
+
+def test_a_source_outside_the_pin_is_not_authentic(tmp_path: Path, monkeypatch) -> None:
+    workspace, layout, reference = make_instance(tmp_path, monkeypatch, fallback=False)
+    write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=GOOD, run=False), workspace)
+    judged = judge(arguments(), workspace)
+    record = record_of(layout)
+    record.pop("signature")
+    record["fix_source"] = "pull_request"  # re-signed: the key is public, the source is not one the pin allows
+    record["signature"] = plugin_judge.sign(record, judge_key(record["fix_sha256"]))
+    (layout.judge_dir / "judgement.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
+    found = verdict_of(workspace, reference, submission(judged.new_tests, judged.changed_files))
+    assert found["valid"] is False and first_failed(found) == "judgement_authentic" and "fix_source" in json.dumps(found["details"]["constraints"])
 
 
 def test_a_timed_out_run_says_what_to_do(tmp_path: Path, monkeypatch) -> None:
