@@ -17,7 +17,7 @@ import sys
 import time
 
 from plugin import catalog
-from plugin.tools_dev.shared import BUILD, DATA, REASONS, load_dataset, log, read_json, write_json
+from plugin.tools_dev.shared import BUILD, DATA, REASONS, ROOT, load_dataset, log, read_json, write_json
 
 LICENSES = {
     "django/django": "BSD-3-Clause", "sympy/sympy": "BSD-3-Clause", "sphinx-doc/sphinx": "BSD-2-Clause", "pytest-dev/pytest": "MIT",
@@ -109,7 +109,39 @@ def main(argv: list[str]) -> int:
         counts[item["reason"]] = counts.get(item["reason"], 0) + 1
     hosted = sum(1 for item in offered.values() if item["fit"] == "hosted")
     log(f"offered {len(offered)} ({hosted} hosted), rejected {len(rejected)}: {dict(sorted(counts.items()))}")
+    if not args.provisional:
+        write_readme_numbers(offered, rejected)
     return 0
+
+
+def write_readme_numbers(offered: dict, rejected: dict) -> None:
+    """The catalog's numbers in the README, between its markers."""
+    repos: dict[str, list[int]] = {}
+    for item in offered.values():
+        counts = repos.setdefault(item["repo"], [0, 0])
+        counts[0] += 1
+        counts[1] += item["fit"] == "hosted"
+    reasons: dict[str, int] = {}
+    for item in rejected.values():
+        reasons[item["reason"]] = reasons.get(item["reason"], 0) + 1
+    hosted = sum(counts[1] for counts in repos.values())
+    lines = [
+        f"This build offers **{len(offered)} of the dataset's {len(offered) + len(rejected)} instances**, "
+        f"{hosted} of them tagged `hosted` and {len(offered) - hosted} `local`:",
+        "",
+        "| Repository | Offered | Hosted |",
+        "|---|---|---|",
+        *(f"| {repo} | {counts[0]} | {counts[1]} |" for repo, counts in sorted(repos.items(), key=lambda item: -item[1][0])),
+        "",
+        "Not offered, by reason: " + ", ".join(f"{REASONS.get(reason, reason)} ({count})" for reason, count in sorted(reasons.items(), key=lambda item: -item[1])) + ".",
+    ]
+    readme = ROOT / "README.md"
+    text = readme.read_text(encoding="utf-8")
+    start, end = "<!-- catalog-numbers -->\n", "<!-- /catalog-numbers -->"
+    if start in text and end in text:
+        head, rest = text.split(start, 1)
+        _, tail = rest.split(end, 1)
+        readme.write_text(head + start + "\n".join(lines) + "\n" + end + tail, encoding="utf-8")
 
 
 if __name__ == "__main__":

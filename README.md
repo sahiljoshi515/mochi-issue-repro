@@ -15,6 +15,7 @@ place and reverts it, and the verifier reads only what the judge recorded.
 
 <!-- catalog-numbers -->
 The build pipeline offers every SWE-bench Verified instance it can prove reproducible.
+<!-- /catalog-numbers -->
 
 Each offered instance carries a **fit** tag measured from a scripted run under
 the macOS sandbox from a cold cache: `hosted` when the answer key, set-up, a

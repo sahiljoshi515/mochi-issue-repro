@@ -103,11 +103,22 @@ def requirements(repo: str, version: str, django_extras: list[str] | None = None
         return ["mpmath==1.3.0", *PYTEST], None
     if repo == "sphinx-doc/sphinx":
         extra = ["Jinja2<3.0", "markupsafe<=2.0.1"] if version in SPHINX_OLD else ["Jinja2==3.0.3"]
-        return [*extra, "html5lib", "cython<3", *PYTEST], f"Sphinx~={version}.0"
+        if int(version.split(".")[0]) < 7:
+            # SWE-bench's caps: releases of these helpers before they required Sphinx 5, and the docutils
+            # of their time (Sphinx 3's metadata caps neither; docutils 0.22 dropped the roman module it imports).
+            extra += [
+                "sphinxcontrib-applehelp<=1.0.4", "sphinxcontrib-devhelp<=1.0.2", "sphinxcontrib-qthelp<=1.0.3",
+                "sphinxcontrib-htmlhelp<=2.0.1", "sphinxcontrib-serializinghtml<=1.1.5", "alabaster<0.7.12", "docutils<0.21",
+            ]
+        # Its test fixtures import pkg_resources (setuptools); SWE-bench's environments had it from pip.
+        return [*extra, "html5lib", "cython<3", "setuptools==68.0.0", *PYTEST], f"Sphinx~={version}.0"
     if repo == "pytest-dev/pytest":
         # SWE-bench's pins over the release's own requirements (its pip install -e . installed those too).
         pins = [pin for pin in PYTEST_PINS.get(version, PYTEST_PINS["7.2"]) if not pin.startswith("atomicwrites")]
         pins = pins if any(pin.startswith("setuptools") for pin in pins) else [*pins, "setuptools==68.0.0"]
+        if tuple(int(part) for part in version.split(".")[:2]) < (6, 0):
+            # Its setup.py required importlib-metadata unconditionally then; the release's metadata only below 3.8.
+            pins = [*pins, "importlib-metadata>=0.12"]
         # "6.3" names the dev commits that became 7.0; there is no 6.3 release to steer with.
         return pins, "pytest~=7.0.0" if version == "6.3" else f"pytest~={version}.0"
     if repo == "pallets/flask":
