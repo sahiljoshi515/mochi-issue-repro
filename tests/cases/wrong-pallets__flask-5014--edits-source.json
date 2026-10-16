@@ -56,6 +56,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "changed the repository's code"
+  "message_contains": "source-untouched: The test runs changed the repository's code"
  }
 }

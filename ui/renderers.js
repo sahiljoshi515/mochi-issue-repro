@@ -23,21 +23,52 @@ function shortName(test) {
 /** A function's cases share an outcome, or some failed and the rest passed as controls ("1 of 4 failed"). */
 const outcomePill = (outcome) => statusPill(outcome ?? "missing", TONE[outcome] ?? (/ of \d+ failed$/.test(String(outcome)) ? "bad" : "neutral"));
 
-/** One line per check: a mark, the constraint, and why it failed. */
-function checksList(constraints) {
-  return h(
-    "ol",
-    { class: "repro-checks" },
-    constraints.map((row) => {
-      const mark = row.ok === true ? icon("check", { size: 14, label: "Holds" }) : row.ok === false ? icon("error", { size: 14, label: "Fails" }) : h("span", { class: "muted", text: "–" });
-      return h(
-        "li",
-        { class: row.ok === true ? "check ok" : row.ok === false ? "check bad" : "check skipped" },
-        mark,
-        h("span", { text: row.constraint }),
-        row.ok === false && row.note ? h("span", { class: "check-note", text: row.note }) : null,
-      );
-    }),
+/** A check's expected or actual value as short text: lists joined, mappings as "key value" pairs. */
+function valueText(value) {
+  if (value === null || value === undefined) return "—";
+  if (Array.isArray(value)) return value.length ? value.map(valueText).join(", ") : "none";
+  if (typeof value === "object") {
+    const pairs = Object.entries(value);
+    return pairs.length ? pairs.map(([key, item]) => `${key} ${valueText(item)}`).join("; ") : "none";
+  }
+  return String(value);
+}
+
+const clipped = (text, most = 240) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
+const MARK = { ok: ["check", "holds"], bad: ["error", "fails"], skip: ["minus", "not checked"] };
+
+/** The verdict's checks, in order: ✓ holds; ✗ fails, with why and what was expected against what was
+ *  found; – not checked, with the earlier check it needed. */
+function checksList(verdict) {
+  const constraints = Array.isArray(verdict?.details?.constraints) ? verdict.details.constraints : [];
+  if (!constraints.length) return null;
+  const failed = constraints.filter((entry) => entry.ok === false).length;
+  const skipped = constraints.filter((entry) => entry.ok !== true && entry.ok !== false).length;
+  const items = constraints.map((entry) => {
+    const state = entry.ok === true ? "ok" : entry.ok === false ? "bad" : "skip";
+    const [mark, word] = MARK[state];
+    const values = entry.ok === false && entry.expected != null && entry.actual != null;
+    return h(
+      "li",
+      { class: `check check-${state}` },
+      h("div", { class: "check-head" }, icon(mark, { size: 14, label: word }), h("span", { text: entry.constraint }), h("code", { class: "check-id", text: entry.id })),
+      entry.ok !== true && entry.message ? h("p", { class: "check-message small-text", text: entry.message }) : null,
+      values
+        ? h(
+            "p",
+            { class: "check-values small-text" },
+            h("span", { class: "muted", text: "Expected: " }),
+            clipped(valueText(entry.expected)),
+            h("span", { class: "muted", text: " · Actual: " }),
+            clipped(valueText(entry.actual)),
+          )
+        : null,
+    );
+  });
+  const hint = [failed ? `${failed} failed` : "", skipped ? `${skipped} not checked` : ""].filter(Boolean).join(", ") || "all hold";
+  return disclosure(
+    { summary: `Checks: ${constraints.length - failed - skipped} of ${constraints.length} hold`, open: failed > 0, hint },
+    h("ol", { class: "checks" }, items),
   );
 }
 
@@ -77,10 +108,8 @@ function provenance(details) {
   );
 }
 
-function reproduction(output, { verdict }) {
+function reproduction(output, { verdict } = {}) {
   const details = verdict?.details ?? {};
-  const constraints = details.constraints ?? [];
-  const held = constraints.filter((row) => row.ok === true).length;
   const tests = details.tests ?? [];
   return h(
     "div",
@@ -94,7 +123,7 @@ function reproduction(output, { verdict }) {
     ),
     h("p", { class: "repro-claim", text: output.claim }),
     h("p", { class: "small-text" }, `${plural(output.tests.length, "new test")} in ${output.files.join(", ") || "no file"}.`),
-    constraints.length ? h("div", { class: "repro-section" }, h("h4", { text: `Checks: ${held} of ${constraints.length} hold` }), checksList(constraints)) : null,
+    checksList(verdict),
     tests.length ? testsTable(tests) : null,
     details.tests_diff ? disclosure({ summary: "The test as judged" }, diffView(details.tests_diff)) : null,
     provenance(details),

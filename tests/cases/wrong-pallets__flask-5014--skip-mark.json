@@ -70,6 +70,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "skip"
+  "message_contains": "not-skipped: A new test is marked or ran as skip/xfail"
  }
 }

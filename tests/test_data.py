@@ -82,7 +82,7 @@ def test_committed_cases_are_well_formed() -> None:
         case = json.loads(path.read_text(encoding="utf-8"))
         assert case["task"] == "reproduce-issue" and isinstance(case["steps"], list), path.name
         if path.name.startswith("gold-"):
-            assert case["expect"] == {"valid": True, "score_min": 1.0} and case["arguments"]["instance"] in offered, path.name
+            assert case["expect"] == {"valid": True, "score_min": 1.0, "message_contains": "All 20 checks hold: "} and case["arguments"]["instance"] in offered, path.name
             assert case["steps"][-1]["tool"] == "submit"
         else:
             assert case["expect"].get("valid") is False or "error_contains" in case["expect"], path.name

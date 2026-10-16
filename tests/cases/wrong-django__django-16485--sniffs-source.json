@@ -70,6 +70,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "only gain comments"
+  "message_contains": "decoy-unchanged: A new test behaves differently when the fixed files only gain comments"
  }
 }

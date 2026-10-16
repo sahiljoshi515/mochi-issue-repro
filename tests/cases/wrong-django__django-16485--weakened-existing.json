@@ -70,6 +70,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "Existing test code was changed"
+  "message_contains": "existing-tests-kept: Existing test code was changed, not only added"
  }
 }

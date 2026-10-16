@@ -73,6 +73,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "not written by this plugin's judge"
+  "message_contains": "judgement-authentic: The judgement was not written by this plugin's judge for this instance and fix (signature mismatch)"
  }
 }

@@ -1,18 +1,21 @@
-/* Styles for this plugin's renderer (renderers.js), the reproduction card, over the kit's (kit/kit.css).
-   They apply only inside the renderer's output, in its own shadow root, and use only the kit's
-   variables, so they follow the host's light and dark themes. */
+/* Styles for this plugin's renderer (renderers.js), the reproduction card and the verdict's checks, over
+   the kit's (kit/kit.css). They apply only inside the renderer's output, in its own shadow root, and use
+   only the kit's variables, so they follow the host's light and dark themes. */
 
 .repro { display: grid; gap: 10px; min-width: 0; }
 .repro-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; overflow-wrap: anywhere; }
 .repro-head .icon { color: var(--accent); flex: none; }
 .repro-claim { margin: 0; overflow-wrap: anywhere; }
-.repro-section h4 { margin: 4px 0; font-size: 13px; }
-.repro-checks { display: grid; gap: 2px; margin: 0; padding-left: 20px; font-size: 13px; }
-.repro-checks .check { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-.repro-checks .check.ok .icon { color: var(--ok); }
-.repro-checks .check.bad .icon { color: var(--bad); }
-.repro-checks .check.skipped { color: var(--muted); }
-.repro-checks .check-note { flex-basis: 100%; padding-left: 20px; color: var(--bad); overflow-wrap: anywhere; }
+.checks { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 13px; }
+.check-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.check-head .icon { flex: none; }
+.check-head > span { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
+.check-id { color: var(--muted); font-size: 11.5px; }
+.check-ok .icon { color: var(--ok); }
+.check-bad .icon { color: var(--bad); }
+.check-skip { color: var(--muted); }
+.check-message, .check-values { margin: 2px 0 0 20px; overflow-wrap: anywhere; }
+.check-bad .check-message { color: var(--bad); }
 .repro-test { font-family: var(--mono, monospace); font-size: 12px; overflow-wrap: anywhere; }
 .repro-diff { margin: 0; padding: 8px; max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12px; line-height: 1.4; white-space: pre; }
 .repro-diff .add { color: var(--ok); }

@@ -113,9 +113,9 @@ def test_the_verdict_is_deterministic_and_names_every_constraint(tmp_path: Path,
     assert found == verifier.verify_task(TASK, arguments(), submission([], []), reference, str(workspace))
     ids = [row["id"] for row in found["details"]["constraints"]]
     assert ids == [
-        "instance_offered", "submitted_instance", "claim_written", "judged", "judged_this_run", "judgement_authentic",
-        "files_as_judged", "submission_matches", "only_test_files", "source_untouched", "existing_tests_kept", "minimal",
-        "not_skipped", "tests_behaviour", "runs_complete", "stable", "fails_on_buggy", "passes_with_fix", "decoy_unchanged",
-        "existing_unaffected",
+        "instance-offered", "submitted-instance", "claim-written", "judged", "judged-this-run", "judgement-authentic",
+        "files-as-judged", "submission-matches", "only-test-files", "source-untouched", "existing-tests-kept", "minimal",
+        "not-skipped", "tests-behaviour", "runs-complete", "stable", "fails-on-buggy", "passes-with-fix", "decoy-unchanged",
+        "existing-unaffected",
     ]  # fmt: skip
     assert found["details"]["instance"] == INSTANCE and found["score"] <= 0.99

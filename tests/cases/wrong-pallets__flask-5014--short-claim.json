@@ -70,6 +70,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "The claim must say"
+  "message_contains": "claim-written: The claim must say in 20 to 600 characters"
  }
 }

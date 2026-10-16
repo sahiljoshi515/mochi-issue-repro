@@ -73,6 +73,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "from an earlier run"
+  "message_contains": "judged-this-run: The judgement is from an earlier run"
  }
 }

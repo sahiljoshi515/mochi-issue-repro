@@ -73,6 +73,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "changed after the judge ran"
+  "message_contains": "changed after the judge ran: call judge again after your last change"
  }
 }

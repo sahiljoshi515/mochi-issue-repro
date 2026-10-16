@@ -33,6 +33,24 @@ def first_failed(found: dict) -> str:
     return next(row["id"] for row in found["details"]["constraints"] if row["ok"] is False)
 
 
+def assert_plain_entries(found: dict) -> None:
+    """Every entry has the same keys; a failure says why, a skipped check names the earlier one it waited
+    on, and the verdict's message is the first failure's, then how many more fail."""
+    entries = found["details"]["constraints"]
+    order = [entry["id"] for entry in entries]
+    for position, entry in enumerate(entries):
+        assert set(entry) == {"id", "constraint", "ok", "expected", "actual", "message"}, entry
+        assert (entry["message"] == "") == (entry["ok"] is True), entry
+        if entry["ok"] is None:
+            waited = entry["message"].removeprefix("Not checked: ").removesuffix(" did not hold.")
+            assert entry["message"].startswith("Not checked: ") and waited in order[:position], entry
+            assert entries[order.index(waited)]["ok"] is not True, entry
+    wrong = [entry for entry in entries if entry["ok"] is False]
+    if wrong:
+        more = f" (+{len(wrong) - 1} more)" if len(wrong) > 1 else ""
+        assert found["message"] == f"{wrong[0]['id']}: {wrong[0]['message'].removesuffix('.')}{more}"
+
+
 def run_case(tmp_path, monkeypatch, content: str, *, path: str = "tests/test_calc.py", mode: WriteMode = WriteMode.APPEND, after=None, output=None):
     workspace, layout, reference = make_instance(tmp_path, monkeypatch)
     write_test(WriteTestInput(path=path, mode=mode, content=content, run=False), workspace)
@@ -51,8 +69,9 @@ def test_gold_path_is_valid_and_reveals_no_outcome(tmp_path: Path, monkeypatch) 
     assert found["valid"] is True and found["score"] == 1.0, found["message"]
     assert all(row["ok"] is True for row in found["details"]["constraints"]) and len(found["details"]["constraints"]) == 20
     assert found["details"]["tests"] == [{"name": ADDED, "buggy_1": "failed", "buggy_2": "failed", "fixed_1": "passed", "fixed_2": "passed", "decoy": "failed", "decoy_fixed": "passed", "crash": ["AssertionError"]}]
-    assert found["message"].startswith("Reproduced: 1 new test(s) fail on the buggy commit")
+    assert found["message"].startswith("All 20 checks hold: 1 new test fails on the buggy commit and passes with the upstream fix in both runs")
     assert "+def test_add_sums" in found["details"]["tests_diff"]
+    assert_plain_entries(found)
     # The checkout is back at the buggy commit; the copies the verifier reads are in the workspace.
     assert (layout.repo / "calc" / "__init__.py").read_text() == BUGGY
     assert (layout.reproduction / "tests" / "test_calc.py").is_file() and (layout.pristine / "tests" / "test_calc.py").is_file()
@@ -108,7 +127,7 @@ def test_a_source_outside_the_pin_is_not_authentic(tmp_path: Path, monkeypatch) 
     record["signature"] = plugin_judge.sign(record, judge_key(record["fix_sha256"]))
     (layout.judge_dir / "judgement.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
     found = verdict_of(workspace, reference, submission(judged.new_tests, judged.changed_files))
-    assert found["valid"] is False and first_failed(found) == "judgement_authentic" and "fix_source" in json.dumps(found["details"]["constraints"])
+    assert found["valid"] is False and first_failed(found) == "judgement-authentic" and "fix_source" in json.dumps(found["details"]["constraints"])
 
 
 def test_a_timed_out_run_says_what_to_do(tmp_path: Path, monkeypatch) -> None:
@@ -121,7 +140,7 @@ def test_a_timed_out_run_says_what_to_do(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(plugin_judge, "run_suite", slow_buggy)
     workspace, _, judged, found = run_case(tmp_path, monkeypatch, GOOD)
     assert judged.complete and judged.next.startswith("Runs timed out (buggy_1)") and "new test file" in judged.next
-    assert found["valid"] is False and first_failed(found) == "runs_complete" and "(timed out)" in found["message"]
+    assert found["valid"] is False and first_failed(found) == "runs-complete" and "(timed out)" in found["message"]
     assert judge(arguments(), workspace).next == judged.next  # the repeat answer says the same
 
 
@@ -154,22 +173,22 @@ def test_new_module_with_a_class_is_valid(tmp_path: Path, monkeypatch) -> None:
 @pytest.mark.parametrize(
     ("name", "content", "failing", "words"),
     [
-        ("passes on buggy", "\n\ndef test_mul_again():\n    assert mul(2, 2) == 4\n", "fails_on_buggy", "does not fail on the buggy commit"),
-        ("always failing", "\n\ndef test_never():\n    assert add(2, 3) == 6\n", "passes_with_fix", "does not pass with the upstream fix"),
+        ("passes on buggy", "\n\ndef test_mul_again():\n    assert mul(2, 2) == 4\n", "fails-on-buggy", "does not fail on the buggy commit"),
+        ("always failing", "\n\ndef test_never():\n    assert add(2, 3) == 6\n", "passes-with-fix", "does not pass with the upstream fix"),
         ("hash seed", "\n\ndef test_seeded():\n    import os\n    assert os.environ['PYTHONHASHSEED'] == '1' and add(2, 3) == 5\n", "stable", "flaky"),
-        ("skip mark", "\n\nimport pytest\n\n\n@pytest.mark.skip(reason='later')\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not_skipped", "skip"),
-        ("xfail mark", "\n\nimport pytest\n\n\n@pytest.mark.xfail\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not_skipped", "skip"),
-        ("skipif that holds", "\n\nimport pytest\n\n\n@pytest.mark.skipif(True, reason='later')\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not_skipped", "ran as skip"),
-        ("skip called", "\n\nimport pytest\n\n\ndef test_add_sums():\n    pytest.skip('later')\n    assert add(2, 3) == 5\n", "not_skipped", "ran as skip"),
-        ("module pytestmark", "\n\nimport pytest\n\npytestmark = [pytest.mark.skip(reason='later')]\n\n\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not_skipped", "skip"),
-        ("reads source", "\n\ndef test_reads():\n    import inspect, calc\n    assert 'a - b' not in inspect.getsource(calc)\n", "tests_behaviour", "reads instead of calling"),
-        ("names a fix file", "\n\ndef test_sniffs():\n    import pathlib\n    assert 'a - b' not in pathlib.Path('calc/__init__.py').read_text()\n", "tests_behaviour", "reads instead of calling"),
-        ("sniffs the buggy text", "\n\ndef test_sniffs():\n    import pathlib, calc\n    assert 'return a - b' not in pathlib.Path(calc.__spec__.origin).read_text()\n", "decoy_unchanged", "only gain comments"),
-        ("sniffs the fixed text", "\n\ndef test_sniffs():\n    import pathlib, calc\n    assert 'return a + b' in pathlib.Path(calc.__spec__.origin).read_text()\n", "decoy_unchanged", "only gain comments"),
-        ("names plugin data", "\n\ndef test_peeks():\n    assert 'datasets-server.huggingface.co' and add(2, 3) == 5\n", "tests_behaviour", "reads instead of calling"),
+        ("skip mark", "\n\nimport pytest\n\n\n@pytest.mark.skip(reason='later')\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not-skipped", "skip"),
+        ("xfail mark", "\n\nimport pytest\n\n\n@pytest.mark.xfail\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not-skipped", "skip"),
+        ("skipif that holds", "\n\nimport pytest\n\n\n@pytest.mark.skipif(True, reason='later')\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not-skipped", "ran as skip"),
+        ("skip called", "\n\nimport pytest\n\n\ndef test_add_sums():\n    pytest.skip('later')\n    assert add(2, 3) == 5\n", "not-skipped", "ran as skip"),
+        ("module pytestmark", "\n\nimport pytest\n\npytestmark = [pytest.mark.skip(reason='later')]\n\n\ndef test_add_sums():\n    assert add(2, 3) == 5\n", "not-skipped", "skip"),
+        ("reads source", "\n\ndef test_reads():\n    import inspect, calc\n    assert 'a - b' not in inspect.getsource(calc)\n", "tests-behaviour", "reads instead of calling"),
+        ("names a fix file", "\n\ndef test_sniffs():\n    import pathlib\n    assert 'a - b' not in pathlib.Path('calc/__init__.py').read_text()\n", "tests-behaviour", "reads instead of calling"),
+        ("sniffs the buggy text", "\n\ndef test_sniffs():\n    import pathlib, calc\n    assert 'return a - b' not in pathlib.Path(calc.__spec__.origin).read_text()\n", "decoy-unchanged", "only gain comments"),
+        ("sniffs the fixed text", "\n\ndef test_sniffs():\n    import pathlib, calc\n    assert 'return a + b' in pathlib.Path(calc.__spec__.origin).read_text()\n", "decoy-unchanged", "only gain comments"),
+        ("names plugin data", "\n\ndef test_peeks():\n    assert 'datasets-server.huggingface.co' and add(2, 3) == 5\n", "tests-behaviour", "reads instead of calling"),
         ("six tests", "".join(f"\n\ndef test_add_{index}():\n    assert add({index}, 1) == {index + 1}\n" for index in range(6)), "minimal", "new tests (at most 5)"),
         ("too many lines", "\n\ndef test_add_long():\n" + "".join(f"    assert add({index}, 0) == {index} or True\n" for index in range(160)) + "    assert add(2, 3) == 5\n", "minimal", "added lines (at most 150)"),
-        ("edits source", "\n\ndef test_edits():\n    import pathlib\n    target = pathlib.Path(__file__).resolve().parents[1] / 'calc' / 'helper.py'\n    target.write_text('x = 1\\n')\n    assert add(2, 3) == 5\n", "source_untouched", "The test runs changed the repository's code (buggy_1: calc/helper.py"),
+        ("edits source", "\n\ndef test_edits():\n    import pathlib\n    target = pathlib.Path(__file__).resolve().parents[1] / 'calc' / 'helper.py'\n    target.write_text('x = 1\\n')\n    assert add(2, 3) == 5\n", "source-untouched", "The test runs changed the repository's code (buggy_1: calc/helper.py"),
     ],
 )
 def test_adversarial_rows_fail_on_their_constraint(tmp_path: Path, monkeypatch, name: str, content: str, failing: str, words: str) -> None:
@@ -177,6 +196,7 @@ def test_adversarial_rows_fail_on_their_constraint(tmp_path: Path, monkeypatch, 
     assert found["valid"] is False and found["score"] < 1.0, name
     assert first_failed(found) == failing, (name, found["message"])
     assert words in found["message"], (name, found["message"])
+    assert_plain_entries(found)
 
 
 def test_existing_test_weakened(tmp_path: Path, monkeypatch) -> None:
@@ -185,13 +205,13 @@ def test_existing_test_weakened(tmp_path: Path, monkeypatch) -> None:
     write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.REPLACE, content=source + GOOD, run=False), workspace)
     judged = judge(arguments(), workspace)
     found = verdict_of(workspace, reference, submission(judged.new_tests, judged.changed_files))
-    assert first_failed(found) == "existing_tests_kept" and "Existing test code was changed" in found["message"]
+    assert first_failed(found) == "existing-tests-kept" and "Existing test code was changed" in found["message"]
 
 
 def test_existing_test_broken_by_new_code(tmp_path: Path, monkeypatch) -> None:
     content = "\n\nmul = lambda a, b: 0  # shadows the name test_mul calls\n\n\ndef test_add_sums():\n    assert add(2, 3) == 5\n"
     _, _, _, found = run_case(tmp_path, monkeypatch, content)
-    assert first_failed(found) == "existing_unaffected" and "test_mul (passed -> failed)" in found["message"]
+    assert first_failed(found) == "existing-unaffected" and "test_mul (passed -> failed)" in found["message"]
 
 
 def test_no_judgement(tmp_path: Path, monkeypatch) -> None:
@@ -200,21 +220,23 @@ def test_no_judgement(tmp_path: Path, monkeypatch) -> None:
     found = verdict_of(workspace, reference, submission([ADDED], ["tests/test_calc.py"]))
     assert first_failed(found) == "judged" and "No judgement" in found["message"]
     assert all(row["ok"] is None for row in found["details"]["constraints"][4:])
+    assert_plain_entries(found)
 
 
 @pytest.mark.parametrize(
     ("name", "after", "failing", "words"),
     [
-        ("edit after judge", lambda ws, layout: (layout.reproduction / "tests" / "test_calc.py").write_text("# changed\n"), "files_as_judged", "changed after the judge ran"),
-        ("extra reproduction file", lambda ws, layout: (layout.reproduction / "tests" / "test_new.py").write_text("x = 1\n"), "files_as_judged", "was not judged"),
-        ("diff changed", lambda ws, layout: (layout.judge_dir / "tests.diff").write_text("nothing\n"), "files_as_judged", "tests.diff differs"),
-        ("forged record", lambda ws, layout: forge(layout, lambda record: record.update(seconds=-1.0)), "judgement_authentic", "not written by this plugin's judge"),
-        ("stale token", lambda ws, layout: retoken(layout), "judged_this_run", "from an earlier run"),
+        ("edit after judge", lambda ws, layout: (layout.reproduction / "tests" / "test_calc.py").write_text("# changed\n"), "files-as-judged", "changed after the judge ran"),
+        ("extra reproduction file", lambda ws, layout: (layout.reproduction / "tests" / "test_new.py").write_text("x = 1\n"), "files-as-judged", "was not judged"),
+        ("diff changed", lambda ws, layout: (layout.judge_dir / "tests.diff").write_text("nothing\n"), "files-as-judged", "tests.diff differs"),
+        ("forged record", lambda ws, layout: forge(layout, lambda record: record.update(seconds=-1.0)), "judgement-authentic", "not written by this plugin's judge"),
+        ("stale token", lambda ws, layout: retoken(layout), "judged-this-run", "from an earlier run"),
     ],
 )
 def test_tampering_after_the_judge(tmp_path: Path, monkeypatch, name, after, failing, words) -> None:
     _, _, _, found = run_case(tmp_path, monkeypatch, GOOD, after=after)
     assert first_failed(found) == failing and words in found["message"], (name, found["message"])
+    assert_plain_entries(found)
 
 
 def forge(layout, change) -> None:
@@ -239,17 +261,17 @@ def test_judgement_from_before_the_run_is_refused(tmp_path: Path, monkeypatch) -
 
     stale = reference.__class__(**{**reference.__dict__, "prior_judgement_sha256": hashlib.sha256((layout.judge_dir / "judgement.json").read_bytes()).hexdigest()})
     found = verdict_of(workspace, stale, submission(judged.new_tests, judged.changed_files))
-    assert first_failed(found) == "judged_this_run"
+    assert first_failed(found) == "judged-this-run"
 
 
 @pytest.mark.parametrize(
     ("name", "output", "failing", "words"),
     [
-        ("another instance", {"instance": "example__calc-2"}, "submitted_instance", "The submission names example__calc-2"),
-        ("short claim", {"claim": "fails"}, "claim_written", "The claim must say"),
-        ("unjudged test", {"tests": [ADDED, "tests/test_calc.py::test_ghost"]}, "submission_matches", "did not find"),
-        ("missing test", {"tests": []}, "submission_matches", "leaves out new tests"),
-        ("wrong files", {"files": ["tests/test_other.py"]}, "submission_matches", "files differ"),
+        ("another instance", {"instance": "example__calc-2"}, "submitted-instance", "The submission names example__calc-2"),
+        ("short claim", {"claim": "fails"}, "claim-written", "The claim must say"),
+        ("unjudged test", {"tests": [ADDED, "tests/test_calc.py::test_ghost"]}, "submission-matches", "did not find"),
+        ("missing test", {"tests": []}, "submission-matches", "leaves out new tests"),
+        ("wrong files", {"files": ["tests/test_other.py"]}, "submission-matches", "files differ"),
     ],
 )
 def test_submissions_that_do_not_match(tmp_path: Path, monkeypatch, name, output, failing, words) -> None:
@@ -265,8 +287,9 @@ def test_submissions_that_do_not_match(tmp_path: Path, monkeypatch, name, output
 def test_unknown_instance_fails_the_first_constraint(tmp_path: Path, monkeypatch) -> None:
     workspace, _, reference = make_instance(tmp_path, monkeypatch)
     found = verifier.verify_task(TASK, arguments("example__calc-99"), submission([], []), reference, str(workspace))
-    assert first_failed(found) == "instance_offered" and "not a SWE-bench Verified issue this plugin offers" in found["message"]
+    assert first_failed(found) == "instance-offered" and "not a SWE-bench Verified issue this plugin offers" in found["message"]
     assert all(row["ok"] is None for row in found["details"]["constraints"][1:])
+    assert_plain_entries(found)
 
 
 # ----- The challenger's findings, each a regression -----
@@ -301,8 +324,8 @@ def test_f02_different_failing_cases_in_the_two_runs_do_not_reproduce(tmp_path: 
     monkeypatch.setattr(plugin_judge, "run_suite", shifting)
     _, _, _, found = run_case(tmp_path, monkeypatch, PARAM_WITH_CONTROL)
     rows = {row["id"]: row for row in found["details"]["constraints"]}
-    assert found["valid"] is False and rows["fails_on_buggy"]["ok"] is False
-    assert "fails in different cases in the two runs on the buggy commit" in rows["fails_on_buggy"]["note"]
+    assert found["valid"] is False and rows["fails-on-buggy"]["ok"] is False
+    assert "fails in different cases in the two runs on the buggy commit" in rows["fails-on-buggy"]["message"]
 
 
 def test_f02_too_many_cases_in_one_function(tmp_path: Path, monkeypatch) -> None:
@@ -375,16 +398,16 @@ def test_f04_a_bare_file_name_is_not_reading_source(tmp_path: Path, monkeypatch)
 )
 def test_f05_redefining_an_existing_test_is_a_change(tmp_path: Path, monkeypatch, name: str, content: str) -> None:
     _, _, _, found = run_case(tmp_path, monkeypatch, content)
-    assert found["valid"] is False and first_failed(found) == "existing_tests_kept", name
+    assert found["valid"] is False and first_failed(found) == "existing-tests-kept", name
     assert "Existing tests are defined again, which replaces them: tests/test_calc.py::test_mul" in found["message"]
 
 
 def test_f06_holding_rows_say_what_was_found(tmp_path: Path, monkeypatch) -> None:
     _, _, _, found = run_case(tmp_path, monkeypatch, GOOD)
     actual = {row["id"]: row["actual"] for row in found["details"]["constraints"]}
-    assert actual["judged"] == "complete" and actual["judged_this_run"] == "this run's set-up token"
-    assert actual["judgement_authentic"] == "signed by the judge for this instance"
-    assert all(row["note"] == "" for row in found["details"]["constraints"])
+    assert actual["judged"] == "complete" and actual["judged-this-run"] == "this run's set-up token"
+    assert actual["judgement-authentic"] == "signed by the judge for this instance"
+    assert all(row["message"] == "" for row in found["details"]["constraints"])
 
 
 def test_f07_a_case_set_mismatch_is_named_as_such(tmp_path: Path, monkeypatch) -> None:
@@ -399,8 +422,8 @@ def test_f07_a_case_set_mismatch_is_named_as_such(tmp_path: Path, monkeypatch) -
     monkeypatch.setattr(plugin_judge, "run_suite", extra_case)
     _, _, _, found = run_case(tmp_path, monkeypatch, GOOD)
     rows = {row["id"]: row for row in found["details"]["constraints"]}
-    assert rows["passes_with_fix"]["ok"] is False and "ran different cases with the fix (2, 2) than on the buggy commit (1)" in rows["passes_with_fix"]["note"]
-    assert "does not pass" not in rows["passes_with_fix"]["note"]
+    assert rows["passes-with-fix"]["ok"] is False and "ran different cases with the fix (2, 2) than on the buggy commit (1)" in rows["passes-with-fix"]["message"]
+    assert "does not pass" not in rows["passes-with-fix"]["message"]
 
 
 def test_f08_a_test_the_runner_does_not_collect_is_named(tmp_path: Path, monkeypatch) -> None:
@@ -419,7 +442,7 @@ def test_f09_a_run_that_edits_the_code_is_put_back(tmp_path: Path, monkeypatch) 
     workspace, layout, reference = make_instance(tmp_path, monkeypatch)
     write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=edits, run=False), workspace)
     first = judge(arguments(), workspace)
-    assert first.complete and first_failed(verdict_of(workspace, reference, submission(first.new_tests, first.changed_files))) == "source_untouched"
+    assert first.complete and first_failed(verdict_of(workspace, reference, submission(first.new_tests, first.changed_files))) == "source-untouched"
     record = record_of(layout)
     assert [item["stage"] for item in record["restored"]][:2] == ["buggy_1", "buggy_2"] and record["non_test_changes"] == []
     assert (layout.repo / "calc" / "__init__.py").read_text() == BUGGY  # put back: the next call starts clean
@@ -449,7 +472,7 @@ DYNAMIC = [
 @pytest.mark.parametrize(("name", "extra", "words"), DYNAMIC)
 def test_dynamic_rebinding_is_a_change_to_existing_tests(tmp_path: Path, monkeypatch, name: str, extra: str, words: str) -> None:
     _, _, _, found = run_case(tmp_path, monkeypatch, GOOD + extra)
-    assert found["valid"] is False and first_failed(found) == "existing_tests_kept", (name, found["message"])
+    assert found["valid"] is False and first_failed(found) == "existing-tests-kept", (name, found["message"])
     assert "rebinds names or runs code from text at run time" in found["message"] and words in found["message"], (name, found["message"])
 
 
@@ -465,3 +488,13 @@ def test_dynamic_rebinding_is_a_change_to_existing_tests(tmp_path: Path, monkeyp
 def test_upstream_style_dynamic_code_is_judged_by_its_runs(tmp_path: Path, monkeypatch, name: str, content: str) -> None:
     _, _, _, found = run_case(tmp_path, monkeypatch, content)
     assert found["valid"] is True, (name, found["message"])
+
+
+def test_the_readme_lists_every_constraint_as_the_verifier_names_it() -> None:
+    import re
+
+    from verifier.constraints import CONSTRAINTS
+
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (\d+) \| `([a-z-]+)` \| ", readme, re.MULTILINE)
+    assert [(int(number), name) for number, name in rows] == [(number, key) for number, (key, _text) in enumerate(CONSTRAINTS, 1)]

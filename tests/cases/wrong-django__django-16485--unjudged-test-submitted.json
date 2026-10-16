@@ -73,6 +73,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "did not find"
+  "message_contains": "submission-matches: The submission lists tests the judge did not find"
  }
 }

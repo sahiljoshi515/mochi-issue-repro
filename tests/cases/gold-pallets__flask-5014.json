@@ -70,6 +70,7 @@
  "answer": "Added tests/test_blueprints.py::test_empty_name_not_allowed.",
  "expect": {
   "valid": true,
-  "score_min": 1.0
+  "score_min": 1.0,
+  "message_contains": "All 20 checks hold: "
  }
 }

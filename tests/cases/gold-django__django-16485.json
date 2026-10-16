@@ -70,6 +70,7 @@
  "answer": "Added tests/template_tests/filter_tests/test_floatformat.py::FunctionTestsRepro::test_zero_values.",
  "expect": {
   "valid": true,
-  "score_min": 1.0
+  "score_min": 1.0,
+  "message_contains": "All 20 checks hold: "
  }
 }

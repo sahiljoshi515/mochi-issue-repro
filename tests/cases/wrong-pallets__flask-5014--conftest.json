@@ -71,6 +71,6 @@
  "answer": "done",
  "expect": {
   "valid": false,
-  "message_contains": "No new test was added"
+  "message_contains": "minimal: No new test was added"
  }
 }
