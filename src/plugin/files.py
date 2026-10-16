@@ -24,8 +24,8 @@ from contract import (
 )
 from plugin.common import ARTIFACT_PARTS, PROTECTED_BASENAMES, confine, is_test_file, is_under
 from plugin.pyast import collect_test_ids
-from plugin.repo import current, pristine_bytes
-from plugin.testing import RUN_TIMEOUT, run_suite, summarize
+from plugin.repo import current, pristine_bytes, restore_protected
+from plugin.testing import RUN_TIMEOUT, run_suite, summarize, uncollected
 
 MAX_ENTRIES = 500
 MAX_LINES = 200
@@ -201,9 +201,13 @@ def write_test(given: WriteTestInput, workspace: Path) -> WriteTestOutput:
     else:
         path.write_bytes(data)
     tests = new_tests_in(repo, rel)
-    ran = None
+    ran, missing = None, []
     if given.run:
         targets = tests or [rel]
         timeout = max(10.0, min(RUN_TIMEOUT, 140.0 - (time.perf_counter() - started)))
-        ran = summarize(instance, layout, targets, run_suite(instance, layout, targets, timeout=timeout, tail=30, label="write"))
-    return WriteTestOutput(path=rel, bytes=path.stat().st_size, created=not exists, tests=tests, run=ran)
+        found = run_suite(instance, layout, targets, timeout=timeout, tail=30, label="write")
+        # A test may not change the code: what the run changed outside the test folders goes back now.
+        ran = summarize(instance, layout, targets, found, restore_protected(repo, instance.test_dirs))
+        record = {"outcomes": found.outcomes, "collection_errors": found.collection_errors, "recorded": found.recorded, "timed_out": found.timed_out}
+        missing = uncollected(tests, record)
+    return WriteTestOutput(path=rel, bytes=path.stat().st_size, created=not exists, tests=tests, run=ran, not_collected=missing)

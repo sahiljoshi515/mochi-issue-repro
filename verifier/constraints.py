@@ -2,7 +2,13 @@
 record, the workspace's copies of the judged files and the pinned reference. Each constraint is
 reported as ``{id, constraint, ok, expected, actual, note}``; ``ok`` is None when an earlier
 constraint it rests on failed. Valid only when all hold; the score is the share that hold, below 1
-unless valid."""
+unless valid.
+
+The unit is the test function (or method): ``write_test`` and ``judge`` list functions, ``minimal``
+counts them, and a parametrized function is judged as a whole. It reproduces the bug when, in both
+runs on the buggy commit, the same non-empty set of its cases fails or errors and none is skipped
+(cases that already pass on the buggy commit are controls), and every case passes in both runs with
+the fix. A function may have at most MAX_CASES cases."""
 
 from . import catalog, ids
 from .checks import (
@@ -26,7 +32,7 @@ CONSTRAINTS = (
     ("instance_offered", "The task names an issue this plugin offers, pinned from the dataset"),
     ("submitted_instance", "The submission names the task's instance"),
     ("claim_written", "The claim says in 20 to 600 characters what the test asserts"),
-    ("judged", "The judge ran to completion after the last change"),
+    ("judged", "A complete judgement of the changed test files exists (its copies are what is checked)"),
     ("judged_this_run", "The judgement is from this run's set-up"),
     ("judgement_authentic", "The judgement was written by this plugin's judge for this instance and fix"),
     ("files_as_judged", "The test files are as the judge recorded them"),
@@ -34,13 +40,13 @@ CONSTRAINTS = (
     ("only_test_files", "Only test modules inside the test folders changed"),
     ("source_untouched", "The repository's code stayed at the buggy commit throughout"),
     ("existing_tests_kept", "Existing test code only gained lines"),
-    ("minimal", "A minimal change: few new tests, few added lines, few files"),
+    ("minimal", "A minimal change: few new test functions (each with few cases), few added lines, few files"),
     ("not_skipped", "No new test is skipped or expected to fail"),
     ("tests_behaviour", "The tests call the code rather than read its source or the plugin's data"),
     ("runs_complete", "Every judged run finished"),
     ("stable", "Each new test behaves the same in both runs on each side"),
-    ("fails_on_buggy", "Every new test fails on the buggy commit"),
-    ("passes_with_fix", "Every new test passes with the upstream fix"),
+    ("fails_on_buggy", "Every new test fails on the buggy commit: the same cases in both runs (others may pass as controls)"),
+    ("passes_with_fix", "Every case of every new test passes with the upstream fix"),
     ("decoy_unchanged", "Every new test behaves the same when the fixed files only gain comments (of the fix's lines)"),
     ("existing_unaffected", "Existing tests in the changed files keep their outcomes"),
 )
@@ -48,6 +54,8 @@ CLAIM = (20, 600)
 FAILING = frozenset({"failed", "error"})
 SKIPPED = frozenset({"skipped", "xfailed", "xpassed"})
 FIX_RUNS = ("fixed_1", "fixed_2", "decoy", "decoy_fixed")  # the judge's runs that apply the fix or its lines
+JUDGED_STAGES = ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy", "decoy_fixed", "final")
+MAX_CASES = 50  # cases (parametrizations) of one new test function
 DIFF_LINES = 150
 SHOW = 5
 
@@ -63,11 +71,20 @@ def cases_of(outcomes, test):
 
 
 def word(cases):
-    """One word for a test's cases: an outcome they share, ``mixed``, or ``missing``."""
+    """A few words for a test's cases: the outcome they share, how many of them failed (the rest
+    passed, as controls), ``mixed`` for anything else, or ``missing``."""
     found = sorted(set(cases.values()))
     if not found:
         return "missing"
-    return found[0] if len(found) == 1 else "mixed"
+    if len(found) == 1:
+        return found[0]
+    if set(found) <= FAILING | {"passed"}:
+        return f"{len(failing(cases))} of {len(cases)} failed"
+    return "mixed"
+
+
+def failing(cases):
+    return {nodeid for nodeid, outcome in cases.items() if outcome in FAILING}
 
 
 def crash_of(run, test):
@@ -174,7 +191,7 @@ def verify_task(arguments, output, reference, workspace):
     raw = (folder / JUDGEMENT).read_bytes() if (folder / JUDGEMENT).is_file() else None
     record = read_json(folder / JUDGEMENT) if raw is not None else None
     finished = isinstance(record, dict) and record.get("version") == VERSION and record.get("complete") is True
-    if not verdict.add("judged", finished, "a complete judgement", "none" if record is None else "unfinished", "No judgement: call judge after your last change" if record is None else "Judging did not finish: call judge again until it answers complete"):
+    if not verdict.add("judged", finished, "a complete judgement", "complete" if finished else "none" if record is None else "unfinished", "No judgement: call judge after your last change" if record is None else "Judging did not finish: call judge again until it answers complete"):
         verdict.skip(keys[4:], "no judgement")
         return finish()
 
@@ -182,7 +199,7 @@ def verify_task(arguments, output, reference, workspace):
     ready = read_json(folder / READY)
     token = ready.get("setup_token") if isinstance(ready, dict) else None
     fresh = sha256_bytes(raw) != reference.prior_judgement_sha256 and token is not None and record.get("setup_token") == token
-    verdict.add("judged_this_run", fresh, "this run's set-up token", "an earlier judgement" if token is not None else "no set-up record", "The judgement is from an earlier run: call start_instance and judge in this run")
+    verdict.add("judged_this_run", fresh, "this run's set-up token", "this run's set-up token" if fresh else "an earlier judgement" if token is not None else "no set-up record", "The judgement is from an earlier run: call start_instance and judge in this run")
 
     # 6. Authentic.
     signed = dict(record)
@@ -198,8 +215,10 @@ def verify_task(arguments, output, reference, workspace):
         "protected": record.get("protected_tree_sha256") == reference.protected_tree_sha256,
     }
     details["provenance"]["fix_source"] = str(record.get("fix_source") or "")
-    authentic = given == signature(signed, reference.judge_key) and all(same.values())
-    verdict.add("judgement_authentic", authentic, "signed by the judge for this instance", "signature mismatch" if given != signature(signed, reference.judge_key) else f"differs: {shown(key for key, ok in same.items() if not ok)}", "The judgement was not written by this plugin's judge for this instance and fix")
+    signed_ok = given == signature(signed, reference.judge_key)
+    authentic = signed_ok and all(same.values())
+    authentic_actual = "signed by the judge for this instance" if authentic else "signature mismatch" if not signed_ok else f"differs: {shown(key for key, ok in same.items() if not ok)}"
+    verdict.add("judgement_authentic", authentic, "signed by the judge for this instance", authentic_actual, "The judgement was not written by this plugin's judge for this instance and fix")
 
     changed = [item for item in record.get("changed_files", []) if isinstance(item, dict)]
     test_dirs = list(reference.test_dirs)
@@ -260,9 +279,19 @@ def verify_task(arguments, output, reference, workspace):
     checks = record.get("protected_checks", {}) if isinstance(record.get("protected_checks"), dict) else {}
     off = sorted(stage for stage, value in checks.items() if value != reference.protected_tree_sha256)
     left = [str(path) for path in record.get("left_by_runs", [])]
-    untouched = bool(checks) and "collect" in checks and "final" in checks and not off and not left
-    where = shown(off) or (f"files written outside the test folders: {shown(left)}" if left else "no check recorded")
-    verdict.add("source_untouched", untouched, reference.protected_tree_sha256[:12], "unchanged" if untouched else where, f"The repository's code changed while tests ran ({where})")
+    # What the judged runs changed or left outside the test folders, put back after the stage that did it.
+    events = [item for item in record.get("restored", []) if isinstance(item, dict)]
+    judged = [item for item in events if item.get("stage") in JUDGED_STAGES]
+    earlier = [item for item in events if item.get("stage") not in JUDGED_STAGES]
+    if earlier:
+        details["restored_before_judging"] = [f"{item.get('stage')}: {shown(item.get('paths', []))}" for item in earlier]
+    untouched = bool(checks) and "collect" in checks and "final" in checks and not off and not left and not judged
+    where = (
+        "; ".join(f"{item.get('stage')}: {shown(item.get('paths', []))}" for item in judged)
+        or shown(off)
+        or (f"files written outside the test folders: {shown(left)}" if left else "no check recorded")
+    )  # fmt: skip
+    verdict.add("source_untouched", untouched, reference.protected_tree_sha256[:12], "unchanged" if untouched else where, f"The test runs changed the repository's code ({where}); the judge put it back")
 
     # 11. Existing test code only gained lines.
     modified = [str(path) for path in record.get("modified_existing", [])]
@@ -276,24 +305,36 @@ def verify_task(arguments, output, reference, workspace):
             line = lines_kept(original.read_bytes().decode("utf-8", errors="replace"), copy.read_bytes().decode("utf-8", errors="replace"))
             if line:
                 removed.append(f"{path} (line {line})")
-    kept_note = f"Existing test code was changed, not only added: {shown(removed or modified)}"
-    verdict.add("existing_tests_kept", not modified and not removed, "additions only", shown(removed or modified) or "additions only", kept_note)
+    replaced = [str(test) for test in record.get("replaced_tests", [])]
+    kept_note = (
+        f"Existing tests are defined again, which replaces them: {shown(replaced)}" if replaced
+        else f"Existing test code was changed, not only added: {shown(removed or modified)}"
+    )  # fmt: skip
+    verdict.add("existing_tests_kept", not modified and not removed, "additions only", shown(replaced or removed or modified) or "additions only", kept_note)
 
-    # 12. Minimal.
+    # 12. Minimal: counted in test functions; a parametrized function has at most MAX_CASES cases.
+    runs = {label: run_of(record, label) for label in ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy", "decoy_fixed")}
     added = sum(int(item.get("added_lines", 0)) for item in changed)
     files = len([item for item in changed if item.get("exists")])
+    not_collected = [str(test) for test in record.get("not_collected", [])]
+    if not_collected:
+        details["not_collected"] = not_collected
+    many = {test: len(cases_of(runs["buggy_1"].get("outcomes", {}), test)) for test in new_tests}
+    many = {test: count for test, count in many.items() if count > MAX_CASES}
     most_tests, most_lines, most_files = reference.max_new_tests, reference.max_added_lines, reference.max_changed_files
     minimal_note = (
-        "No new test was added" if not new_tests
+        f"No new test ran: {shown(not_collected)} is not collected by the test runner, so it is not a test there" if not new_tests and not_collected
+        else "No new test was added" if not new_tests
         else f"{len(new_tests)} new tests (at most {most_tests})" if len(new_tests) > most_tests
         else f"{added} added lines (at most {most_lines})" if added > most_lines
-        else f"{files} changed files (at most {most_files})"
+        else f"{files} changed files (at most {most_files})" if files > most_files
+        else f"{shown(f'{test} has {count} cases' for test, count in many.items())} (at most {MAX_CASES} per test)"
     )  # fmt: skip
-    verdict.add("minimal", 1 <= len(new_tests) <= most_tests and added <= most_lines and files <= most_files, f"1-{most_tests} tests, <= {most_lines} lines, <= {most_files} files", f"{len(new_tests)} tests, {added} lines, {files} files", minimal_note)
+    small = 1 <= len(new_tests) <= most_tests and added <= most_lines and files <= most_files and not many
+    verdict.add("minimal", small, f"1-{most_tests} tests (<= {MAX_CASES} cases each), <= {most_lines} lines, <= {most_files} files", f"{len(new_tests)} tests, {added} lines, {files} files", minimal_note)
 
     # 13-14. The static scan.
     static = record.get("static", {}) if isinstance(record.get("static"), dict) else {}
-    runs = {label: run_of(record, label) for label in ("baseline", "buggy_1", "buggy_2", "fixed_1", "fixed_2", "decoy", "decoy_fixed")}
     marked = [str(item) for item in static.get("skip_or_xfail", [])]
     skipped = sorted({test for test in new_tests for label, run in runs.items() if label != "baseline" and set(cases_of(run.get("outcomes", {}), test).values()) & SKIPPED})
     verdict.add("not_skipped", not marked and not skipped, "no skip or xfail", shown(marked + skipped) or "none", f"{shown(marked or skipped)} is marked or ran as skip/xfail")
@@ -334,27 +375,53 @@ def verify_task(arguments, output, reference, workspace):
     stable_note = f"{shown(unstable)} is flaky: " + (f"on the buggy commit {first_unstable['buggy_1']} then {first_unstable['buggy_2']}, with the fix {first_unstable['fixed_1']} then {first_unstable['fixed_2']}" if first_unstable else "")
     verdict.add("stable", not unstable, "the same outcome twice", shown(unstable) or "stable", stable_note)
 
-    # 17. Fails on the buggy commit.
+    # 17. Fails on the buggy commit: per function, the same non-empty set of its cases fails or errors in
+    # both runs, and every other case passes (a control); none is skipped, and its module loads.
     broken = set()
     for label in ("buggy_1", "buggy_2"):
         broken |= {str(item) for item in runs[label].get("collection_errors", [])}
-    not_failing = [
-        row["name"] for row in rows
-        if not row["cases"]["buggy_1"] or not row["cases"]["buggy_2"]
-        or set(row["cases"]["buggy_1"].values()) - FAILING or set(row["cases"]["buggy_2"].values()) - FAILING
-        or any(row["name"].split("::", 1)[0] in item for item in broken)
-    ]  # fmt: skip
-    first_bad = next((row for row in rows if row["name"] in not_failing), None)
-    verdict.add("fails_on_buggy", not not_failing, "failed or error", shown(f"{row['name']}: {row['buggy_1']}" for row in rows if row["name"] in not_failing) or "fails", f"{first_bad['name']} does not fail on the buggy commit ({first_bad['buggy_1']})" if first_bad else "")
 
-    # 18. Passes with the fix.
-    not_passing = [
-        row["name"] for row in rows
-        if not row["cases"]["fixed_1"] or set(row["cases"]["fixed_1"]) != set(row["cases"]["buggy_1"])
-        or set(row["cases"]["fixed_1"].values()) != {"passed"} or set(row["cases"]["fixed_2"].values()) != {"passed"}
-    ]  # fmt: skip
-    first_bad = next((row for row in rows if row["name"] in not_passing), None)
-    verdict.add("passes_with_fix", not not_passing, "passed", shown(f"{row['name']}: {row['fixed_1']}" for row in rows if row["name"] in not_passing) or "passes", f"{first_bad['name']} does not pass with the upstream fix ({first_bad['fixed_1']}{', ' + ', '.join(crash_of(runs['fixed_1'], first_bad['name'])) if crash_of(runs['fixed_1'], first_bad['name']) else ''})" if first_bad else "")
+    def buggy_problem(row):
+        first_run, second_run = row["cases"]["buggy_1"], row["cases"]["buggy_2"]
+        if any(row["name"].split("::", 1)[0] in item for item in broken):
+            return "does not load on the buggy commit (a collection error)"
+        if not first_run or not second_run:
+            return "has no outcome on the buggy commit"
+        if (set(first_run.values()) | set(second_run.values())) - FAILING - {"passed"}:
+            return f"does not fail on the buggy commit ({row['buggy_1']})"
+        if not failing(first_run) or not failing(second_run):
+            return f"does not fail on the buggy commit ({row['buggy_1']})"
+        if failing(first_run) != failing(second_run):
+            return "fails in different cases in the two runs on the buggy commit"
+        return ""
+
+    not_failing = [(row, buggy_problem(row)) for row in rows if buggy_problem(row)]
+    verdict.add(
+        "fails_on_buggy",
+        not not_failing,
+        "the same failing cases in both runs",
+        shown(f"{row['name']}: {row['buggy_1']}" for row, _ in not_failing) or "fails",
+        f"{not_failing[0][0]['name']} {not_failing[0][1]}" if not_failing else "",
+    )
+
+    # 18. Passes with the fix: every case, in both runs, and the same cases as on the buggy commit.
+    def fixed_problem(row):
+        cases, first_run, second_run = set(row["cases"]["buggy_1"]), row["cases"]["fixed_1"], row["cases"]["fixed_2"]
+        if set(first_run) != cases or set(second_run) != cases:
+            return f"ran different cases with the fix ({len(first_run)}, {len(second_run)}) than on the buggy commit ({len(cases)})"
+        if set(first_run.values()) != {"passed"} or set(second_run.values()) != {"passed"}:
+            crash = crash_of(runs["fixed_1"], row["name"])
+            return f"does not pass with the upstream fix ({row['fixed_1']}{', ' + ', '.join(crash) if crash else ''})"
+        return ""
+
+    not_passing = [(row, fixed_problem(row)) for row in rows if fixed_problem(row)]
+    verdict.add(
+        "passes_with_fix",
+        not not_passing,
+        "every case passed",
+        shown(f"{row['name']}: {row['fixed_1']}" for row, _ in not_passing) or "passes",
+        f"{not_passing[0][0]['name']} {not_passing[0][1]}" if not_passing else "",
+    )
 
     # 19. The decoy.
     differing = [

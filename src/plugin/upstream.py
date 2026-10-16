@@ -58,17 +58,35 @@ def urllib_open(url: str, *, timeout: float, max_bytes: int, accept: str) -> Res
 OPENER: Callable[..., Response] = urllib_open
 
 
-def get(url: str, *, what: str, timeout: float = 60.0, max_bytes: int = 64 << 20, accept: str = "*/*", retries: tuple[float, ...] | None = None) -> Response:
-    """GET ``url``: retried on transient failures, refused when over ``max_bytes``; a plain error names ``what``."""
+class OutOfTime(RuntimeError):
+    """The caller's deadline passed before an answer came: try again later, nothing is wrong yet."""
+
+
+def get(
+    url: str,
+    *,
+    what: str,
+    timeout: float = 60.0,
+    max_bytes: int = 64 << 20,
+    accept: str = "*/*",
+    retries: tuple[float, ...] | None = None,
+    deadline: float | None = None,
+) -> Response:
+    """GET ``url``: retried on transient failures, refused when over ``max_bytes``; a plain error names
+    ``what``. With a ``deadline`` (time.monotonic()), no attempt or wait runs past it: OutOfTime instead."""
     retries = RETRY_DELAYS if retries is None else retries
     last = ""
     wait = 0.0
     for attempt, delay in enumerate((0.0, *retries)):
-        if delay or wait:
-            time.sleep(max(delay, wait))
+        pause = max(delay, wait)
+        if deadline is not None and time.monotonic() + pause + 1.0 > deadline:
+            raise OutOfTime(f"no answer for {what} in the time this call had left" + (f" (last: {last})" if last else ""))
+        if pause:
+            time.sleep(pause)
         wait = 0.0
+        limit = timeout if deadline is None else max(1.0, min(timeout, deadline - time.monotonic()))
         try:
-            response = OPENER(url, timeout=timeout, max_bytes=max_bytes, accept=accept)
+            response = OPENER(url, timeout=limit, max_bytes=max_bytes, accept=accept)
         except (OSError, TimeoutError) as error:
             last = f"{type(error).__name__}: {error}"
             continue
@@ -98,10 +116,10 @@ class Fix:
     source: str
 
 
-def rows(offset: int, length: int, *, retries: tuple[float, ...] | None = None) -> tuple[list[dict], str]:
+def rows(offset: int, length: int, *, retries: tuple[float, ...] | None = None, deadline: float | None = None) -> tuple[list[dict], str]:
     """``length`` rows of the dataset from ``offset``, and the dataset revision the server named."""
     url = ROWS_URL.format(dataset=urllib.parse.quote(DATASET, safe=""), offset=offset, length=length)
-    response = get(url, what="the SWE-bench Verified rows", timeout=60.0, max_bytes=32 << 20, accept="application/json", retries=retries)
+    response = get(url, what="the SWE-bench Verified rows", timeout=60.0, max_bytes=32 << 20, accept="application/json", retries=retries, deadline=deadline)
     try:
         data = json.loads(response.body)
         found = [item for item in data["rows"]]
@@ -113,14 +131,14 @@ def rows(offset: int, length: int, *, retries: tuple[float, ...] | None = None) 
     return found, response.headers.get("x-revision", "")
 
 
-def dataset_fix(instance: str, row: int, fix_sha256: str, *, retries: tuple[float, ...] | None = None) -> str:
+def dataset_fix(instance: str, row: int, fix_sha256: str, *, retries: tuple[float, ...] | None = None, deadline: float | None = None) -> str:
     """The fix of ``instance`` from its row (or, when the row moved, a scan of every page), checked
     against the digest this plugin was built with."""
-    found, _ = rows(row, 1, retries=retries)
+    found, _ = rows(row, 1, retries=retries, deadline=deadline)
     match = [item["row"] for item in found if item.get("row", {}).get("instance_id") == instance]
     if not match:
         for offset in range(0, ROWS_TOTAL, PAGE):
-            page, _ = rows(offset, PAGE, retries=retries)
+            page, _ = rows(offset, PAGE, retries=retries, deadline=deadline)
             match = [item["row"] for item in page if item.get("row", {}).get("instance_id") == instance]
             if match:
                 break
@@ -147,10 +165,10 @@ def pull_fix(diff: str, files: Sequence[str]) -> str:
     return "".join(sections[path] for path in files if path in sections)
 
 
-def pull_request_fix(repo: str, number: int, files: Sequence[str], fix_sha256: str) -> str:
+def pull_request_fix(repo: str, number: int, files: Sequence[str], fix_sha256: str, *, deadline: float | None = None) -> str:
     """The fix from the pull request's diff on GitHub, checked against the digest."""
     url = PULL_DIFF_URL.format(repo=repo, number=number)
-    body = get(url, what="the pull request's diff", timeout=60.0, max_bytes=16 << 20, accept="text/plain", retries=FALLBACK_DELAYS).body
+    body = get(url, what="the pull request's diff", timeout=60.0, max_bytes=16 << 20, accept="text/plain", retries=FALLBACK_DELAYS, deadline=deadline).body
     try:
         fix = pull_fix(body.decode("utf-8"), files)
     except UnicodeDecodeError:
@@ -160,17 +178,24 @@ def pull_request_fix(repo: str, number: int, files: Sequence[str], fix_sha256: s
     return fix
 
 
-def fix(instance: str, *, row: int, fix_sha256: str, repo: str, number: int, files: Sequence[str], fallback: bool) -> Fix:
+def fix(
+    instance: str, *, row: int, fix_sha256: str, repo: str, number: int, files: Sequence[str], fallback: bool, deadline: float | None = None
+) -> Fix:
     """The upstream fix of ``instance``: from the dataset server, else, where the build proved the two
-    equal, from the pull request's diff. A plain error names what failed when neither answers."""
+    equal, from the pull request's diff. A plain error names what failed when neither answers;
+    OutOfTime when the ``deadline`` (time.monotonic()) passes first."""
     try:
-        return Fix(dataset_fix(instance, row, fix_sha256, retries=FALLBACK_DELAYS if fallback else None), "dataset")
+        return Fix(dataset_fix(instance, row, fix_sha256, retries=FALLBACK_DELAYS if fallback else None, deadline=deadline), "dataset")
+    except OutOfTime:
+        raise
     except RuntimeError as error:
         first = str(error)
     if not fallback:
         raise RuntimeError(f"{first} (this instance has no other source the build proved equal)")
     try:
-        return Fix(pull_request_fix(repo, number, files, fix_sha256), "pull_request")
+        return Fix(pull_request_fix(repo, number, files, fix_sha256, deadline=deadline), "pull_request")
+    except OutOfTime:
+        raise
     except RuntimeError as error:
         raise RuntimeError(f"{first}; then {error}") from None
 

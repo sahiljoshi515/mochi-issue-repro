@@ -20,7 +20,8 @@ function shortName(test) {
   return parts.length > 1 ? parts.slice(1).join("::") : String(test);
 }
 
-const outcomePill = (outcome) => statusPill(outcome ?? "missing", TONE[outcome] ?? "neutral");
+/** A function's cases share an outcome, or some failed and the rest passed as controls ("1 of 4 failed"). */
+const outcomePill = (outcome) => statusPill(outcome ?? "missing", TONE[outcome] ?? (/ of \d+ failed$/.test(String(outcome)) ? "bad" : "neutral"));
 
 /** One line per check: a mark, the constraint, and why it failed. */
 function checksList(constraints) {

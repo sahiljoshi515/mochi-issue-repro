@@ -12,7 +12,7 @@ from pathlib import Path
 from contract import RunSummary, RunTestsInput, RunTestsOutput
 from plugin.catalog import Instance
 from plugin.common import LINE_WIDTH, clean_env, confine, run, scrub, venv_python
-from plugin.repo import Layout, current
+from plugin.repo import Layout, current, restore_protected
 
 MAX_TARGETS = 20
 MAX_TAIL = 60
@@ -35,6 +35,27 @@ class Outcomes:
     output: str = ""
     seconds: float = 0.0
     timed_out: bool = False
+
+
+def uncollected(tests: list[str], run: dict) -> list[str]:
+    """The tests a finished run has no outcome for, in modules that loaded: the runner does not collect
+    them, so they are not tests there (a module-level def test_* under Django's runner, a test method
+    in a class pytest does not collect). ``run`` is a run record: outcomes, collection_errors, recorded, timed_out."""
+    if not run.get("recorded") or run.get("timed_out"):
+        return []
+    outcomes = run.get("outcomes", {})
+    errors = [str(item) for item in run.get("collection_errors", [])]
+
+    def module_broken(test: str) -> bool:
+        path = test.split("::", 1)[0]
+        dotted = path[len("tests/") : -len(".py")].replace("/", ".") if path.startswith("tests/") and path.endswith(".py") else ""
+        return any(item == path or item.startswith(path + "::") or (dotted and (item == dotted or item.endswith("." + dotted))) for item in errors)
+
+    return [test for test in tests if not any(nodeid == test or nodeid.startswith(test + "[") for nodeid in outcomes) and not module_broken(test)]
+
+
+def runner_name(instance: Instance) -> str:
+    return "Django's test runner (it runs unittest TestCase methods)" if instance.framework == "django" else "pytest"
 
 
 def check_target(target: str, repo: Path) -> str:
@@ -103,7 +124,7 @@ def shown_command(instance: Instance, targets: list[str]) -> str:
     return "python -m pytest -p no:cacheprovider " + " ".join([*instance.env.pytest_args, *targets])
 
 
-def summarize(instance: Instance, layout: Layout, targets: list[str], found: Outcomes) -> RunSummary:
+def summarize(instance: Instance, layout: Layout, targets: list[str], found: Outcomes, restored: list[str] | None = None) -> RunSummary:
     """The agent's view of a run: counts, the failing tests and the end of the output, without local paths."""
     counts = {"passed": 0, "failed": 0, "error": 0, "skipped": 0}
     failing = []
@@ -132,6 +153,7 @@ def summarize(instance: Instance, layout: Layout, targets: list[str], found: Out
         failed_tests=failing[:20],
         tail=tail,
         seconds=found.seconds,
+        restored=list(restored or []),
     )
 
 
@@ -145,5 +167,6 @@ def run_tests(given: RunTestsInput, workspace: Path) -> RunTestsOutput:
     targets = [check_target(target.strip(), layout.repo) for target in given.tests]
     timeout = max(10.0, min(RUN_TIMEOUT, BUDGET - (time.perf_counter() - started)))
     found = run_suite(instance, layout, targets, timeout=timeout, tail=given.max_lines, label="run")
-    summary = summarize(instance, layout, targets, found)
+    # A test may not change the code: what the run changed outside the test folders goes back now.
+    summary = summarize(instance, layout, targets, found, restore_protected(layout.repo, instance.test_dirs))
     return RunTestsOutput(**{name: getattr(summary, name) for name in RunTestsOutput.__dataclass_fields__})

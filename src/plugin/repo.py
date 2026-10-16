@@ -302,6 +302,24 @@ def git_status(repo: Path) -> list[tuple[str, str]]:
     return found
 
 
+def restore_protected(repo: Path, test_dirs: tuple[str, ...] | list[str]) -> list[str]:
+    """Put back what a test run changed among the protected files (everything outside the test folders,
+    and the protected names inside them): committed files from git, new files removed. Only test runs
+    can change these (the tools write test modules only), so the next call starts from the buggy commit."""
+    restored = []
+    for code, path in git_status(repo):
+        if not is_protected(path, test_dirs):
+            continue
+        target = repo / path
+        if code == "??":
+            if target.is_symlink() or target.is_file():
+                target.unlink()
+        else:
+            git(repo, "checkout", "HEAD", "--", path)
+        restored.append(path)
+    return sorted(restored)
+
+
 def pristine_bytes(repo: Path, path: str) -> bytes | None:
     """The file as committed, or None when the commit has no such file."""
     return git_bytes(repo, "show", f"HEAD:{path}")
@@ -668,10 +686,10 @@ def current(workspace: Path) -> tuple[Instance, Layout, Setup]:
     return job.instance, job.layout, job
 
 
-def fix_of(instance: Instance) -> upstream.Fix:
+def fix_of(instance: Instance, *, deadline: float | None = None) -> upstream.Fix:
     """The upstream fix the judge applies: fetched on first use (the dataset server, else the pull
-    request's diff where the build proved it equal), checked against its digest, and kept in this
-    process's memory only, never in the workspace."""
+    request's diff where the build proved it equal) before ``deadline``, checked against its digest,
+    and kept in this process's memory only, never in the workspace."""
     found = FIXES.get(instance.id)
     if found is None:
         found = upstream.fix(
@@ -682,6 +700,7 @@ def fix_of(instance: Instance) -> upstream.Fix:
             number=instance.pull_number,
             files=instance.fix_files,
             fallback=instance.fix_fallback,
+            deadline=deadline,
         )
         FIXES[instance.id] = found
     return found

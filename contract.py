@@ -156,6 +156,7 @@ class RunSummary(Output):
     failed_tests: Annotated[list[str], "Up to 20 tests that failed or errored"]
     tail: Annotated[str, "The last lines of the output"]
     seconds: float
+    restored: Annotated[list[str], "Files outside the test folders the run changed or left: put back (tests may not change the code)"]
 
 
 @dataclass
@@ -171,8 +172,9 @@ class WriteTestOutput(Output):
     path: str
     bytes: Annotated[int, "The file's size now"]
     created: bool
-    tests: Annotated[list[str], "The file's new tests, as test ids (path::Class::name)"]
+    tests: Annotated[list[str], "The file's new test functions, as test ids (path::Class::name)"]
     run: Annotated[RunSummary | None, "The run of those tests on the buggy checkout, when run was true"]
+    not_collected: Annotated[list[str], "Of those, the ones the run did not collect, so they are not tests there (empty unless run was true)"]
 
 
 @dataclass
@@ -192,6 +194,7 @@ class RunTestsOutput(Output):
     failed_tests: Annotated[list[str], "Up to 20 tests that failed or errored"]
     tail: Annotated[str, "The last lines of the output"]
     seconds: float
+    restored: Annotated[list[str], "Files outside the test folders the run changed or left: put back (tests may not change the code)"]
 
 
 @dataclass
@@ -199,7 +202,8 @@ class JudgeOutput(Output):
     recorded: Annotated[bool, "The judgement is written"]
     changed_files: Annotated[list[str], "Every changed file in the test folders, relative to the repository root"]
     non_test_changes: Annotated[list[str], "Changed files outside the test folders; the task fails while any remain"]
-    new_tests: Annotated[list[str], "The new tests found and judged, as test ids"]
+    new_tests: Annotated[list[str], "The new test functions judged, as test ids: those the test runner collects"]
+    not_collected: Annotated[list[str], "New test functions the test runner does not collect, so they are not judged"]
     judged_tests: Annotated[int, "How many new tests were judged"]
     baseline_tests: Annotated[int, "Existing tests re-run from the changed files"]
     complete: Annotated[bool, "Whether judging finished and the judgement is written; when false, call again to continue"]

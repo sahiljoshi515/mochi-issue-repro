@@ -5,8 +5,9 @@ from pathlib import Path
 import pytest
 from synthetic import make_instance
 
-from contract import ListFilesInput, ReadFileInput, SearchInput, WriteMode, WriteTestInput
+from contract import ListFilesInput, ReadFileInput, RunTestsInput, SearchInput, WriteMode, WriteTestInput
 from plugin.files import list_files, read_file, search, write_test
+from plugin.testing import run_tests
 
 
 def test_lists_reads_and_searches_the_repository(tmp_path: Path, monkeypatch) -> None:
@@ -80,6 +81,20 @@ def test_write_test_lists_and_runs_the_new_tests(tmp_path: Path, monkeypatch) ->
     assert made.tests == ["tests/test_calc.py::test_add_sums"]
     assert made.run is not None and made.run.failed == 1 and made.run.failed_tests == ["tests/test_calc.py::test_add_sums"]
     assert "assert -1 == 5" in made.run.tail and str(tmp_path) not in made.run.tail
+    assert made.not_collected == [] and made.run.restored == []
+
+
+def test_runs_put_back_what_a_test_changes_in_the_code(tmp_path: Path, monkeypatch) -> None:
+    workspace, layout, _ = make_instance(tmp_path, monkeypatch)
+    edits = (
+        "\n\ndef test_edits():\n    import pathlib\n    root = pathlib.Path(__file__).resolve().parents[1]\n"
+        "    (root / 'calc' / '__init__.py').write_text('broken')\n    (root / 'calc' / 'new.py').write_text('x = 1')\n"
+    )
+    made = write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=edits, run=True), workspace)
+    assert made.run is not None and made.run.restored == ["calc/__init__.py", "calc/new.py"]
+    assert (layout.repo / "calc" / "__init__.py").read_text().startswith('\"\"\"A tiny calculator') and not (layout.repo / "calc" / "new.py").exists()
+    ran = run_tests(RunTestsInput(tests=["tests/test_calc.py::test_edits"], max_lines=10), workspace)
+    assert ran.restored == ["calc/__init__.py", "calc/new.py"] and not (layout.repo / "calc" / "new.py").exists()
 
 
 def test_the_repositorys_own_test_globs(tmp_path: Path, monkeypatch) -> None:

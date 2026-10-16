@@ -52,6 +52,51 @@ def preserved(old: list[ast.stmt], new: list[ast.stmt]) -> bool:
     return True
 
 
+def bound_names(node: ast.stmt) -> list[str]:
+    """The names a statement binds (or unbinds) in its scope."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return [node.name]
+    if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.Delete)):
+        targets = node.targets if isinstance(node, (ast.Assign, ast.Delete)) else [node.target]
+        return [item.id for target in targets for item in ast.walk(target) if isinstance(item, ast.Name)]
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        return [(alias.asname or alias.name).split(".")[0] for alias in node.names]
+    return []
+
+
+def holds_tests(node: ast.stmt) -> bool:
+    """A ``test*`` function, or a class with a test inside it."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return node.name.startswith("test")
+    if isinstance(node, ast.ClassDef):
+        return any(holds_tests(child) for child in node.body)
+    return False
+
+
+def shadowed(old: list[ast.stmt], new: list[ast.stmt], prefix: tuple[str, ...] = ()) -> list[str]:
+    """Existing tests (functions, methods or classes holding tests, by ``Class::name``) whose name an
+    addition binds again in the same scope: Python keeps the last binding, so the existing test is
+    replaced. Meaningful when :func:`preserved` holds."""
+    existing = {node.name for node in old if holds_tests(node)}
+    old_classes = {node.name: node for node in old if isinstance(node, ast.ClassDef)}
+    old_dumps = [ast.dump(node) for node in old]
+    found: list[str] = []
+    for node in new:
+        old_class = old_classes.get(node.name) if isinstance(node, ast.ClassDef) else None
+        if old_class is not None and header(node) == header(old_class) and preserved(old_class.body, node.body):
+            del old_classes[node.name]  # the existing class, perhaps grown: look inside it
+            found += shadowed(old_class.body, node.body, (*prefix, node.name))
+            if ast.dump(old_class) in old_dumps:
+                old_dumps.remove(ast.dump(old_class))
+            continue
+        dump = ast.dump(node)
+        if dump in old_dumps:
+            old_dumps.remove(dump)  # an existing statement, not an addition
+            continue
+        found += ["::".join((*prefix, name)) for name in bound_names(node) if name in existing]
+    return sorted(set(found))
+
+
 def added_nodes(old: list[ast.stmt], new: list[ast.stmt]) -> list[ast.stmt]:
     """The statements of ``new`` that ``old`` lacks, descending into classes ``old`` also has: what a
     change added (meaningful when :func:`preserved` holds)."""

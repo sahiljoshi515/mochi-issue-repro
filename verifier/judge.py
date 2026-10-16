@@ -37,4 +37,6 @@ def verify_output(input_value, output_value, workspace):
         return result(False, "the changed files differ from the judgement")
     if record.get("non_test_changes") != output_value.non_test_changes or record.get("new_tests") != output_value.new_tests:
         return result(False, "the answer differs from the judgement")
+    if list(record.get("not_collected", [])) != list(output_value.not_collected):
+        return result(False, "the tests left out as not collected differ from the judgement")
     return result(True, "the judgement is recorded", judged_tests=output_value.judged_tests)

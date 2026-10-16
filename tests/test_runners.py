@@ -98,3 +98,63 @@ def test_django_result_records_unittest_outcomes(tmp_path: Path) -> None:
     }
     assert recording.collection_errors == []
     assert recording.crash == {prefix + "test_bad": "AssertionError", prefix + "test_err": "RuntimeError", prefix + "test_sub": "AssertionError"}
+
+
+def run_module(tmp_path: Path, name: str, source: str):
+    """Run one module's tests through the runner's result, as the Django runner does (watching the suite)."""
+    (tmp_path / "pkg").mkdir(exist_ok=True)
+    (tmp_path / "pkg" / "__init__.py").write_text("")
+    (tmp_path / "pkg" / f"{name}.py").write_text(source)
+    sys.path.insert(0, str(tmp_path))
+    try:
+        suite = unittest.defaultTestLoader.loadTestsFromName(f"pkg.{name}")
+        recording = django_runner.Recording(str(tmp_path))
+        recording.watch(suite)
+        with open(os.devnull, "w") as quiet:
+            unittest.TextTestRunner(stream=quiet, resultclass=django_runner.result_class(recording)).run(suite)
+    finally:
+        sys.path.remove(str(tmp_path))
+        sys.modules.pop(f"pkg.{name}", None)
+        sys.modules.pop("pkg", None)
+    return recording
+
+
+def test_django_result_records_class_level_failures(tmp_path: Path) -> None:
+    recording = run_module(
+        tmp_path,
+        "test_levels",
+        "import unittest\n\n\nclass Broken(unittest.TestCase):\n"
+        "    @classmethod\n    def setUpClass(cls):\n        raise ValueError('set-up data')\n"
+        "    def test_one(self):\n        pass\n    def test_two(self):\n        pass\n\n\n"
+        "class Later(unittest.TestCase):\n    def test_after(self):\n        pass\n\n\n"
+        "class Torn(unittest.TestCase):\n    @classmethod\n    def tearDownClass(cls):\n        raise KeyError('gone')\n"
+        "    def test_ran(self):\n        pass\n",
+    )
+    prefix = "pkg/test_levels.py::"
+    assert recording.outcomes == {
+        prefix + "Broken::test_one": "error",
+        prefix + "Broken::test_two": "error",
+        prefix + "Later::test_after": "passed",  # the run goes on after a class fails to set up
+        prefix + "Torn::test_ran": "error",
+    }
+    assert recording.crash == {prefix + "Broken::test_one": "ValueError", prefix + "Broken::test_two": "ValueError", prefix + "Torn::test_ran": "KeyError"}
+    assert recording.problems == []
+
+
+def test_django_result_records_module_level_failures(tmp_path: Path) -> None:
+    recording = run_module(
+        tmp_path,
+        "test_module_level",
+        "import unittest\n\n\ndef setUpModule():\n    raise RuntimeError('module set-up')\n\n\n"
+        "class Things(unittest.TestCase):\n    def test_a(self):\n        pass\n",
+    )
+    assert recording.outcomes == {"pkg/test_module_level.py::Things::test_a": "error"}
+    assert recording.crash == {"pkg/test_module_level.py::Things::test_a": "RuntimeError"}
+
+
+def test_django_recording_never_raises() -> None:
+    recording = django_runner.Recording("/nowhere")
+    holder = unittest.suite._ErrorHolder("setUpClass (pkg.missing.Gone)")
+    recording.record(holder, "error", (ValueError, ValueError("x"), None))
+    recording.record(object(), "passed")
+    assert recording.outcomes == {} and len(recording.problems) == 2

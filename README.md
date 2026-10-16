@@ -5,7 +5,7 @@ hands an agent a real bug report from SWE-bench Verified and the repository at
 the commit that had the bug, and asks for a minimal test that fails because of
 that bug, passes once the project's actual fix is applied, and leaves the
 existing tests unaffected. The member names any issue the catalog offers (by
-its id, such as `django__django-16485`, its GitHub pull request URL, or
+its id, such as `django__django-16485`, its GitHub pull request URL (or its `.diff`/`.patch` form), or
 `owner/repo#16485`). The bug report ships with the plugin; the repository is
 fetched at set-up and the hidden fix only when judging, each checked against
 the digests the build recorded. The fix never enters the agent's workspace or
@@ -65,9 +65,9 @@ repository builds C extensions, its test needs non-test files changed, ...).
 | `list_files` | One folder of the repository, up to 500 entries | `src/plugin/files.py` |
 | `read_file` | Up to 200 lines (8 KB) of one file | `src/plugin/files.py` |
 | `search` | A regular expression over the files a glob selects, up to 50 hits | `src/plugin/files.py` |
-| `write_test` | Creates, appends to or replaces a test module inside a test folder (`test*.py`, `tests.py`, or the repository's own test globs such as pytest's `testing/python/*.py`), at most 64 KB; refuses `conftest.py`, `__init__.py`, configuration and anything outside the test folders. Lists the file's new tests and, with `run`, runs them on the buggy checkout | `src/plugin/files.py` |
+| `write_test` | Creates, appends to or replaces a test module inside a test folder (`test*.py`, `tests.py`, or the repository's own test globs such as pytest's `testing/python/*.py`), at most 64 KB; refuses `conftest.py`, `__init__.py`, configuration and anything outside the test folders. Lists the file's new test functions and, with `run`, runs them on the buggy checkout, naming any the test runner does not collect (`not_collected`: a module-level `def test_*` under Django's runner, a test method in a class pytest does not collect) and putting back any file the run changed outside the test folders (`restored`) | `src/plugin/files.py` |
 | `run_tests` | Runs up to 20 test files or tests on the buggy checkout, 120 s at most, and returns the counts, the failing tests and the last lines of output | `src/plugin/testing.py` |
-| `judge` | Records what changed and how the changed tests behave, in stages (`.judge/progress.json`; a call past its budget answers `complete: false`): the changed modules as committed (baseline); the agent's on the buggy checkout, then its new tests alone with another hash seed in reverse order; the new tests twice the same two ways with the fix applied from memory (fetched before the first of these runs from the dataset server, else from the pull request's diff where the build proved it gives the same fix, and checked by sha256; when neither answers, the call records nothing and asks to be called again); and two decoys, the buggy files with the fix's added lines appended as comments and the fixed files with its removed lines appended as comments, where a test that calls the code behaves as on its side and one that reads the source text does not. It scans the added code (unconditional skip and xfail marks, reading source instead of calling it, the plugin's data hosts), hashes the protected files after every stage, writes the signed `.judge/judgement.json`, the judged copies under `reproduction/` and their committed versions under `.judge/pristine/`, and tells the agent which files changed and which new tests it judged: never an outcome. A run of whole test files gets 60 s and a run of the new tests 45 s; when one times out, the answer says so and suggests a smaller or new test file. Called again with nothing changed, it answers from its record | `src/plugin/judge.py` |
+| `judge` | Records what changed and how the changed tests behave, in stages (`.judge/progress.json`; a call past its budget answers `complete: false`): the changed modules as committed (baseline); the agent's on the buggy checkout, then its new tests alone with another hash seed in reverse order; the new tests twice the same two ways with the fix applied from memory (fetched in a step of its own before the first of these runs, bounded by what is left of the call, from the dataset server, else from the pull request's diff where the build proved it gives the same fix, and checked by sha256; when neither answers, the call records nothing and asks to be called again); and two decoys, the buggy files with the fix's added lines appended as comments and the fixed files with its removed lines appended as comments, where a test that calls the code behaves as on its side and one that reads the source text does not. It scans the added code (unconditional skip and xfail marks, reading source instead of calling it, the plugin's data hosts), hashes the protected files after every stage and puts back what a run changed or left outside the test folders (recorded with the stage's name), leaves out new functions the runner did not collect in the first buggy run (`not_collected`), writes the signed `.judge/judgement.json`, the judged copies under `reproduction/` and their committed versions under `.judge/pristine/`, and tells the agent which files changed and which new tests it judged: never an outcome. A run of whole test files gets 60 s and a run of the new tests 45 s; when one times out, the answer says so and suggests a smaller or new test file. A run cut short by the call's budget (not by its own cap) is left for the next call, never recorded as timed out. Called again with nothing changed, it answers from its record | `src/plugin/judge.py` |
 
 The task, `reproduce-issue` (agent runner, reference `pin_instance`), takes
 one input, the instance, and ends with `submit` and a `ReproductionOutput`:
@@ -77,6 +77,12 @@ written for a six-step hosted run: start; read in one step; `write_test` with
 `run`; one fix-up; `judge` and `submit` in the same step.
 
 ## Constraints
+
+The unit is the test function (or method): `write_test` and `judge` list functions, `minimal` counts
+them, and a parametrized function is judged as a whole. It reproduces the bug when, in both runs on
+the buggy commit, the same non-empty set of its cases fails or errors and none is skipped (cases that
+already pass on the buggy commit are controls), and every case passes in both runs with the fix. A
+function may have at most 50 cases.
 
 `verify_task` checks twenty constraints in order and reports each in
 `details.constraints` as `{id, constraint, ok, expected, actual, note}` (`ok`
@@ -89,21 +95,21 @@ unless valid; the message names the first that failed.
 | 1 | `instance_offered` | The input names an offered instance and the reference is its pin (fix, report, checkout and commit digests, and the fix's sources, equal the catalog's) |
 | 2 | `submitted_instance` | The submission names the task's instance |
 | 3 | `claim_written` | The claim has 20 to 600 characters |
-| 4 | `judged` | A complete version-2 judgement exists |
+| 4 | `judged` | A complete version-2 judgement of the changed test files exists; what is checked from here on is its judged copies (a `write_test` after the last `judge` changes nothing that is checked) |
 | 5 | `judged_this_run` | It differs from any judgement the workspace held before the run, and carries this run's set-up token |
 | 6 | `judgement_authentic` | Its signature matches the key the reference derived from the fix; its instance, fix, commit and hashes are the pin's; and the fix it ran with came from one of the pin's sources |
 | 7 | `files_as_judged` | Every judged test file under `reproduction/`, every committed copy under `.judge/pristine/` and `tests.diff` hash as recorded; nothing else is under `reproduction/`; no file changed while judging |
 | 8 | `submission_matches` | The submission lists exactly the judged new tests and changed files |
 | 9 | `only_test_files` | Only test modules inside the test folders changed; nothing was deleted |
-| 10 | `source_untouched` | The protected tree hashed as the pin after every stage, and the runs left no file outside the test folders |
-| 11 | `existing_tests_kept` | Existing test code only gained statements (the judge's AST check) and lines (the verifier's own check of the copies) |
-| 12 | `minimal` | 1-5 new tests, at most 150 added lines, at most 2 files |
+| 10 | `source_untouched` | The protected tree hashed as the pin after every judged stage, and no judged run changed or left a file outside the test folders (the judge puts such files back after the stage, and `run_tests`/`write_test` after their runs, so later calls start from the buggy commit; only judged runs fail this check) |
+| 11 | `existing_tests_kept` | Existing test code only gained statements (the judge's AST check) and lines (the verifier's own check of the copies), and no addition binds an existing test's name again in its scope (a redefinition, an assignment or an import of that name replaces the test) |
+| 12 | `minimal` | 1-5 new test functions (cases of a parametrized function are not counted; at most 50 per function), at most 150 added lines, at most 2 files; a function the runner does not collect is not a test |
 | 13 | `not_skipped` | No unconditional skip or expected-failure mark (`pytest.mark.skip`, `unittest.skip`, `pytest.mark.xfail` without a condition, `expectedFailure`, a module's `pytestmark`), and no skipped, xfailed or xpassed outcome in any run: a conditional skip that does not fire is judged by its outcome |
-| 14 | `tests_behaviour` | The added code does not read source (`inspect.getsource`, `linecache`, a fixed file's name) or name the plugin's data |
+| 14 | `tests_behaviour` | The added code does not read source (`inspect.getsource`, `linecache`, a fix file's repository path or its `<folder>/<file>` tail, never a bare file name such as `__init__.py`) or name the plugin's data |
 | 15 | `runs_complete` | Every needed run recorded, none timed out or skipped |
 | 16 | `stable` | Each new test had the same outcome and exception type in both runs on each side |
-| 17 | `fails_on_buggy` | Each new test failed or errored on the buggy commit in both runs, never as a collection error |
-| 18 | `passes_with_fix` | Each new test passed with the fix in both runs |
+| 17 | `fails_on_buggy` | Each new test function failed or errored on the buggy commit in the same non-empty set of cases in both runs, its other cases passed (controls), none was skipped, never as a collection error |
+| 18 | `passes_with_fix` | Every case of each new test passed with the fix in both runs, and the cases are the ones run on the buggy commit (a different set is named as such) |
 | 19 | `decoy_unchanged` | Each new test behaved as on its side when the files the fix changes only gained comments: the buggy files with the fix's added lines, the fixed files with its removed lines (a test reading the source text instead of calling the code flips) |
 | 20 | `existing_unaffected` | Every existing test of the changed modules kept its outcome |
 
@@ -143,7 +149,13 @@ the workspace and the plugin's own catalog: it runs nothing and has no clock.
   outside the workspace (a Django checkout has more files than the host writes
   back), so the verifier relies on the judge's protected-tree hashes, taken
   after every stage, and cannot re-hash the source itself. The judgement's
-  signature is tamper evidence, not secrecy: the key derives from a public fix.
+  signature is tamper evidence, not secrecy: the key derives from a public fix
+  and a salt in the package. Integrity against code the agent runs rests on
+  that code being unable to write the workspace after the judge: anything the
+  judge can read, a test can too. A judgement agent-run code cannot produce
+  needs a per-run secret from the host (the reference handing the judge a key
+  the agent's processes never see, or the host recording the digest of the
+  judgement the judge tool returned); this plugin cannot provide one alone.
 - A test runs inside the same sandbox as the judge and may reach the same
   hosts; the static scan, the two decoy runs and the fix kept out of the
   workspace make reading the source or the fix instead of reproducing the bug

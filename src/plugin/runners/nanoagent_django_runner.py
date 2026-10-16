@@ -10,8 +10,12 @@ labels ``runtests.py`` takes and run with ``--settings=test_sqlite``, one proces
 reuse. Outcomes use the same node-id form, from a ``TextTestResult`` subclass: ``passed``,
 ``failed``, ``error``, ``skipped``, ``xfailed`` (an expected failure) and ``xpassed`` (an
 unexpected success), with the exception type of each failure or error under ``crash``; a module
-that cannot be imported is a collection error. With ``NANOAGENT_REVERSE=1`` the tests run in
-reverse order.
+that cannot be imported is a collection error. A failure in a class's or module's set-up or
+tear-down (``setUpClass``, ``setUpTestData``, ``setUpModule``, ``tearDownClass``,
+``tearDownModule``), which unittest reports once under an id such as ``setUpClass
+(module.Class)``, is an ``error`` of every test of that class or module the run was given.
+Recording never raises: what it cannot place goes under ``problems``. With
+``NANOAGENT_REVERSE=1`` the tests run in reverse order.
 
 Pure standard library besides Django itself, which it imports from the repository.
 """
@@ -19,10 +23,13 @@ Pure standard library besides Django itself, which it imports from the repositor
 import inspect
 import json
 import os
+import re
 import sys
 import unittest
 
 SETTINGS = "test_sqlite"
+# unittest's stand-in for a class- or module-level failure: "<method> (<module>.<Class>)" or "<method> (<module>)".
+LEVEL = re.compile(r"^(\w+) \(([\w.]+)\)$")
 REVERSE = "NANOAGENT_REVERSE"
 
 
@@ -48,6 +55,15 @@ def nodeid_of(test, repo):
     return f"{path}::{type(test).__qualname__}::{test._testMethodName}"
 
 
+def flatten(suite):
+    """Every test in ``suite``, in order."""
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            yield from flatten(item)
+        else:
+            yield item
+
+
 class Recording:
     """What the result records: outcomes by node id, and modules that failed to load."""
 
@@ -56,19 +72,61 @@ class Recording:
         self.outcomes = {}
         self.crash = {}
         self.collection_errors = []
+        self.problems = []
+        self.scheduled = []  # the tests the run was given: a class- or module-level failure is theirs
+
+    def watch(self, suite):
+        self.scheduled = list(flatten(suite))
 
     def record(self, test, outcome, err=None):
+        try:
+            self._record(test, outcome, err)
+        except Exception as error:  # noqa: BLE001 - recording one result never stops the run or loses the others
+            self.problems.append(f"{describe(test)}: {type(error).__name__}: {error}")
+
+    def _record(self, test, outcome, err):
         if type(test).__name__ in ("_FailedTest", "ModuleImportFailure", "LoadTestsFailure"):
             self.collection_errors.append(test.id())
             return
+        if not hasattr(test, "_testMethodName"):
+            self._record_level(test, outcome, err)
+            return
         nodeid = nodeid_of(test, self.repo)
         if nodeid is not None:
-            # A failing subtest marks its test as failed, whatever its other subtests do.
-            if outcome == "passed" and self.outcomes.get(nodeid) in ("failed", "error"):
-                return
-            self.outcomes[nodeid] = outcome
-            if outcome in ("failed", "error") and err is not None and nodeid not in self.crash:
-                self.crash[nodeid] = getattr(err[0], "__name__", "")
+            self._set(nodeid, outcome, err)
+
+    def _set(self, nodeid, outcome, err):
+        # A failing subtest (or a failing tear-down) marks its test as failed, whatever else passed.
+        if outcome == "passed" and self.outcomes.get(nodeid) in ("failed", "error"):
+            return
+        if outcome == "error" and self.outcomes.get(nodeid) == "failed":
+            return
+        self.outcomes[nodeid] = outcome
+        if outcome in ("failed", "error") and err is not None and nodeid not in self.crash:
+            self.crash[nodeid] = getattr(err[0], "__name__", "")
+
+    def _record_level(self, holder, outcome, err):
+        """A class- or module-level set-up or tear-down result: every scheduled test of that scope gets it."""
+        match = LEVEL.match(describe(holder))
+        if not match:
+            self.problems.append(f"{describe(holder)}: {outcome} outside any test")
+            return
+        method, parent = match.groups()
+        members = [test for test in self.scheduled if hasattr(test, "_testMethodName") and parent in (f"{type(test).__module__}.{type(test).__qualname__}", type(test).__module__)]
+        if not members:
+            self.problems.append(f"{method} ({parent}): {outcome}, but no test of it was scheduled")
+            return
+        for test in members:
+            nodeid = nodeid_of(test, self.repo)
+            if nodeid is not None:
+                self._set(nodeid, "error" if outcome == "failed" else outcome, err)
+
+
+def describe(test):
+    try:
+        return str(test.id())
+    except Exception:  # noqa: BLE001
+        return repr(test)
 
 
 def result_class(recording):
@@ -123,6 +181,10 @@ def main(argv):
             def get_resultclass(self):
                 return result_class(recording)
 
+            def run_suite(self, suite, **kwargs):
+                recording.watch(suite)
+                return super().run_suite(suite, **kwargs)
+
         runtests.get_runner = lambda settings: Runner
         wanted = {
             "verbosity": 1, "interactive": False, "failfast": False, "keepdb": False, "reverse": os.environ.get(REVERSE) == "1",
@@ -140,6 +202,7 @@ def main(argv):
                     "outcomes": recording.outcomes,
                     "crash": recording.crash,
                     "collection_errors": recording.collection_errors,
+                    "problems": recording.problems,
                     "exit_status": exit_status,
                 },
                 stream,

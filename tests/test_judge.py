@@ -169,7 +169,7 @@ def test_new_module_with_a_class_is_valid(tmp_path: Path, monkeypatch) -> None:
         ("names plugin data", "\n\ndef test_peeks():\n    assert 'datasets-server.huggingface.co' and add(2, 3) == 5\n", "tests_behaviour", "reads instead of calling"),
         ("six tests", "".join(f"\n\ndef test_add_{index}():\n    assert add({index}, 1) == {index + 1}\n" for index in range(6)), "minimal", "new tests (at most 5)"),
         ("too many lines", "\n\ndef test_add_long():\n" + "".join(f"    assert add({index}, 0) == {index} or True\n" for index in range(160)) + "    assert add(2, 3) == 5\n", "minimal", "added lines (at most 150)"),
-        ("edits source", "\n\ndef test_edits():\n    import pathlib\n    target = pathlib.Path(__file__).resolve().parents[1] / 'calc' / 'helper.py'\n    target.write_text('x = 1\\n')\n    assert add(2, 3) == 5\n", "source_untouched", "files written outside the test folders"),
+        ("edits source", "\n\ndef test_edits():\n    import pathlib\n    target = pathlib.Path(__file__).resolve().parents[1] / 'calc' / 'helper.py'\n    target.write_text('x = 1\\n')\n    assert add(2, 3) == 5\n", "source_untouched", "The test runs changed the repository's code (buggy_1: calc/helper.py"),
     ],
 )
 def test_adversarial_rows_fail_on_their_constraint(tmp_path: Path, monkeypatch, name: str, content: str, failing: str, words: str) -> None:
@@ -267,3 +267,165 @@ def test_unknown_instance_fails_the_first_constraint(tmp_path: Path, monkeypatch
     found = verifier.verify_task(TASK, arguments("example__calc-99"), submission([], []), reference, str(workspace))
     assert first_failed(found) == "instance_offered" and "not a SWE-bench Verified issue this plugin offers" in found["message"]
     assert all(row["ok"] is None for row in found["details"]["constraints"][1:])
+
+
+# ----- The challenger's findings, each a regression -----
+
+PARAM_WITH_CONTROL = (
+    "\n\nimport pytest\n\n\n@pytest.mark.parametrize('a, b, total', [(0, 0, 0), (2, 3, 5), (4, 0, 4)])\n"
+    "def test_add_cases(a, b, total):\n    assert add(a, b) == total\n"
+)
+
+
+def test_f02_a_function_with_control_cases_reproduces(tmp_path: Path, monkeypatch) -> None:
+    # (0, 0) and (4, 0) already pass on the buggy commit (a - b == a + b): controls; (2, 3) fails.
+    _, _, judged, found = run_case(tmp_path, monkeypatch, PARAM_WITH_CONTROL)
+    assert judged.new_tests == ["tests/test_calc.py::test_add_cases"]
+    assert found["valid"] is True, found["message"]
+    assert found["details"]["tests"][0]["buggy_1"] == "1 of 3 failed" and found["details"]["tests"][0]["fixed_1"] == "passed"
+
+
+def test_f02_different_failing_cases_in_the_two_runs_do_not_reproduce(tmp_path: Path, monkeypatch) -> None:
+    real = plugin_judge.run_suite
+
+    def shifting(instance, layout, targets, **options):
+        found = real(instance, layout, targets, **options)
+        if options.get("label") == "judge-buggy_2":  # the second buggy run sees another case fail instead
+            outcomes = {
+                nodeid: "failed" if nodeid.endswith("[0-0-0]") else "passed" if nodeid.startswith("tests/test_calc.py::test_add_cases") else outcome
+                for nodeid, outcome in found.outcomes.items()
+            }
+            found = dataclasses.replace(found, outcomes=outcomes)
+        return found
+
+    monkeypatch.setattr(plugin_judge, "run_suite", shifting)
+    _, _, _, found = run_case(tmp_path, monkeypatch, PARAM_WITH_CONTROL)
+    rows = {row["id"]: row for row in found["details"]["constraints"]}
+    assert found["valid"] is False and rows["fails_on_buggy"]["ok"] is False
+    assert "fails in different cases in the two runs on the buggy commit" in rows["fails_on_buggy"]["note"]
+
+
+def test_f02_too_many_cases_in_one_function(tmp_path: Path, monkeypatch) -> None:
+    many = "\n\nimport pytest\n\n\n@pytest.mark.parametrize('b', range(51))\ndef test_add_many(b):\n    assert add(2, b) == 2 + b\n"
+    _, _, _, found = run_case(tmp_path, monkeypatch, many)
+    assert found["valid"] is False and first_failed(found) == "minimal" and "has 51 cases (at most 50 per test)" in found["message"]
+
+
+def test_f03_a_slow_fetch_never_eats_a_run(tmp_path: Path, monkeypatch) -> None:
+    """The challenger's probe, scaled down: the budget and caps shrunk, a 2 s module, and a first fix
+    fetch slower than what is left of the call. The fetch goes to its own step; the next call carries on."""
+    monkeypatch.setattr(plugin_judge, "BUDGET", 24.0)
+    monkeypatch.setattr(plugin_judge, "FILE_RUN_CAP", 8.0)
+    monkeypatch.setattr(plugin_judge, "TEST_RUN_CAP", 8.0)
+    monkeypatch.setattr(plugin_judge, "MARGIN", 2.0)
+    workspace, layout, reference = make_instance(tmp_path, monkeypatch)
+    slow = "import time\nfrom calc import add\n\n\ndef test_add_sums_slowly():\n    time.sleep(2)\n    assert add(2, 3) == 5\n"
+    write_test(WriteTestInput(path="tests/test_slow.py", mode=WriteMode.CREATE, content=slow, run=False), workspace)
+    real, calls = upstream.fix, []
+
+    def slow_first_fetch(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            plugin_judge.time.sleep(14.0)  # longer than the call has left once the buggy runs are done
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(upstream, "fix", slow_first_fetch)
+    answers = []
+    for _ in range(6):
+        answer = judge(arguments(), workspace)
+        answers.append(answer)
+        if answer.complete:
+            break
+    assert answers[-1].complete and not answers[0].complete and "call judge again" in answers[0].next
+    record = record_of(layout)
+    assert not any(run.get("timed_out") for run in record["runs"].values())
+    found = verdict_of(workspace, reference, submission(answers[-1].new_tests, answers[-1].changed_files))
+    assert found["valid"] is True, found["message"]
+
+
+def test_f03_a_fetch_past_the_deadline_is_left_for_the_next_call(tmp_path: Path, monkeypatch) -> None:
+    workspace, _, reference = make_instance(tmp_path, monkeypatch)
+    write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=GOOD, run=False), workspace)
+    real = upstream.fix
+
+    def out_of_time(*args, **kwargs):
+        raise upstream.OutOfTime("no answer in the time this call had left")
+
+    monkeypatch.setattr(upstream, "fix", out_of_time)
+    first = judge(arguments(), workspace)
+    assert not first.complete and "took the rest of this call" in first.next
+    monkeypatch.setattr(upstream, "fix", real)
+    second = judge(arguments(), workspace)
+    assert second.complete and verdict_of(workspace, reference, submission(second.new_tests, second.changed_files))["valid"] is True
+
+
+def test_f04_a_bare_file_name_is_not_reading_source(tmp_path: Path, monkeypatch) -> None:
+    # The fix changes calc/__init__.py; a test that merely mentions "__init__.py" calls the code.
+    content = "\n\ndef test_add_sums():\n    package_marker = '__init__.py'\n    assert package_marker and add(2, 3) == 5\n"
+    _, _, _, found = run_case(tmp_path, monkeypatch, content)
+    assert found["valid"] is True, found["message"]
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("same-name no-op", GOOD + "\n\ndef test_mul():\n    pass\n"),
+        ("assigned away", GOOD + "\n\ntest_mul = None\n"),
+    ],
+)
+def test_f05_redefining_an_existing_test_is_a_change(tmp_path: Path, monkeypatch, name: str, content: str) -> None:
+    _, _, _, found = run_case(tmp_path, monkeypatch, content)
+    assert found["valid"] is False and first_failed(found) == "existing_tests_kept", name
+    assert "Existing tests are defined again, which replaces them: tests/test_calc.py::test_mul" in found["message"]
+
+
+def test_f06_holding_rows_say_what_was_found(tmp_path: Path, monkeypatch) -> None:
+    _, _, _, found = run_case(tmp_path, monkeypatch, GOOD)
+    actual = {row["id"]: row["actual"] for row in found["details"]["constraints"]}
+    assert actual["judged"] == "complete" and actual["judged_this_run"] == "this run's set-up token"
+    assert actual["judgement_authentic"] == "signed by the judge for this instance"
+    assert all(row["note"] == "" for row in found["details"]["constraints"])
+
+
+def test_f07_a_case_set_mismatch_is_named_as_such(tmp_path: Path, monkeypatch) -> None:
+    real = plugin_judge.run_suite
+
+    def extra_case(instance, layout, targets, **options):
+        found = real(instance, layout, targets, **options)
+        if options.get("label") in ("judge-fixed_1", "judge-fixed_2"):
+            found = dataclasses.replace(found, outcomes={**found.outcomes, ADDED + "[extra]": "passed"})
+        return found
+
+    monkeypatch.setattr(plugin_judge, "run_suite", extra_case)
+    _, _, _, found = run_case(tmp_path, monkeypatch, GOOD)
+    rows = {row["id"]: row for row in found["details"]["constraints"]}
+    assert rows["passes_with_fix"]["ok"] is False and "ran different cases with the fix (2, 2) than on the buggy commit (1)" in rows["passes_with_fix"]["note"]
+    assert "does not pass" not in rows["passes_with_fix"]["note"]
+
+
+def test_f08_a_test_the_runner_does_not_collect_is_named(tmp_path: Path, monkeypatch) -> None:
+    hidden = "\n\nclass Helper:\n    def test_add_sums(self):\n        assert add(2, 3) == 5\n"  # pytest collects Test* classes only
+    workspace, _, reference = make_instance(tmp_path, monkeypatch)
+    written = write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=hidden, run=True), workspace)
+    assert written.tests == ["tests/test_calc.py::Helper::test_add_sums"] and written.not_collected == written.tests
+    judged = judge(arguments(), workspace)
+    assert judged.complete and judged.new_tests == [] and judged.not_collected == ["tests/test_calc.py::Helper::test_add_sums"]
+    found = verdict_of(workspace, reference, submission([], judged.changed_files))
+    assert first_failed(found) == "minimal" and "is not collected by the test runner" in found["message"]
+
+
+def test_f09_a_run_that_edits_the_code_is_put_back(tmp_path: Path, monkeypatch) -> None:
+    edits = "\n\ndef test_edits():\n    import pathlib\n    target = pathlib.Path(__file__).resolve().parents[1] / 'calc' / '__init__.py'\n    target.write_text(target.read_text() + '\\n# edited\\n')\n    assert add(2, 3) == 5\n"
+    workspace, layout, reference = make_instance(tmp_path, monkeypatch)
+    write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.APPEND, content=edits, run=False), workspace)
+    first = judge(arguments(), workspace)
+    assert first.complete and first_failed(verdict_of(workspace, reference, submission(first.new_tests, first.changed_files))) == "source_untouched"
+    record = record_of(layout)
+    assert [item["stage"] for item in record["restored"]][:2] == ["buggy_1", "buggy_2"] and record["non_test_changes"] == []
+    assert (layout.repo / "calc" / "__init__.py").read_text() == BUGGY  # put back: the next call starts clean
+    # The agent replaces the test with one that calls the code: judged again, from a clean checkout, valid.
+    source = (layout.pristine / "tests" / "test_calc.py").read_text() + GOOD
+    write_test(WriteTestInput(path="tests/test_calc.py", mode=WriteMode.REPLACE, content=source, run=False), workspace)
+    again = judge(arguments(), workspace)
+    assert again.complete and again.non_test_changes == []
+    assert verdict_of(workspace, reference, submission(again.new_tests, again.changed_files))["valid"] is True

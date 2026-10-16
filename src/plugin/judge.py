@@ -33,10 +33,10 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from contract import InstanceInput, JudgeOutput
-from plugin import catalog, pythons
+from plugin import catalog, pythons, upstream
 from plugin.catalog import Instance
 from plugin.common import is_protected, scrub, sha256_bytes, sha256_file, tree_hash
-from plugin.pyast import added_nodes, collect_test_ids, preserved
+from plugin.pyast import added_nodes, collect_test_ids, preserved, shadowed
 from plugin.repo import (
     JUDGEMENT,
     Layout,
@@ -50,8 +50,9 @@ from plugin.repo import (
     judge_key,
     pristine_bytes,
     protected_paths,
+    restore_protected,
 )
-from plugin.testing import Outcomes, run_suite
+from plugin.testing import Outcomes, run_suite, uncollected
 
 BUDGET = 140.0  # one call's budget: the whole judge fits one tool call unless the runs are slow
 FILE_RUN_CAP = 60.0  # a run of whole test files (baseline, buggy_1)
@@ -152,17 +153,33 @@ def skip_marks(nodes: list[ast.stmt]) -> list[tuple[int, str]]:
     return found
 
 
+def names_fix_file(text: str, fix_file: str) -> bool:
+    """Whether a string names ``fix_file`` by its repository path, or ends in its folder and file name
+    (``config/__init__.py``): never by its bare file name, which many innocent strings hold."""
+    tail = "/".join(fix_file.rsplit("/", 2)[-2:])
+    for needle in {fix_file, tail}:
+        start = text.find(needle)
+        while start != -1:
+            before = text[start - 1] if start else "/"
+            after = text[start + len(needle)] if start + len(needle) < len(text) else ""
+            # The needle sits on a path boundary: a separator or quote before it, nothing name-like after.
+            if before in "/\\'\" \t" and not (after and (after.isalnum() or after in "_.-")) and (needle == fix_file or "/" in needle):
+                return True
+            start = text.find(needle, start + 1)
+    return False
+
+
 def scan(path: str, nodes: list[ast.stmt], fix_files: tuple[str, ...]) -> dict[str, list[str]]:
     """What the added code of ``path`` does that a reproducing test must not."""
     skip, reads, hosts = [f"{path}:{line}: {name}" for line, name in skip_marks(nodes)], [], []
-    fix_names = {name for item in fix_files for name in (item, item.rsplit("/", 1)[-1]) if name.endswith(".py")}
+    fix_paths = [item for item in fix_files if item.endswith(".py")]
     for node in nodes:
         for line, name in names_in(node):
             if name in SOURCE_READERS:
                 reads.append(f"{path}:{line}: {name}")
         for line, text in strings_in(node):
             lowered = text.lower()
-            if any(name in text for name in fix_names):
+            if any(names_fix_file(text, item) for item in fix_paths):
                 reads.append(f"{path}:{line}: names a file the fix changes")
             if any(marker in lowered for marker in DATA_MARKERS):
                 hosts.append(f"{path}:{line}: names the plugin's own data")
@@ -197,6 +214,7 @@ def collect(instance: Instance, layout: Layout) -> dict:
     new_tests: set[str] = set()
     syntax_errors: list[str] = []
     modified_existing: list[str] = []
+    replaced: list[str] = []  # existing tests an addition binds again (the later binding wins)
     static: dict[str, list[str]] = {"skip_or_xfail": [], "reads_source": [], "hosts": []}
     for item in changed:
         if not item.exists:
@@ -220,6 +238,11 @@ def collect(instance: Instance, layout: Layout) -> dict:
                 before = collect_test_ids(item.path, old_source)
                 if not preserved(old_tree.body, tree.body):
                     modified_existing.append(item.path)
+                else:
+                    again = shadowed(old_tree.body, tree.body)
+                    replaced += [f"{item.path}::{name}" for name in again]
+                    if again:
+                        modified_existing.append(item.path)
                 added = added_nodes(old_tree.body, tree.body)
         new_tests |= collect_test_ids(item.path, source) - before
         for key, found in scan(item.path, added, instance.fix_files).items():
@@ -231,6 +254,7 @@ def collect(instance: Instance, layout: Layout) -> dict:
         "new_tests": sorted(new_tests),
         "syntax_errors": syntax_errors,
         "modified_existing": modified_existing,
+        "replaced_tests": replaced,
         "static": static,
         "protected": protected,
         "protected_hash": tree_hash(repo, protected),
@@ -429,6 +453,8 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
         earlier = {}
     if isinstance(earlier, dict) and earlier.get("in_progress"):
         recover(layout, instance, str(earlier["in_progress"]))
+    # What runs before judging (run_tests, write_test) changed outside the test folders goes back first.
+    before_judging = restore_protected(repo, instance.test_dirs)
 
     found = collect(instance, layout)
     changed = [Changed(**item) for item in found["changed"]]
@@ -445,8 +471,9 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
             recorded=True,
             changed_files=[item.path for item in changed],
             non_test_changes=non_test,
-            new_tests=new_list,
-            judged_tests=len(new_list),
+            new_tests=list(recorded.get("new_tests", [])),
+            not_collected=list(recorded.get("not_collected", [])),
+            judged_tests=len(recorded.get("new_tests", [])),
             baseline_tests=len(recorded.get("runs", {}).get("baseline", {}).get("outcomes", {})),
             complete=True,
             next=timeout_note(recorded.get("runs", {})),
@@ -455,6 +482,11 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
     progress = load_progress(judge_dir, found["fingerprint"])
     progress["in_progress"] = None
     progress["protected_checks"]["collect"] = found["protected_hash"]
+    progress.setdefault("restored", [])
+    if before_judging:
+        progress["restored"].append({"stage": "before_judging", "paths": before_judging})
+    if "collected" in progress:  # what the runner collected, known since buggy_1 ran
+        new_list = list(progress["collected"])
     runs: dict[str, dict] = dict(progress["runs"])
     skipped: list[str] = progress["skipped"]
     tampered: list[str] = progress["tampered"]
@@ -467,12 +499,20 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
             if not item.exists and file.exists():
                 tampered.append(f"{label}: {item.path}")
         progress["protected_checks"][label] = tree_hash(repo, protected)
+        # What the run changed or left outside the test folders goes back now, so no later stage or call sees it.
+        put_back = restore_protected(repo, instance.test_dirs)
+        if put_back:
+            progress["restored"].append({"stage": label, "paths": put_back})
 
-    def run_label(label: str, targets: list[str], cap: float) -> None:
+    def run_label(label: str, targets: list[str], cap: float) -> bool:
+        """Run one stage's tests; False when the budget cut the run short (it is left for the next call)."""
         seed, reverse = SETTINGS[label]
         limit = min(cap, remaining() - 5)
         result = run_suite(instance, layout, targets, timeout=max(limit, 5.0), tail=20, label=f"judge-{label}", seed=seed, reverse=reverse)
+        if result.timed_out and max(limit, 5.0) < cap:
+            return False
         runs[label] = run_record(targets, result)
+        return True
 
     def targets_of(label: str) -> list[str]:
         if label == "baseline":
@@ -481,23 +521,27 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
             return [item.path for item in changed if item.exists]
         return list(new_list)
 
-    def stage(label: str) -> None:
+    def stage(label: str) -> bool:
+        """Run one stage and check the tree after it; False when the budget cut its run short."""
+        counted = True
         if label == "baseline":
             saved = save_tests(layout, changed)
             git(repo, "checkout", "HEAD", "--", *saved)
-            run_label(label, targets_of(label), FILE_RUN_CAP)
-            restore_tests(layout, saved)
+            try:
+                counted = run_label(label, targets_of(label), FILE_RUN_CAP)
+            finally:
+                restore_tests(layout, saved)
         elif label in ("buggy_1", "buggy_2"):
-            run_label(label, targets_of(label), FILE_RUN_CAP if label == "buggy_1" else TEST_RUN_CAP)
+            counted = run_label(label, targets_of(label), FILE_RUN_CAP if label == "buggy_1" else TEST_RUN_CAP)
         elif label in ("fixed_1", "fixed_2"):
             try:
                 apply_patch(repo, fix)
             except RuntimeError as error:
                 tampered.append(f"{label}: {error}")
                 skipped.append(label)
-                return
+                return True
             try:
-                run_label(label, targets_of(label), TEST_RUN_CAP)
+                counted = run_label(label, targets_of(label), TEST_RUN_CAP)
             finally:
                 try:
                     apply_patch(repo, fix, reverse=True)
@@ -511,7 +555,7 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
                 except RuntimeError as error:
                     tampered.append(f"{label}: {error}")
                     skipped.append(label)
-                    return
+                    return True
             originals: dict[str, bytes] = {}
             comments = decoy_comments(fix.decode("utf-8"), removed=fixed_side)
             for path in instance.fix_files:
@@ -522,7 +566,7 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
                     extra = DECOY + "".join(f"# {line}\n" for line in comments.get(path, []))
                     file.write_bytes(data + (b"" if data.endswith(b"\n") else b"\n") + extra.encode("utf-8"))
             try:
-                run_label(label, targets_of(label), TEST_RUN_CAP)
+                counted = run_label(label, targets_of(label), TEST_RUN_CAP)
             finally:
                 for path, data in originals.items():
                     (repo / path).write_bytes(data)
@@ -532,32 +576,35 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
                     except RuntimeError:
                         restore_files(repo, instance.fix_files)
         check(label)
+        return counted
+
+    def pending(note: str) -> JudgeOutput:
+        """Save what is done and answer complete false: the next call carries on."""
+        progress["runs"] = runs
+        save_progress(judge_dir, progress)
+        return JudgeOutput(
+            recorded=False,
+            changed_files=[item.path for item in changed],
+            non_test_changes=non_test,
+            new_tests=new_list,
+            not_collected=list(progress.get("not_collected", [])),
+            judged_tests=len(new_list),
+            baseline_tests=len(runs.get("baseline", {}).get("outcomes", {})),
+            complete=False,
+            next=note,
+            seconds=round(time.perf_counter() - started, 1),
+        )
 
     if non_test or not new_list:
         # Nothing to judge (or nothing allowed): the record says why, with no run.
         skipped[:] = sorted(set(skipped) | {label for label in RUNS if label not in runs})
     else:
-        if any(label not in runs and label not in skipped for label in FIX_RUNS):
-            try:
-                fetched = fix_of(instance)
-            except RuntimeError as error:
-                # No source answered: nothing is recorded, so no verdict can rest on a run without the fix.
-                progress["runs"] = runs
-                save_progress(judge_dir, progress)
-                return JudgeOutput(
-                    recorded=False,
-                    changed_files=[item.path for item in changed],
-                    non_test_changes=non_test,
-                    new_tests=new_list,
-                    judged_tests=len(new_list),
-                    baseline_tests=len(runs.get("baseline", {}).get("outcomes", {})),
-                    complete=False,
-                    next=f"Could not fetch the upstream fix to judge with ({error}). Nothing was judged: call judge again in a minute.",
-                    seconds=round(time.perf_counter() - started, 1),
-                )
-            fix = fetched.text.encode("utf-8")
-            progress["fix_source"] = fetched.source
-        first = True
+        first = True  # the first piece of work a call does always goes ahead
+
+        def unfinished() -> str:
+            done = [name for name in RUNS if name in runs or name in skipped]
+            return f"Judging is not finished (runs done: {', '.join(done) or 'none'}): call judge again to continue."
+
         for label in RUNS:
             if label in runs or label in skipped:
                 continue
@@ -565,29 +612,44 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
                 skipped.append(label)
                 continue
             cap = FILE_RUN_CAP if label in ("baseline", "buggy_1") else TEST_RUN_CAP
+            if label in FIX_RUNS and not fix:
+                # The fix is fetched in a step of its own, bounded by what is left of this call (and kept in
+                # memory for the next call): its latency never eats a run's time.
+                if not first and remaining() < cap + MARGIN:
+                    return pending(unfinished())
+                try:
+                    fetched = fix_of(instance, deadline=time.monotonic() + max(5.0, remaining() - 5.0))
+                except upstream.OutOfTime:
+                    return pending("Fetching the upstream fix took the rest of this call: call judge again to continue.")
+                except RuntimeError as error:
+                    # No source answered: nothing more is recorded, so no verdict rests on a run without the fix.
+                    return pending(f"Could not fetch the upstream fix to judge with ({error}). Nothing was judged: call judge again in a minute.")
+                fix = fetched.text.encode("utf-8")
+                progress["fix_source"] = fetched.source
+                first = False
             if not first and remaining() < cap + MARGIN:
-                progress["runs"] = runs
-                save_progress(judge_dir, progress)
-                done = [name for name in RUNS if name in runs or name in skipped]
-                return JudgeOutput(
-                    recorded=False,
-                    changed_files=[item.path for item in changed],
-                    non_test_changes=non_test,
-                    new_tests=new_list,
-                    judged_tests=len(new_list),
-                    baseline_tests=len(runs.get("baseline", {}).get("outcomes", {})),
-                    complete=False,
-                    next=f"Judging is not finished (runs done: {', '.join(done) or 'none'}): call judge again to continue.",
-                    seconds=round(time.perf_counter() - started, 1),
-                )
+                return pending(unfinished())
             first = False
             progress["in_progress"] = label
             progress["runs"] = runs
             save_progress(judge_dir, progress)
-            stage(label)
+            counted = stage(label)
             progress["in_progress"] = None
             progress["runs"] = runs
             save_progress(judge_dir, progress)
+            if not counted:
+                return pending(unfinished())
+            if label == "buggy_1" and "collected" not in progress:
+                # A function the runner did not collect is not a test there (a module-level def test_* under
+                # Django's runner, a test method in a class pytest does not collect): left out from here on.
+                missing = uncollected(new_list, runs["buggy_1"])
+                progress["not_collected"] = missing
+                new_list = [test for test in new_list if test not in missing]
+                progress["collected"] = new_list
+                save_progress(judge_dir, progress)
+                if not new_list:
+                    skipped[:] = sorted(set(skipped) | {name for name in RUNS if name not in runs})
+                    break
 
     progress["protected_checks"]["final"] = tree_hash(repo, protected)
     # Files the test runs left outside the test folders (a test that writes into the source tree):
@@ -614,9 +676,12 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
         "changed_files": [asdict(item) for item in changed],
         "non_test_changes": non_test,
         "left_by_runs": left_behind,
+        "restored": progress["restored"],
         "new_tests": new_list,
+        "not_collected": list(progress.get("not_collected", [])),
         "syntax_errors": found["syntax_errors"],
         "modified_existing": found["modified_existing"],
+        "replaced_tests": found["replaced_tests"],
         "static": found["static"],
         "tampered": tampered,
         "runs": runs,
@@ -634,6 +699,7 @@ def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
         changed_files=[item.path for item in changed],
         non_test_changes=non_test,
         new_tests=new_list,
+        not_collected=list(progress.get("not_collected", [])),
         judged_tests=len(new_list),
         baseline_tests=len(runs.get("baseline", {}).get("outcomes", {})),
         complete=True,

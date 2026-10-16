@@ -14,6 +14,8 @@ def summary_problem(summary, max_lines):
     counts = (summary.passed, summary.failed, summary.errors, summary.skipped)
     if any(count < 0 for count in counts) or len(summary.failed_tests) > MAX_FAILED:
         return "counts must be non-negative and failed_tests at most 20 long"
+    if any(path_problem(str(path)) for path in summary.restored):
+        return "a restored file must be a relative path inside the repository"
     return None
 
 

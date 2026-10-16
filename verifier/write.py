@@ -34,6 +34,8 @@ def verify_output(input_value, output_value, workspace):
         return result(False, "a listed test is not in the written file")
     if input_value.run != (output_value.run is not None):
         return result(False, "a run is returned exactly when one was asked for")
+    if not set(output_value.not_collected) <= set(output_value.tests) or (output_value.not_collected and output_value.run is None):
+        return result(False, "not_collected lists some of the new tests, and only after a run")
     if output_value.run is not None:
         problem = summary_problem(output_value.run, 30)
         if problem:

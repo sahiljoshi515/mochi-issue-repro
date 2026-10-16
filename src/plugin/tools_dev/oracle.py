@@ -144,6 +144,10 @@ def outcome_of(outcomes: dict[str, str], test: str) -> set[str]:
     return {value for key, value in outcomes.items() if key == test or key.startswith(test + "[")}
 
 
+def cases_of(outcomes: dict[str, str], test: str) -> dict[str, str]:
+    return {key: value for key, value in outcomes.items() if key == test or key.startswith(test + "[")}
+
+
 def check(row: dict, meta: dict, worker: Path) -> dict:
     """V1-V3 and the gold for one instance."""
     instance = row["instance_id"]
@@ -290,9 +294,17 @@ def check(row: dict, meta: dict, worker: Path) -> dict:
     if whole["collection_errors"]:
         problems.append(f"the module does not collect with the gold: {whole['collection_errors'][:2]}")
     for test in made.tests:
-        if not outcome_of(whole["outcomes"], test) or outcome_of(whole["outcomes"], test) - FAILING or outcome_of(gold_buggy["outcomes"], test) - FAILING:
+        # As the verifier judges a function: the same non-empty set of cases fails in both buggy runs (the
+        # rest pass, as controls), and every case passes with the fix.
+        first_run, second_run = cases_of(whole["outcomes"], test), cases_of(gold_buggy["outcomes"], test)
+        failing_first = {key for key, value in first_run.items() if value in FAILING}
+        if (
+            not failing_first
+            or failing_first != {key for key, value in second_run.items() if value in FAILING}
+            or (set(first_run.values()) | set(second_run.values())) - FAILING - {"passed"}
+        ):
             problems.append(f"{test} does not fail on the buggy commit")
-        if outcome_of(gold_fixed["outcomes"], test) != {"passed"}:
+        if outcome_of(gold_fixed["outcomes"], test) != {"passed"} or set(cases_of(gold_fixed["outcomes"], test)) != set(first_run):
             problems.append(f"{test} does not pass with the fix")
     existing = sorted(collect_test_ids(made.path, base_files.get(made.path) or ""))
     broken = [test for test in existing if outcome_of(whole["outcomes"], base_id(test)) & {"error"} and not outcome_of(buggy_a["outcomes"], base_id(test)) & {"error"}]

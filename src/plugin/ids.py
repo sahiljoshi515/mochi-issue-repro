@@ -7,8 +7,12 @@ import re
 
 # owner__repo-N, the dataset's own form.
 ID = re.compile(r"^([a-z0-9][a-z0-9_.-]*)__([a-z0-9][a-z0-9_.-]*)-([0-9]{1,7})$")
-# https://github.com/owner/repo/pull/N, with or without the scheme, and anything after the number.
-URL = re.compile(r"^(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/pull/([0-9]{1,7})(?:[/?#].*)?$")
+# https://github.com/owner/repo/pull/N, with or without the scheme (any case), its .diff or .patch
+# form, and anything after the number.
+URL = re.compile(
+    r"^(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/pull/([0-9]{1,7})(?:\.diff|\.patch)?(?:[/?#].*)?$",
+    re.IGNORECASE,
+)
 # owner/repo#N
 SHORT = re.compile(r"^([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)#([0-9]{1,7})$")
 MAX_TEXT = 300

@@ -49,6 +49,12 @@ def module_seconds(found: dict) -> float:
     return max(timings.get(key) or 0.0 for key in ("buggy_a_s", "fixed_a_s", "gold_buggy_file_s"))
 
 
+def counted_lines(content: str) -> int:
+    """The gold's added lines as the judge and the verifier count them (git's numstat of the change):
+    every line of the appended or created text, blank ones included."""
+    return content.count("\n") + (0 if content.endswith("\n") or not content else 1)
+
+
 def timed_out(verdict: dict) -> bool:
     return "(timed out)" in str(verdict.get("message") or "")
 
@@ -133,7 +139,7 @@ def main(argv: list[str]) -> int:
             "protected_tree_sha256": found["protected_tree_sha256"],
             "archive_bytes": found["archive_bytes"],
             "limits": LIMITS,
-            "gold": {"path": found["gold"]["path"], "tests": len(found["gold"]["tests"]), "added_lines": found["gold"]["added_lines"], "mode": found["gold"]["mode"]},
+            "gold": {"path": found["gold"]["path"], "tests": len(found["gold"]["tests"]), "added_lines": counted_lines(found["gold"]["content"]), "mode": found["gold"]["mode"]},
             "timings": {**found.get("timings", {}), **({"measured": timing[instance]} if instance in timing else {})},
             "fit": fit,
             "fit_note": note,
