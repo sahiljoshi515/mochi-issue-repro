@@ -11,8 +11,8 @@ from pathlib import Path
 
 from contract import RunSummary, RunTestsInput, RunTestsOutput
 from plugin.catalog import Instance
-from plugin.common import LINE_WIDTH, clean_env, confine, run, scrub, venv_python
-from plugin.repo import Layout, current, restore_protected
+from plugin.common import LINE_WIDTH, clean_env, confine, run, scrub, sha256_file, venv_python
+from plugin.repo import Layout, current, log_call, repo_path, restore_protected
 
 MAX_TARGETS = 20
 MAX_TAIL = 60
@@ -59,13 +59,15 @@ def runner_name(instance: Instance) -> str:
 
 
 def check_target(target: str, repo: Path) -> str:
-    """A test file or a test in it, ``path[::part...]``, existing and inside the repository."""
+    """A test file or a test in it, ``path[::part...]``, existing and inside the repository; its path as
+    a plain posix path relative to the root."""
     if not TARGET.fullmatch(target):
         raise ValueError(f"not a test file or test id: {target!r}")
-    path = target.split("::", 1)[0]
-    if not confine(repo, path).is_file():
+    path, sep, rest = target.partition("::")
+    file = confine(repo, path)
+    if not file.is_file():
         raise FileNotFoundError(f"no such test file: {path!r}")
-    return target
+    return repo_path(repo, file) + sep + rest
 
 
 def run_suite(
@@ -159,14 +161,27 @@ def summarize(instance: Instance, layout: Layout, targets: list[str], found: Out
 
 def run_tests(given: RunTestsInput, workspace: Path) -> RunTestsOutput:
     started = time.perf_counter()
-    instance, layout, _ = current(workspace)
+    instance, layout, job = current(workspace)
     if not 1 <= len(given.tests) <= MAX_TARGETS:
         raise ValueError(f"tests must name 1 to {MAX_TARGETS} test files or tests")
     if not 1 <= given.max_lines <= MAX_TAIL:
         raise ValueError(f"max_lines must be 1 to {MAX_TAIL}")
     targets = [check_target(target.strip(), layout.repo) for target in given.tests]
     timeout = max(10.0, min(RUN_TIMEOUT, BUDGET - (time.perf_counter() - started)))
+    # The files as this run ran them: the verifier holds the module run after the last write to them.
+    files = {path: sha256_file(layout.repo / path) for path in sorted({target.split("::", 1)[0] for target in targets})}
     found = run_suite(instance, layout, targets, timeout=timeout, tail=given.max_lines, label="run")
     # A test may not change the code: what the run changed outside the test folders goes back now.
     summary = summarize(instance, layout, targets, found, restore_protected(layout.repo, instance.test_dirs))
+    log_call(
+        job,
+        "run_tests",
+        {
+            "targets": targets,
+            "files": files,
+            "recorded": found.recorded,
+            "timed_out": found.timed_out,
+            "counts": {"passed": summary.passed, "failed": summary.failed, "errors": summary.errors, "skipped": summary.skipped},
+        },
+    )
     return RunTestsOutput(**{name: getattr(summary, name) for name in RunTestsOutput.__dataclass_fields__})

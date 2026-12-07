@@ -1,0 +1,122 @@
+{
+ "note": "The judge must come after the last write.",
+ "task": "reproduce-issue",
+ "arguments": {
+  "instance": "django__django-16485"
+ },
+ "steps": [
+  {
+   "tool": "start_instance",
+   "arguments": {
+    "instance": "django__django-16485"
+   },
+   "save_as": "start"
+  },
+  {
+   "parallel": [
+    {
+     "tool": "read_file",
+     "arguments": {
+      "path": "django/template/defaultfilters.py",
+      "start_line": 1,
+      "max_lines": 60
+     }
+    },
+    {
+     "tool": "search",
+     "arguments": {
+      "pattern": "\\bdef test",
+      "glob": "tests/template_tests/filter_tests/*.py",
+      "max_hits": 10
+     }
+    },
+    {
+     "tool": "read_file",
+     "arguments": {
+      "path": "tests/template_tests/filter_tests/test_floatformat.py",
+      "start_line": 1,
+      "max_lines": 60
+     }
+    },
+    {
+     "tool": "list_files",
+     "arguments": {
+      "path": "tests/template_tests/filter_tests",
+      "max_entries": 60
+     }
+    }
+   ]
+  },
+  {
+   "tool": "write_test",
+   "arguments": {
+    "path": "tests/template_tests/filter_tests/test_floatformat.py",
+    "mode": "append",
+    "content": "\n\nclass FunctionTestsRepro(SimpleTestCase):\n    def test_zero_values(self):\n        self.assertEqual(floatformat(0, 6), \"0.000000\")\n        self.assertEqual(floatformat(0, 7), \"0.0000000\")\n        self.assertEqual(floatformat(0, 10), \"0.0000000000\")\n        self.assertEqual(\n            floatformat(0.000000000000000000015, 20), \"0.00000000000000000002\"\n        )\n        self.assertEqual(floatformat(\"0.00\", 0), \"0\")\n        self.assertEqual(floatformat(Decimal(\"0.00\"), 0), \"0\")\n",
+    "run": true
+   },
+   "save_as": "written"
+  },
+  {
+   "parallel": [
+    {
+     "tool": "run_tests",
+     "arguments": {
+      "tests": [
+       "tests/template_tests/filter_tests/test_floatformat.py"
+      ],
+      "max_lines": 15
+     },
+     "save_as": "ran"
+    },
+    {
+     "tool": "judge",
+     "arguments": {
+      "instance": "django__django-16485"
+     },
+     "save_as": "judge"
+    }
+   ]
+  },
+  {
+   "tool": "write_test",
+   "arguments": {
+    "path": "tests/template_tests/filter_tests/test_floatformat.py",
+    "mode": "append",
+    "content": "\n\nclass FunctionTestsRepro(SimpleTestCase):\n    def test_zero_values(self):\n        self.assertEqual(floatformat(0, 6), \"0.000000\")\n        self.assertEqual(floatformat(0, 7), \"0.0000000\")\n        self.assertEqual(floatformat(0, 10), \"0.0000000000\")\n        self.assertEqual(\n            floatformat(0.000000000000000000015, 20), \"0.00000000000000000002\"\n        )\n        self.assertEqual(floatformat(\"0.00\", 0), \"0\")\n        self.assertEqual(floatformat(Decimal(\"0.00\"), 0), \"0\")\n\n# written again\n",
+    "run": true
+   },
+   "save_as": "written"
+  },
+  {
+   "parallel": [
+    {
+     "tool": "run_tests",
+     "arguments": {
+      "tests": [
+       "tests/template_tests/filter_tests/test_floatformat.py"
+      ],
+      "max_lines": 15
+     },
+     "save_as": "ran"
+    },
+    {
+     "tool": "submit",
+     "arguments": {
+      "instance": "django__django-16485",
+      "tests": "$ref:written.tests",
+      "files": [
+       "tests/template_tests/filter_tests/test_floatformat.py"
+      ],
+      "claim": "The test calls the code the report describes and asserts the behaviour it expects; the bug makes it fail on the buggy commit."
+     }
+    }
+   ]
+  }
+ ],
+ "answer": "done",
+ "expect": {
+  "valid": false,
+  "message_contains": "judged-after-last-write: write_test ran after the last judge (call 9 after call "
+ }
+}

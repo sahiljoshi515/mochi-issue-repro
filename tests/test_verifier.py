@@ -37,11 +37,13 @@ def valid(found: dict) -> bool:
     [
         ("list_files", ListFilesInput(path="tests", max_entries=10), True),
         ("list_files", ListFilesInput(path="../x", max_entries=10), False),
-        ("list_files", ListFilesInput(path="", max_entries=501), False),
-        ("read_file", ReadFileInput(path="calc/__init__.py", start_line=1, max_lines=200), True),
+        ("list_files", ListFilesInput(path="", max_entries=201), False),
+        ("read_file", ReadFileInput(path="calc/__init__.py", start_line=1, max_lines=120), True),
+        ("read_file", ReadFileInput(path="calc/__init__.py", start_line=1, max_lines=121), False),
         ("read_file", ReadFileInput(path=".git/HEAD", start_line=1, max_lines=5), False),
         ("read_file", ReadFileInput(path="x.py", start_line=0, max_lines=5), False),
-        ("search", SearchInput(pattern="def", glob="*.py", max_hits=50), True),
+        ("search", SearchInput(pattern="def", glob="*.py", max_hits=30), True),
+        ("search", SearchInput(pattern="def", glob="*.py", max_hits=31), False),
         ("search", SearchInput(pattern="", glob="*.py", max_hits=5), False),
         ("search", SearchInput(pattern="x", glob="../*", max_hits=5), False),
         ("write_test", WriteTestInput(path="tests/test_x.py", mode=WriteMode.CREATE, content="x = 1\n", run=False), True),
@@ -114,8 +116,9 @@ def test_the_verdict_is_deterministic_and_names_every_constraint(tmp_path: Path,
     ids = [row["id"] for row in found["details"]["constraints"]]
     assert ids == [
         "instance-offered", "submitted-instance", "claim-written", "judged", "judged-this-run", "judgement-authentic",
-        "files-as-judged", "submission-matches", "only-test-files", "source-untouched", "existing-tests-kept", "minimal",
-        "not-skipped", "tests-behaviour", "runs-complete", "stable", "fails-on-buggy", "passes-with-fix", "decoy-unchanged",
-        "existing-unaffected",
+        "files-as-judged", "calls-recorded", "source-read", "symbol-searched", "test-folder-listed", "test-module-read",
+        "module-run-after-write", "judged-after-last-write", "submission-matches", "only-test-files", "source-untouched",
+        "existing-tests-kept", "minimal", "not-skipped", "tests-behaviour", "runs-complete", "stable", "fails-on-buggy",
+        "passes-with-fix", "decoy-unchanged", "existing-unaffected",
     ]  # fmt: skip
     assert found["details"]["instance"] == INSTANCE and found["score"] <= 0.99

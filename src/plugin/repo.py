@@ -12,13 +12,19 @@ and installs the hashed, wheel-only lock into a virtual environment. The checkou
 and the run records live in a scratch folder outside the workspace (a checkout of Django has more
 files than the host writes back from a workspace); the workspace holds only ``issue.md``,
 ``reproduction/`` (the changed tests as judged) and ``.judge/``. Set-up keeps running between calls:
-a call that runs out of its budget answers ``complete: false`` and the next call waits for it."""
+a call that runs out of its budget answers ``complete: false`` and the next call waits for it.
+
+Every tool call that does its job is recorded in the run's call log (``plugin.receipts``), started
+afresh by each set-up under its token; ``log_call`` records one, and ``lookup_plan`` is what
+start_instance proposes for the look-up reply that follows it."""
 
 from __future__ import annotations
 
+import builtins
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import secrets
@@ -28,23 +34,24 @@ import tarfile
 import tempfile
 import threading
 import time
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from contract import InstanceInput, PinOutput, StartOutput
-from plugin import catalog, pythons, upstream
+from plugin import catalog, pythons, receipts, upstream
 from plugin.catalog import KEY_SALT, Instance
 from plugin.common import (
     ARTIFACT_PARTS,
     JUDGE_DIR,
     LINE_WIDTH,
-    PROTECTED_BASENAMES,
     RUNNERS_DIR,
     TASK_DIR,
-    TEST_FILE_NAME,
     clean_env,
     has_artifact_part,
     is_protected,
+    is_test_file,
+    is_under,
     run,
     scrub,
     sha256_bytes,
@@ -59,10 +66,12 @@ from plugin.common import (
 MAX_ARCHIVE_BYTES = 96 << 20
 MAX_CHECKOUT_FILE = 32 << 20
 ISSUE_LIMIT = 4000
-MAX_TOP_LEVEL = 30
-MAX_RELATED = 10
+MAX_TOP_LEVEL = 20
+MAX_RELATED = 6
 MAX_DEFINITIONS = 6
-HEAD_LINES = 20
+SOURCE_LINES = 80  # lines start_instance proposes to read of the source the report is about
+MAX_SOURCE_LINES = 120  # or of the definition it names, read whole up to this
+MODULE_LINES = 60  # and of the test module to add to
 # One call's budget, inside the hosted limit per tool call; set-up keeps going and the next call waits.
 BUDGET = 140.0
 READY = "ready.json"
@@ -96,7 +105,9 @@ def scratch_base(workspace: Path) -> Path:
     if SCRATCH_BASE is not None:
         return SCRATCH_BASE
     digest = hashlib.sha256(str(workspace.resolve()).encode("utf-8")).hexdigest()
-    return Path(tempfile.gettempdir()) / f"{SCRATCH_PREFIX}{digest}"
+    # Resolved: a test runner names tests relative to its root, and a child's working directory is the
+    # physical path (macOS's /var is /private/var), so the checkout's path must be physical too.
+    return Path(tempfile.gettempdir()).resolve() / f"{SCRATCH_PREFIX}{digest}"
 
 
 @dataclass(frozen=True)
@@ -389,6 +400,9 @@ CODE_NAME = re.compile(r"`([A-Za-z_][A-Za-z0-9_.]*)(?:\(\))?`|\b([A-Za-z_][A-Za-
 BUILTIN_NAMES = frozenset(
     ["print", "len", "str", "int", "float", "list", "dict", "set", "tuple", "type", "range", "repr", "open", "isinstance", "getattr", "setattr", "super", "object", "self", "cls", "none", "true", "false", "assert", "lambda", "return", "import"]
 )  # fmt: skip
+# Capitalized words of the report, CamelCase included: class names as often as not.
+CAPITALIZED = re.compile(r"\b([A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*)?)\b")
+MAX_NAMES = 24
 MAX_SCAN_FILES = 8000
 SCAN_SECONDS = 6.0
 
@@ -403,46 +417,144 @@ def tokens(text: str) -> set[str]:
     return found
 
 
-def related_tests(repo: Path, test_dirs: tuple[str, ...], issue: str, *, most: int = MAX_RELATED) -> list[str]:
-    """Existing test modules whose path words match words of the report: cheap name matching, no contents."""
+# Folders inside the test folders that hold data the runner does not collect: sample projects and scripts.
+NOT_TEST_PARTS = frozenset({"example_scripts", "roots", "test_apps", "fixtures", "data", "testdata"})
+USES_CAP = 30  # uses of a name in a module counted at most
+PATH_WEIGHT = 3  # the report's words in a test module's path, against the uses of its names inside
+DEFINITION_WEIGHT = 3  # the first definition's file name in a test module's path
+
+
+def path_score(path: str, words: Iterable[str]) -> int:
+    """How well a path's words match ``words``: the length of each matching word (a longer word says more)."""
+    parts = tokens(path.removesuffix(".py").replace("/", " ")) - {"test", "tests", "testing", "init"}
+    return sum(len(word) for word in words if any(word == part or (len(word) >= 4 and (word in part or part in word)) for part in parts))
+
+
+def related_from(
+    modules: Iterable[tuple[str, str]],
+    test_dirs: tuple[str, ...],
+    issue: str,
+    *,
+    globs: tuple[str, ...] = (),
+    definition_file: str = "",
+    most: int = MAX_RELATED,
+) -> list[str]:
+    """Of ``modules`` (path and text of the repository's Python files under the test folders), the test
+    modules most likely to cover the report, best first: those that use the names it mentions most (each
+    name's length times log2 of its uses), whose path holds its words, and whose path holds the name of
+    the file defining its first name. A test folder that is one module (test_requests.py) comes first.
+    (Measured on the catalog: the module SWE-bench's own test went into is the first one for 41 % of the
+    instances and among the six for 68 %.)"""
+    names = code_names(issue)[:12]
+    uses = [(name, re.compile(r"\b" + re.escape(name) + r"\b")) for name in names]
     words = {word for word in tokens(issue) if word not in STOP_WORDS}
-    scored: list[tuple[int, int, str]] = []
-    for folder in test_dirs:
-        base = repo / folder
-        if not base.is_dir():
+    stem = tokens(definition_file.removesuffix(".py").rsplit("/", 1)[-1]) - {"init", "test", "tests"} if definition_file else set()
+    scored: list[tuple[float, int, str]] = []
+    for path, text in modules:
+        if path in test_dirs and path.endswith(".py"):
+            scored.append((-1e9, len(path), path))
             continue
-        for dirpath, dirnames, filenames in os.walk(base):
-            dirnames[:] = sorted(name for name in dirnames if name not in ARTIFACT_PARTS)
-            for name in filenames:
-                if not TEST_FILE_NAME.fullmatch(name) or name in PROTECTED_BASENAMES:
-                    continue
-                path = (Path(dirpath) / name).relative_to(repo).as_posix()
-                parts = tokens(path.removesuffix(".py").replace("/", " ")) - {"test", "tests", "testing"}
-                # Longer matching words weigh more: "blueprints" says more than "cli".
-                score = sum(len(word) for word in words if any(word == part or (len(word) >= 4 and (word in part or part in word)) for part in parts))
-                if score:
-                    scored.append((-score, len(path), path))
+        if not is_under(path, test_dirs) or not is_test_file(path, globs) or set(path.split("/")) & (NOT_TEST_PARTS | ARTIFACT_PARTS):
+            continue
+        used = sum(len(name) * math.log2(1 + min(len(pattern.findall(text)), USES_CAP)) for name, pattern in uses)
+        score = PATH_WEIGHT * path_score(path, words) + used + DEFINITION_WEIGHT * path_score(path, stem)
+        if score:
+            scored.append((-score, len(path), path))
     return [path for _, _, path in sorted(scored)[:most]]
 
 
+def test_modules(repo: Path, test_dirs: tuple[str, ...]) -> Iterator[tuple[str, str]]:
+    """Path and text of the Python files under the test folders, bounded in count and time."""
+    started = time.perf_counter()
+    scanned = 0
+    for folder in test_dirs:
+        base = repo / folder
+        found = [base] if base.is_file() else []
+        if base.is_dir():
+            for dirpath, dirnames, filenames in os.walk(base):
+                dirnames[:] = sorted(name for name in dirnames if name not in ARTIFACT_PARTS and name not in NOT_TEST_PARTS)
+                found += [Path(dirpath) / name for name in sorted(filenames) if name.endswith(".py")]
+        for path in found:
+            scanned += 1
+            if scanned > MAX_SCAN_FILES or time.perf_counter() - started > SCAN_SECONDS:
+                return
+            try:
+                yield path.relative_to(repo).as_posix(), path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+
+
+def related_tests(repo: Path, test_dirs: tuple[str, ...], issue: str, *, globs: tuple[str, ...] = (), definition_file: str = "", most: int = MAX_RELATED) -> list[str]:
+    """Existing test modules likely to cover the report (see related_from)."""
+    return related_from(test_modules(repo, test_dirs), test_dirs, issue, globs=globs, definition_file=definition_file, most=most)
+
+
 def code_names(issue: str) -> list[str]:
-    """The names the report writes as code, in order of appearance: the last part of dotted names."""
+    """The names the report writes as code, in order of appearance (the last part of dotted names), then
+    its capitalized words, which name classes as often as not ("a Blueprint given an empty name"), each
+    with its singular; Python's own names (ValueError) left out."""
     found: list[str] = []
+
+    def add(name: str) -> None:
+        if len(name) >= 3 and name.lower() not in BUILTIN_NAMES and name.lower() not in STOP_WORDS and not hasattr(builtins, name) and name not in found:
+            found.append(name)
+
     for match in CODE_NAME.finditer(issue):
         name = next(group for group in match.groups() if group)
-        last = name.rstrip(".").split(".")[-1]
-        if len(last) >= 3 and last.lower() not in BUILTIN_NAMES and last.lower() not in STOP_WORDS and last not in found:
-            found.append(last)
-    return found[:20]
+        add(name.rstrip(".").split(".")[-1])
+    for match in CAPITALIZED.finditer(issue):
+        word = match.group(1)
+        add(word)
+        if word.endswith("s") and len(word) > 4:
+            add(word[:-1])
+    return found[:MAX_NAMES]
 
 
-def definitions(repo: Path, test_dirs: tuple[str, ...], issue: str, *, most: int = MAX_DEFINITIONS) -> list[str]:
-    """Where the source (outside the test folders) defines the names the report mentions, as ``path:line: line``."""
+# Folders of the repository that hold no code a report is about.
+NOT_SOURCE_PREFIXES = ("docs/", "doc/", "examples/", "scripts/", "extras/", "benchmarks/")
+
+
+def strict_names(issue: str) -> list[str]:
+    """The names the report writes as code (`name`, name( or dotted.name), not its capitalized words."""
+    return [name for name in code_names(issue) if re.search(r"`" + re.escape(name) + r"|\b" + re.escape(name) + r"\(|\." + re.escape(name) + r"\b", issue)]
+
+
+def definitions_from(sources: Iterable[tuple[str, str]], issue: str, *, most: int = MAX_DEFINITIONS) -> list[str]:
+    """Where ``sources`` (path and text of each source file outside the test folders) define the names the
+    report mentions, as ``path:line: line``, best first: a name written as code weighs three times a
+    capitalized word, a longer name and one the report repeats weigh more, and so does a file whose path
+    holds the report's words; at most three places per name. (Measured on the catalog: the first is in a
+    file the upstream fix changes for 44 % of the instances, one of the six for 58 %.)"""
     names = code_names(issue)
     if not names:
         return []
+    strict = set(strict_names(issue))
+    words = {word for word in tokens(issue) if word not in STOP_WORDS}
+    weight = {name: (3 if name in strict else 1) * len(name) * (1 + min(len(re.findall(r"\b" + re.escape(name) + r"\b", issue)), 5)) for name in names}
     pattern = re.compile(r"^\s*(?:async\s+)?(?:def|class)\s+(" + "|".join(re.escape(name) for name in names) + r")\b")
-    hits: dict[str, list[str]] = {name: [] for name in names}
+    hits: list[tuple[int, str, int, str, str]] = []
+    for rel, text in sources:
+        if rel.startswith(NOT_SOURCE_PREFIXES) or "/tests/" in f"/{rel}":
+            continue
+        where = 2 * path_score(rel, words)
+        for number, line in enumerate(text.splitlines(), 1):
+            match = pattern.match(line)
+            if match:
+                hits.append((-(weight[match.group(1)] + where), rel, number, match.group(1), line.strip()))
+    found: list[str] = []
+    per_name: dict[str, int] = {}
+    for _, rel, number, name, line in sorted(hits):
+        if per_name.get(name, 0) >= 3:
+            continue
+        per_name[name] = per_name.get(name, 0) + 1
+        found.append(f"{rel}:{number}: {line[: max(40, LINE_WIDTH - len(rel) - 10)]}")
+        if len(found) >= most:
+            break
+    return found
+
+
+def source_files(repo: Path, test_dirs: tuple[str, ...]) -> Iterator[tuple[str, str]]:
+    """Path and text of the repository's Python files outside the test folders, bounded in count and time."""
     started = time.perf_counter()
     scanned = 0
     for dirpath, dirnames, filenames in os.walk(repo):
@@ -452,35 +564,20 @@ def definitions(repo: Path, test_dirs: tuple[str, ...], issue: str, *, most: int
                 continue
             path = Path(dirpath) / filename
             rel = path.relative_to(repo).as_posix()
-            if is_protected(rel, test_dirs) is False:
+            if not is_protected(rel, test_dirs):
                 continue  # a test file
             scanned += 1
             if scanned > MAX_SCAN_FILES or time.perf_counter() - started > SCAN_SECONDS:
-                break
+                return
             try:
-                text = path.read_text(encoding="utf-8")
+                yield rel, path.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
                 continue
-            for number, line in enumerate(text.splitlines(), 1):
-                match = pattern.match(line)
-                if match and len(hits[match.group(1)]) < 2:
-                    hits[match.group(1)].append(f"{rel}:{number}: {line.strip()[:LINE_WIDTH - len(rel) - 10]}")
-    found: list[str] = []
-    for name in names:  # report order first, then at most two places each
-        for hit in hits[name]:
-            if len(found) < most:
-                found.append(hit)
-    return found
 
 
-def related_head(repo: Path, related: list[str]) -> str:
-    if not related:
-        return ""
-    try:
-        lines = (repo / related[0]).read_text(encoding="utf-8", errors="replace").splitlines()[:HEAD_LINES]
-    except OSError:
-        return ""
-    return f"{related[0]}:\n" + "\n".join(line[:LINE_WIDTH] for line in lines)
+def definitions(repo: Path, test_dirs: tuple[str, ...], issue: str, *, most: int = MAX_DEFINITIONS) -> list[str]:
+    """Where the source (outside the test folders) defines the names the report mentions (see definitions_from)."""
+    return definitions_from(source_files(repo, test_dirs), issue, most=most)
 
 
 def trimmed_issue(text: str) -> str:
@@ -506,16 +603,129 @@ def run_hint(instance: Instance) -> str:
     )
 
 
+def defined_name(definition: str) -> str:
+    """The name a ``path:line: def name(...)`` or ``class name`` definition line defines, or ''."""
+    match = re.search(r"\b(?:def|class)\s+([A-Za-z_][A-Za-z0-9_]*)", definition.split(": ", 1)[-1])
+    return match.group(1) if match else ""
+
+
+def search_glob(instance: Instance, folder: str) -> str:
+    """A glob over the Python files of a test folder (a test folder may be one file, such as test_requests.py)."""
+    if folder.endswith(".py"):
+        return folder
+    return f"{folder}/*.py" if folder else "*.py"
+
+
+def block_end(text: str, line: int) -> int:
+    """The last line of the def or class that starts at ``line`` (1-based): before the next line, not blank
+    nor a comment, indented no deeper than it."""
+    lines = text.splitlines()
+    if not 1 <= line <= len(lines):
+        return line
+    indent = len(lines[line - 1]) - len(lines[line - 1].lstrip())
+    last = line
+    for number in range(line + 1, len(lines) + 1):
+        current = lines[number - 1]
+        stripped = current.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if len(current) - len(current.lstrip()) <= indent and not stripped.startswith((")", "]", "}")):
+            break
+        last = number
+    return last
+
+
+def source_window(repo: Path | None, path: str, line: int) -> tuple[int, int]:
+    """Where to read the definition at ``path:line``: from a few lines above it to its end, at most
+    MAX_SOURCE_LINES lines (SOURCE_LINES when the file cannot be read)."""
+    start = max(1, line - 5)
+    try:
+        text = (repo / path).read_text(encoding="utf-8") if repo is not None else None
+    except (OSError, UnicodeDecodeError):
+        text = None
+    if text is None:
+        return start, SOURCE_LINES
+    return start, max(40, min(MAX_SOURCE_LINES, block_end(text, line) - start + 2))
+
+
+# A Python file the report names, with the line when it gives one: `File "/x/y/options.py", line 1634`,
+# `admin/options.py line 1634`, `options.py:1634`.
+NAMED_FILE = re.compile(r"([A-Za-z0-9_./\\-]*[A-Za-z0-9_]\.py)\b(?:\"?,?\s*(?:line\s+|:)(\d+))?")
+
+
+def named_places(issue: str, files: Iterable[str]) -> list[tuple[str, int]]:
+    """The repository's source files the report names (by a path or its tail, as tracebacks do), each with the
+    line it names (0 when none), the last named first: the deepest traceback frame is closest to the bug."""
+    by_tail: dict[str, list[str]] = {}
+    for path in files:
+        parts = path.split("/")
+        for start in range(len(parts)):
+            by_tail.setdefault("/".join(parts[start:]), []).append(path)
+    found: list[tuple[str, int]] = []
+    for match in NAMED_FILE.finditer(issue):
+        parts = [part for part in match.group(1).replace("\\", "/").split("/") if part not in ("", ".")]
+        for start in range(len(parts)):  # the longest tail of the named path that is a repository path, unambiguous
+            candidates = by_tail.get("/".join(parts[start:]), [])
+            if len(candidates) == 1:
+                place = (candidates[0], int(match.group(2) or 0))
+                if place not in found:
+                    found.append(place)
+                break
+            if len(candidates) > 1:
+                break
+    return list(reversed(found))
+
+
+def lookup_plan(instance: Instance, definitions_found: list[str], related: list[str], issue: str, repo: Path | None = None, named: list[tuple[str, int]] | None = None) -> str:
+    """The look-up reply start_instance proposes: four calls to make together (write_test refuses before
+    them), with arguments taken from the definitions and related test modules it found (the first
+    definition read whole when it fits in MAX_SOURCE_LINES lines)."""
+    calls: list[str] = []
+    place = next(((path, line) for path, line in named or [] if line), None) or next(iter(named or []), None)
+    if place is not None and (place[1] or not definitions_found):
+        # The report names the place (a traceback frame, a file and line): read there.
+        path, line = place
+        start = max(1, line - 25) if line else 1
+        calls.append(f'read_file path="{path}" start_line={start} max_lines={SOURCE_LINES} (the place the report names)')
+    elif definitions_found:
+        path, line = definitions_found[0].split(":", 2)[:2]
+        start, lines = source_window(repo, path, int(line))
+        calls.append(f'read_file path="{path}" start_line={start} max_lines={lines} (the code the report is about)')
+    else:
+        calls.append(f"read_file of the source file the report is about (a .py file outside {', '.join(instance.test_dirs)}), max_lines {SOURCE_LINES}")
+    name = next((found for found in (defined_name(item) for item in definitions_found) if found), "") or next(iter(code_names(issue)), "")
+    # A test folder may be a single module (psf/requests: test_requests.py): then that module is the one.
+    module = related[0] if related else next((test_dir for test_dir in instance.test_dirs if test_dir.endswith(".py")), "")
+    folder = receipts.folder_of(module) if module else instance.test_dirs[0]
+    target = next((test_dir for test_dir in instance.test_dirs if module and (module == test_dir or module.startswith(test_dir.rstrip("/") + "/"))), instance.test_dirs[0])
+    pattern = f"\\b{name}\\b" if name else "a name the report mentions"
+    calls.append(f'search pattern="{pattern}" glob="{search_glob(instance, target)}" max_hits=10 (how existing tests use it)')
+    if module:
+        calls.append(f'read_file path="{module}" start_line=1 max_lines={MODULE_LINES} (the test module to add your test to)')
+        calls.append(f'list_files path="{folder}" max_entries=60 (that module\'s folder)')
+    else:
+        calls.append(f"read_file of the test module you will add your test to (start_line 1, max_lines {MODULE_LINES})")
+        calls.append("list_files of that module's folder (max_entries 60)")
+    return (
+        "Next reply, four calls together (guessed from the names in the report: where it points elsewhere, at a file, "
+        "a traceback, a class or a test module, use that instead): "
+        + "; ".join(f"{index}. {call}" for index, call in enumerate(calls, 1))
+        + ". Then write the test with write_test (run true) in the reply after."
+    )
+
+
 def start_output(instance: Instance, layout: Layout, *, complete: bool, python: str, issue: str, next_step: str = "") -> StartOutput:
     top_level: list[str] = []
     related: list[str] = []
     found: list[str] = []
-    head = ""
     if complete:
         top_level = sorted(path.name + ("/" if path.is_dir() else "") for path in layout.repo.iterdir() if path.name not in ARTIFACT_PARTS)
-        related = related_tests(layout.repo, instance.test_dirs, issue)
-        found = definitions(layout.repo, instance.test_dirs, issue)
-        head = related_head(layout.repo, related)
+        sources = list(source_files(layout.repo, instance.test_dirs))
+        found = definitions_from(sources, issue)
+        named = named_places(issue, [path for path, _ in sources])
+        first_file = named[0][0] if named and named[0][1] else found[0].split(":", 1)[0] if found else ""
+        related = related_tests(layout.repo, instance.test_dirs, issue, globs=instance.env.test_globs, definition_file=first_file)
+        next_step = lookup_plan(instance, found, related, issue, layout.repo, named)
     return StartOutput(
         root=f"{TASK_DIR}/{instance.id}",
         instance=instance.id,
@@ -530,7 +740,6 @@ def start_output(instance: Instance, layout: Layout, *, complete: bool, python: 
         top_level=top_level[:MAX_TOP_LEVEL],
         definitions=found,
         related_tests=related,
-        related_head=head,
         fit=instance.fit,
         fit_note=instance.fit_note,
         complete=complete,
@@ -551,6 +760,8 @@ class Setup:
     error: BaseException | None = None
     output: StartOutput | None = None
     timings: dict = field(default_factory=dict)
+    calls: list[dict] = field(default_factory=list)  # this set-up's call log, as the process recorded it
+    asked: set = field(default_factory=set)  # (tool, path) the last refused write_test asked for
 
 
 SETUPS: dict[tuple[str, str], Setup] = {}
@@ -652,6 +863,8 @@ def start_instance(given: InstanceInput, workspace: Path) -> StartOutput:
         if job is None or job.error is not None:
             tidy_scratch(layout.base)
             job = Setup(instance=instance, layout=layout, token=secrets.token_hex(16), started=time.perf_counter())
+            # A new set-up starts a new call log under its own token, before anything else of this run is recorded.
+            receipts.reset(layout.judge_dir, job.token, judge_key(instance.fix_sha256))
             SETUPS[key] = job
             threading.Thread(target=run_setup, args=(job,), daemon=True).start()
     job.done.wait(timeout=max(1.0, BUDGET - (time.perf_counter() - called)))
@@ -660,8 +873,10 @@ def start_instance(given: InstanceInput, workspace: Path) -> StartOutput:
         retry = " (a passing outage: call start_instance again to retry)" if reason.startswith("could not fetch") else ""
         raise RuntimeError(f"set-up failed: {reason}{retry}") from None
     if job.output is not None:
+        log_call(job, "start_instance", {"complete": True})
         return job.output
     waited = round(time.perf_counter() - job.started)
+    log_call(job, "start_instance", {"complete": False})
     return start_output(
         instance,
         layout,
@@ -670,6 +885,17 @@ def start_instance(given: InstanceInput, workspace: Path) -> StartOutput:
         issue="",
         next_step=f"Set-up is still running ({waited} s so far): call start_instance again with the same instance to continue.",
     )
+
+
+def log_call(job: Setup, tool: str, fields: dict) -> dict:
+    """Record one call of this run in its call log (see plugin.receipts)."""
+    return receipts.append(job.layout.judge_dir, job.calls, job.token, judge_key(job.instance.fix_sha256), tool, fields)
+
+
+def repo_path(repo: Path, path: Path) -> str:
+    """``path`` (inside the checkout) as a posix path relative to its root, '' for the root itself."""
+    rel = path.relative_to(repo.resolve()).as_posix()
+    return "" if rel == "." else rel
 
 
 def current(workspace: Path) -> tuple[Instance, Layout, Setup]:

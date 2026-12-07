@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nanoagent-issue-repro"
-version = "0.2.0"
+version = "0.3.0"
 description = "Issue Repro: turn a real bug report into a failing test, checked against the real fix"
 requires-python = ">=3.12"
 dependencies = ["mcp>=1.27,<2", "slimconfig"]

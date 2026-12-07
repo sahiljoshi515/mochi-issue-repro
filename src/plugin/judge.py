@@ -49,6 +49,7 @@ from plugin.repo import (
     git_home,
     git_status,
     judge_key,
+    log_call,
     pristine_bytes,
     protected_paths,
     restore_protected,
@@ -541,9 +542,27 @@ def run_record(targets: list[str], found: Outcomes) -> dict:
 
 
 def judge(given: InstanceInput, workspace: Path) -> JudgeOutput:
+    """Judge the test files as they are now (see the module docstring), and record the call."""
     instance, layout, job = current(workspace)
     if instance.id != catalog.resolve(given.instance):
         raise RuntimeError(f"this run set up {instance.id}, not {given.instance}: a task works on one instance")
+    if not any(call["tool"] == "write_test" for call in job.calls):
+        raise RuntimeError("no test was written in this run: call write_test first, and judge in a later reply, after it answers")
+    answer = judged(instance, layout, job)
+    record = layout.judge_dir / JUDGEMENT
+    log_call(
+        job,
+        "judge",
+        {
+            "complete": answer.complete,
+            "judgement_sha256": sha256_file(record) if answer.complete and record.is_file() else "",
+            "new_tests": list(answer.new_tests),
+        },
+    )
+    return answer
+
+
+def judged(instance: Instance, layout: Layout, job) -> JudgeOutput:
     repo = layout.repo
     judge_dir = layout.judge_dir
     judge_dir.mkdir(parents=True, exist_ok=True)

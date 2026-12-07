@@ -1,5 +1,6 @@
 """The judge and the verdict end to end on the synthetic instance: the gold path is valid with all
-twenty constraints holding, and each adversarial row fails on its own constraint first."""
+twenty-seven constraints holding, and each adversarial row fails on its own constraint first (the call log and its
+completeness constraints are in test_calls.py)."""
 
 from __future__ import annotations
 
@@ -9,18 +10,24 @@ import json
 from pathlib import Path
 
 import pytest
-from synthetic import BUGGY, INSTANCE, TASK, arguments, make_instance, submission
+from synthetic import BUGGY, INSTANCE, TASK, arguments, make_instance, run_module, submission
 
 import verifier
 from contract import WriteMode, WriteTestInput
 from plugin import upstream
 from plugin.files import write_test
-from plugin.judge import judge
+from plugin.judge import judge as judge_tool
 from plugin.repo import judge_key
 
 plugin_judge = importlib.import_module("plugin.judge")
 GOOD = "\n\ndef test_add_sums():\n    assert add(2, 3) == 5\n"
 ADDED = "tests/test_calc.py::test_add_sums"
+
+
+def judge(given, workspace: Path):
+    """Reply 4 as the task makes it: the changed test files run whole (run_tests), then the judge."""
+    run_module(workspace)
+    return judge_tool(given, workspace)
 
 
 def verdict_of(workspace: Path, reference, output) -> dict:
@@ -67,9 +74,10 @@ def test_gold_path_is_valid_and_reveals_no_outcome(tmp_path: Path, monkeypatch) 
     assert judged.baseline_tests == 2 and judged.non_test_changes == []
     assert "passed" not in json.dumps(judged.__dict__) and "failed" not in json.dumps(judged.__dict__)
     assert found["valid"] is True and found["score"] == 1.0, found["message"]
-    assert all(row["ok"] is True for row in found["details"]["constraints"]) and len(found["details"]["constraints"]) == 20
+    assert all(row["ok"] is True for row in found["details"]["constraints"]) and len(found["details"]["constraints"]) == 27
     assert found["details"]["tests"] == [{"name": ADDED, "buggy_1": "failed", "buggy_2": "failed", "fixed_1": "passed", "fixed_2": "passed", "decoy": "failed", "decoy_fixed": "passed", "crash": ["AssertionError"]}]
-    assert found["message"].startswith("All 20 checks hold: 1 new test fails on the buggy commit and passes with the upstream fix in both runs")
+    assert found["message"].startswith("All 27 checks hold: 1 new test fails on the buggy commit and passes with the upstream fix in both runs")
+    assert found["message"].endswith("; 8 tool calls.") and found["details"]["tool_calls"] == 8
     assert "+def test_add_sums" in found["details"]["tests_diff"]
     assert_plain_entries(found)
     # The checkout is back at the buggy commit; the copies the verifier reads are in the workspace.

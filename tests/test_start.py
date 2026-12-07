@@ -23,7 +23,15 @@ def test_set_up_lays_out_the_run(tmp_path: Path, monkeypatch) -> None:
     started = start_instance(arguments(), workspace)  # again: the same answer at once
     assert started.complete and started.instance == INSTANCE and started.root == f"issue-repro/{INSTANCE}"
     assert started.issue == ISSUE.strip() and started.test_dirs == ["tests"] and started.fit == "hosted"
-    assert started.related_tests == ["tests/test_calc.py"] and started.related_head.startswith("tests/test_calc.py:\nfrom calc import add, mul")
+    assert started.related_tests == ["tests/test_calc.py"]
+    assert started.next == (
+        "Next reply, four calls together (guessed from the names in the report: where it points elsewhere, at a file, "
+        "a traceback, a class or a test module, use that instead): "
+        '1. read_file path="calc/__init__.py" start_line=1 max_lines=40 (the code the report is about); '
+        '2. search pattern="\\badd\\b" glob="tests/*.py" max_hits=10 (how existing tests use it); '
+        '3. read_file path="tests/test_calc.py" start_line=1 max_lines=60 (the test module to add your test to); '
+        '4. list_files path="tests" max_entries=60 (that module\'s folder). Then write the test with write_test (run true) in the reply after.'
+    )
     assert started.definitions == ["calc/__init__.py:4: def add(a, b):"]
     assert started.top_level == ["README.md", "calc/", "tests/"]
     ready = json.loads(layout.ready.read_text())

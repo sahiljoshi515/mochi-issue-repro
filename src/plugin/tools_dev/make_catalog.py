@@ -5,9 +5,10 @@
                                                                              # the harness (V4-V6), with fit tags
 
 The fit tag comes from the timing pass (build/harness/fit.json: one case at a time, under
-seatbelt, from a cold cache): "hosted" when the answer key, set-up, a test run and judging take
-at most 60 s of tool time, set-up at most 45 s and judging at most 40 s, each in one call;
-"local" otherwise. An instance whose test modules took more than three quarters of the judge's
+seatbelt, from a cold cache; since 0.3.0 plugin.tools_dev.refit re-tags from the task's reply plan,
+build/harness/fit-v07.json): "hosted" when the answer key, set-up, the look-up, the write's run, the
+whole-module run and judging take at most 60 s of tool time, set-up at most 45 s and judging at most
+40 s, each in one call; "local" otherwise. An instance whose test modules took more than three quarters of the judge's
 whole-file run cap in the oracle is rejected as too slow, as is one whose gold timed out in the
 harness. Every other SWE-bench Verified instance is listed under "rejected" with the plain
 reason, which the plugin and the verifier both show."""
@@ -72,7 +73,7 @@ def fit_of(timing: dict | None) -> tuple[str, str]:
     if not over:
         return "hosted", f"Fits a hosted run: about {tool:.0f} s of tool time measured (set-up {timing['setup_s']:.0f} s, judging {timing['judge_s']:.0f} s)."
     return "local", (
-        f"Local runner only: {'; '.join(over)}, which leaves too little of a hosted run's 180 s for the model. "
+        f"Local runner only: {'; '.join(over)}, which leaves too little of a hosted run's 190 s for the model. "
         "Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600."
     )
 
@@ -149,7 +150,7 @@ def main(argv: list[str]) -> int:
     data = {
         "version": 2,
         "dataset": {"hf_id": "princeton-nlp/SWE-bench_Verified", "revision": meta["revision"], "license": "MIT", "rows": len(load_dataset()), "url": "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified"},
-        "built": {"plugin": "0.2.0", "uv": "0.12.22", "at": time.strftime("%Y-%m-%d"), "platform": "macos-arm64", "provisional": bool(args.provisional)},
+        "built": {"plugin": "0.3.0", "uv": "0.12.22", "at": time.strftime("%Y-%m-%d"), "platform": "macos-arm64", "provisional": bool(args.provisional)},
         "offered": offered,
         "rejected": rejected,
     }

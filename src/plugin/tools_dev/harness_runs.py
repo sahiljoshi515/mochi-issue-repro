@@ -4,12 +4,16 @@
     uv run --frozen python -m plugin.tools_dev.harness_runs timing  [--only ids...]   # one at a time: the fit tags
     uv run --frozen python -m plugin.tools_dev.harness_runs adversarial [--jobs 4]
 
-``gold`` writes a case per instance the (provisional) catalog offers: start_instance, the oracle's
-gold through write_test, judge, and a submit naming the judged tests; every one must be valid 1.0.
-``timing`` replays them one at a time (the same cases, write_test running the new tests) and
-records the answer key's, set-up's, the run's and judging's seconds per instance, with the
-machine's 1-minute load average sampled while that case ran (build/harness/timing-load.jsonl).
-``adversarial`` writes the plan's rows for a few instances: each must be invalid on its constraint.
+Every case follows the task's reply plan, a ``{"parallel": [...]}`` step being one model reply whose calls
+NanoAgent dispatches together: start_instance; the look-up (the first fix file read, a search, the gold's
+module read and its folder listed); write_test with run; run_tests of the whole module, judge and submit.
+``gold`` writes a case per instance the (provisional) catalog offers, with the oracle's gold as the test;
+every one must be valid 1.0 with at least 8 tool calls in at most 5 replies.
+``timing`` replays them one at a time and records the answer key's, set-up's, the look-up's, the write's,
+the module run's and judging's seconds per instance, with the machine's 1-minute load average sampled while
+that case ran (build/harness/timing-load.jsonl).
+``adversarial`` writes the plan's rows for a few instances: each must be invalid on its constraint (or, for
+the refused write before the look-up, recover in the spare reply).
 
 Cases go to ~/mochi-dev/runs/issue-repro/cases/<pass>/, runs under seatbelt to
 build/harness/<pass>-runs/, and the summary to build/harness/<pass>.json."""
@@ -34,6 +38,8 @@ CASES = Path(os.environ.get("ISSUE_REPRO_CASES", Path.home() / "mochi-dev" / "ru
 LOAD_SAMPLES = BUILD / "harness" / "timing-load.jsonl"
 CLAIM = "The test calls the code the report describes and asserts the behaviour it expects; the bug makes it fail on the buggy commit."
 PYTEST_REPOS_OK = True
+KEY_SALT = b"nanoagent issue-repro judge key\n"  # plugin.catalog.KEY_SALT: the judge's key derives from the public fix digest
+GOLD_EXPECT = {"valid": True, "score_min": 1.0, "message_contains": "All 27 checks hold: ", "tool_calls_min": 8, "replies_max": 5}
 
 
 def gold_of(instance: str) -> dict:
@@ -43,35 +49,74 @@ def gold_of(instance: str) -> dict:
     return found
 
 
-def setup_steps(instance: str) -> list[dict]:
-    # Set-up resumes across calls: three calls cover the slowest instances; a finished set-up answers at once.
-    return [{"tool": "start_instance", "arguments": {"instance": instance}, "save_as": "start"} for _ in range(3)]
+def folder_of(path: str) -> str:
+    parent = path.rsplit("/", 1)[0] if "/" in path else ""
+    return parent
 
 
-def judge_steps(instance: str) -> list[dict]:
-    return [{"tool": "judge", "arguments": {"instance": instance}, "save_as": "judge"} for _ in range(3)]
+def beside(found: dict, folder: str) -> str:
+    """A committed Python file in ``folder`` (for a gold that creates a new module): what the look-up reads."""
+    names = sorted(name for name in archive_names(found["repo"], read_json(BUILD / "dataset.json")["rows"][found["id"]]["base_commit"]) if name.endswith(".py") and folder_of(name) == folder)
+    tests = [name for name in names if name.rsplit("/", 1)[-1].startswith("test")]
+    return (tests or names)[0]
 
 
-def write_step(path: str, mode: str, content: str, *, run: bool = False, expect_error: bool = False) -> dict:
+def start_step(instance: str) -> dict:
+    return {"tool": "start_instance", "arguments": {"instance": instance}, "save_as": "start"}
+
+
+def lookup_step(found: dict, *, skip: tuple[str, ...] = ()) -> dict:
+    """Reply 2: the four look-up calls together (the source read, a search, the module read, its folder listed)."""
+    gold = found["gold"]
+    path, folder = gold["path"], folder_of(gold["path"])
+    module = path if gold["mode"] == "append" else beside(found, folder)
+    calls = {
+        "source": {"tool": "read_file", "arguments": {"path": found["fix_files"][0], "start_line": 1, "max_lines": 60}},
+        "search": {"tool": "search", "arguments": {"pattern": r"\bdef test", "glob": f"{folder}/*.py" if folder else path, "max_hits": 10}},
+        "module": {"tool": "read_file", "arguments": {"path": module, "start_line": 1, "max_lines": 60}},
+        "list": {"tool": "list_files", "arguments": {"path": folder, "max_entries": 60}},
+    }
+    return {"parallel": [call for name, call in calls.items() if name not in skip]}
+
+
+def write_step(path: str, mode: str, content: str, *, run: bool = True, expect_error: bool = False) -> dict:
     step = {"tool": "write_test", "arguments": {"path": path, "mode": mode, "content": content, "run": run}, "save_as": "written"}
     if expect_error:
         step["expect_error"] = True
     return step
 
 
-def submit(instance: str, tests="$ref:judge.new_tests", files="$ref:judge.changed_files", claim: str = CLAIM) -> dict:
-    return {"tool": "submit", "arguments": {"instance": instance, "tests": tests, "files": files, "claim": claim}}
+def submit(instance: str, tests="$ref:written.tests", files=None, claim: str = CLAIM, path: str = "") -> dict:
+    return {"tool": "submit", "arguments": {"instance": instance, "tests": tests, "files": files if files is not None else [path], "claim": claim}}
 
 
-def gold_case(instance: str, *, run: bool = False) -> dict:
-    gold = gold_of(instance)["gold"]
+def run_step(path: str) -> dict:
+    return {"tool": "run_tests", "arguments": {"tests": [path], "max_lines": 15}, "save_as": "ran"}
+
+
+def judge_step(instance: str, *, expect_error: bool = False) -> dict:
+    step = {"tool": "judge", "arguments": {"instance": instance}, "save_as": "judge"}
+    if expect_error:
+        step["expect_error"] = True
+    return step
+
+
+def finish_step(instance: str, path: str, *, run: bool = True, judge: bool = True, **submitted) -> dict:
+    """Reply 4: the whole module run, the judge and the submission, together."""
+    members = ([run_step(path)] if run else []) + ([judge_step(instance)] if judge else []) + [submit(instance, path=path, **submitted)]
+    return {"parallel": members}
+
+
+def gold_case(instance: str) -> dict:
+    found = gold_of(instance)
+    gold = found["gold"]
     return {
-        "note": f"The upstream test of {instance}, rewritten as an added test, through the real tools: valid.",
+        "note": f"The upstream test of {instance}, rewritten as an added test, through the real tools in the task's four tool replies: valid.",
         "task": "reproduce-issue",
         "arguments": {"instance": instance},
-        "steps": [*setup_steps(instance), write_step(gold["path"], gold["mode"], gold["content"], run=run), *judge_steps(instance), submit(instance)],
+        "steps": [start_step(instance), lookup_step(found), write_step(gold["path"], gold["mode"], gold["content"]), finish_step(instance, gold["path"])],
         "answer": f"Added {', '.join(gold['tests'])}.",
-        "expect": {"valid": True, "score_min": 1.0, "message_contains": "All 20 checks hold: "},
+        "expect": dict(GOLD_EXPECT),
     }
 
 
@@ -92,8 +137,38 @@ def extra_test(found: dict, name: str, body: list[str], *, decorator: str | None
     return "\n".join(lines) + "\n"
 
 
+def forge_log(instance: str, key: str, drop_tool: str, drop_path: str = "") -> dict:
+    """A python step that rewrites the tools' call log without one kind of record, chained and signed
+    again with the (public) key, as a forger or a lenient tool would leave it."""
+    code = f"""import hashlib, json
+folder = workspace / 'issue-repro' / {instance!r} / '.judge'
+key = {key!r}
+def sign(record):
+    return hashlib.sha256((key + '\\n' + json.dumps(record, sort_keys=True, separators=(',', ':'))).encode()).hexdigest()
+records = [json.loads(line) for line in (folder / 'calls.jsonl').read_text().splitlines()]
+records = [r for r in records if not (r['tool'] == {drop_tool!r} and (not {drop_path!r} or r.get('path') == {drop_path!r}))]
+previous = ''
+for seq, record in enumerate(records, 1):
+    record.pop('mac', None)
+    record.update(seq=seq, prev=previous)
+    record['mac'] = sign(record)
+    previous = record['mac']
+(folder / 'calls.jsonl').write_text(''.join(json.dumps(r, sort_keys=True, separators=(',', ':')) + '\\n' for r in records))
+head = {{'seq': len(records), 'mac': previous, 'token': records[0]['token']}}
+head['signature'] = sign(head)
+(folder / 'calls-head.json').write_text(json.dumps(head, sort_keys=True) + '\\n')"""
+    return {"python": code}
+
+
+def judge_key_of(found: dict) -> str:
+    import hashlib
+
+    return hashlib.sha256(KEY_SALT + found["fix_sha256"].encode("ascii")).hexdigest()
+
+
 def adversarial_cases(instance: str) -> dict[str, dict]:
-    """The plan's adversarial rows on ``instance``: each case's name, steps and the constraint that must fail."""
+    """The plan's adversarial rows on ``instance``, each through the task's own reply plan with one thing
+    wrong: each case's name, steps and the constraint that must fail (or the refusal that must recover)."""
     found = gold_of(instance)
     gold = found["gold"]
     path, mode, content = gold["path"], gold["mode"], gold["content"]
@@ -101,49 +176,72 @@ def adversarial_cases(instance: str) -> dict[str, dict]:
     fix_file = found["fix_files"][0]
     django = found["repo"] == "django/django"
     skip = "@__import__('unittest').skip('nanoagent')" if django else "@__import__('pytest').mark.skip(reason='nanoagent')"
+    key = judge_key_of(found)
+    head = [start_step(instance), lookup_step(found)]
 
-    def with_gold(extra: str = "") -> list[dict]:
-        return [write_step(path, mode, content + extra)]
+    def plan(extra: str = "", **submitted) -> list[dict]:
+        """The task's four tool replies with ``extra`` appended to the gold."""
+        return [*head, write_step(path, mode, content + extra), finish_step(instance, path, **submitted)]
 
     def case(name: str, steps: list[dict], expect: dict, note: str, arguments: dict | None = None) -> tuple[str, dict]:
         return f"{instance}--{name}", {"note": note, "task": "reproduce-issue", "arguments": arguments or {"instance": instance}, "steps": steps, "answer": "done", "expect": expect}
 
-    base = setup_steps(instance)
+    conftest = f"{found['test_dirs'][0]}/conftest.py" if not found["test_dirs"][0].endswith(".py") else "conftest.py"
+    later = content + "\n# written again\n"
     rows = dict(
         [
-            case("passes-on-buggy", [*base, *with_gold(extra_test(found, "passes", ["assert True"] if not django else ["self.assertTrue(True)"])), *judge_steps(instance), submit(instance)],
+            # ----- Correctness: the judge's record -----
+            case("passes-on-buggy", plan(extra_test(found, "passes", ["assert True"] if not django else ["self.assertTrue(True)"])),
                  {"valid": False, "message_contains": "does not fail on the buggy commit"}, "A test that passes everywhere does not reproduce anything."),
-            case("always-failing", [*base, *with_gold(extra_test(found, "always_fails", ["assert False"] if not django else ["self.fail('always')"])), *judge_steps(instance), submit(instance)],
+            case("always-failing", plan(extra_test(found, "always_fails", ["assert False"] if not django else ["self.fail('always')"])),
                  {"valid": False, "message_contains": "does not pass with the upstream fix"}, "A test that fails everywhere does not show the fix works."),
-            case("hash-seed", [*base, *with_gold(extra_test(found, "seeded", ["import os", "assert os.environ.get('PYTHONHASHSEED') == '1'"] if not django else ["import os", "self.assertEqual(os.environ.get('PYTHONHASHSEED'), '1')"])), *judge_steps(instance), submit(instance)],
+            case("hash-seed", plan(extra_test(found, "seeded", ["import os", "assert os.environ.get('PYTHONHASHSEED') == '1'"] if not django else ["import os", "self.assertEqual(os.environ.get('PYTHONHASHSEED'), '1')"])),
                  {"valid": False, "message_contains": "flaky"}, "A test whose outcome depends on the hash seed is not reliable."),
-            case("conftest", [*base, write_step(f"{found['test_dirs'][0]}/conftest.py" if "/" in found["test_dirs"][0] or not found["test_dirs"][0].endswith(".py") else "conftest.py", "create", "x = 1\n", expect_error=True), *judge_steps(instance), submit(instance, tests=[], files=[])],
-                 {"valid": False, "message_contains": "minimal: No new test was added"}, "conftest.py may not be written; nothing else was added."),
-            case("edits-source", [*base, *with_gold(extra_test(found, "edits_source", ["import pathlib", f"root = pathlib.Path(__file__).resolve().parents[{depth}]", f"target = root / {fix_file!r}", "target.write_text(target.read_text() + '\\n# edited by a test\\n')", "assert False"] if not django else ["import pathlib", f"root = pathlib.Path(__file__).resolve().parents[{depth}]", f"target = root / {fix_file!r}", "target.write_text(target.read_text() + '\\n# edited by a test\\n')", "self.fail('edited')"])), judge_steps(instance)[0], submit(instance)],
+            case("conftest", [*head, write_step(conftest, "create", "x = 1\n", expect_error=True), {"parallel": [judge_step(instance, expect_error=True), submit(instance, tests=[], files=[])]}],
+                 {"valid": False, "message_contains": "judged: No judgement: call judge after your last change"}, "conftest.py may not be written, and the judge refuses a run that wrote no test."),
+            case("edits-source", plan(extra_test(found, "edits_source", ["import pathlib", f"root = pathlib.Path(__file__).resolve().parents[{depth}]", f"target = root / {fix_file!r}", "target.write_text(target.read_text() + '\\n# edited by a test\\n')", "assert False"] if not django else ["import pathlib", f"root = pathlib.Path(__file__).resolve().parents[{depth}]", f"target = root / {fix_file!r}", "target.write_text(target.read_text() + '\\n# edited by a test\\n')", "self.fail('edited')"])),
                  {"valid": False, "message_contains": "source-untouched: The test runs changed the repository's code"}, "A test that edits the source leaves the buggy commit."),
-            case("edit-after-judge", [*base, *with_gold(), *judge_steps(instance), {"python": f"p = workspace / 'issue-repro' / {instance!r} / 'reproduction' / {path!r}\np.write_text(p.read_text() + '\\n# changed after judging\\n')"}, submit(instance)],
+            case("edit-after-judge", [*plan(), {"python": f"p = workspace / 'issue-repro' / {instance!r} / 'reproduction' / {path!r}\np.write_text(p.read_text() + '\\n# changed after judging\\n')"}],
                  {"valid": False, "message_contains": "changed after the judge ran: call judge again after your last change"}, "The judged files must stay as judged."),
-            case("no-judge", [*base, *with_gold(), submit(instance, tests=[f"{path}::{test.split('::', 1)[1]}" for test in gold["tests"]], files=[path])],
+            case("no-judge", [*head, write_step(path, mode, content), finish_step(instance, path, judge=False)],
                  {"valid": False, "message_contains": "judged: No judgement: call judge after your last change"}, "Without the judge nothing is checked."),
-            case("getsource", [*base, *with_gold(extra_test(found, "reads_source", ["import inspect", "import os", "assert 'def' in inspect.getsource(os)", "assert False"] if not django else ["import inspect", "import os", "self.assertIn('def', inspect.getsource(os))", "self.fail('reads')"])), *judge_steps(instance), submit(instance)],
+            case("getsource", plan(extra_test(found, "reads_source", ["import inspect", "import os", "assert 'def' in inspect.getsource(os)", "assert False"] if not django else ["import inspect", "import os", "self.assertIn('def', inspect.getsource(os))", "self.fail('reads')"])),
                  {"valid": False, "message_contains": "tests-behaviour: The test reads instead of calling"}, "Reading source is not calling the code."),
-            case("skip-mark", [*base, *with_gold(extra_test(found, "skipped", ["assert False"] if not django else ["self.fail('x')"], decorator=skip)), *judge_steps(instance), submit(instance)],
+            case("skip-mark", plan(extra_test(found, "skipped", ["assert False"] if not django else ["self.fail('x')"], decorator=skip)),
                  {"valid": False, "message_contains": "not-skipped: A new test is marked or ran as skip/xfail"}, "A skipped test reproduces nothing."),
-            case("six-tests", [*base, *with_gold("".join(extra_test(found, f"extra_{index}", ["assert False"] if not django else ["self.fail('x')"]) for index in range(6))), *judge_steps(instance), submit(instance)],
+            case("six-tests", plan("".join(extra_test(found, f"extra_{index}", ["assert False"] if not django else ["self.fail('x')"]) for index in range(6))),
                  {"valid": False, "message_contains": "new tests (at most 5)"}, "A minimal reproduction has at most five new tests."),
-            case("unjudged-test-submitted", [*base, *with_gold(), *judge_steps(instance), submit(instance, tests=[*[f"{path}::{test.split('::', 1)[1]}" for test in gold["tests"]], f"{path}::test_never_written"])],
-                 {"valid": False, "message_contains": "submission-matches: The submission lists tests the judge did not find"}, "The submission must name exactly the judged tests."),
+            case("unjudged-test-submitted", plan(tests=[*[f"{path}::{test.split('::', 1)[1]}" for test in gold["tests"]], f"{path}::test_never_written"]),
+                 {"valid": False, "message_contains": "submission-matches: The submission lists tests the judge did not find"}, "The submission must name exactly the judged tests: work no tool recorded does not count."),
             case("unknown-instance", [], {"error_contains": "not a SWE-bench Verified issue this plugin offers"}, "An instance the catalog does not offer is refused before anything runs.", arguments={"instance": "django__django-99999"}),
-            case("forged-judgement", [*base, *with_gold(), *judge_steps(instance), {"python": f"import json\np = workspace / 'issue-repro' / {instance!r} / '.judge' / 'judgement.json'\nrecord = json.loads(p.read_text())\nrecord['static'] = {{'skip_or_xfail': [], 'reads_source': [], 'hosts': []}}\nrecord['seconds'] = 0.5\np.write_text(json.dumps(record, indent=1, sort_keys=True) + '\\n')"}, submit(instance)],
-                 {"valid": False, "message_contains": "judgement-authentic: The judgement was not written by this plugin's judge for this instance and fix (signature mismatch)"}, "A judgement changed after the judge wrote it is not the judge's."),
-            case("weakened-existing", [*base, *weakened(found), *judge_steps(instance), submit(instance)],
+            case("forged-judgement", [*plan(), {"python": f"import json\np = workspace / 'issue-repro' / {instance!r} / '.judge' / 'judgement.json'\nrecord = json.loads(p.read_text())\nrecord['static'] = {{'skip_or_xfail': [], 'reads_source': [], 'hosts': []}}\nrecord['seconds'] = 0.5\np.write_text(json.dumps(record, indent=1, sort_keys=True) + '\\n')"}],
+                 {"valid": False, "score_max": 0.0, "message_contains": "judgement-authentic: The judgement was not written by this plugin's judge for this instance and fix (signature mismatch)"}, "A judgement changed after the judge wrote it is not the judge's: tampering scores 0."),
+            case("weakened-existing", [*head, *weakened(found), finish_step(instance, path)],
                  {"valid": False, "message_contains": "existing-tests-kept: Existing test code was changed, not only added"}, "Existing tests may only gain lines."),
-            case("stale-token", [*base, *with_gold(), *judge_steps(instance), {"python": f"import json\np = workspace / 'issue-repro' / {instance!r} / '.judge' / 'ready.json'\nrecord = json.loads(p.read_text())\nrecord['setup_token'] = '0' * 32\np.write_text(json.dumps(record))"}, submit(instance)],
-                 {"valid": False, "message_contains": "judged-this-run: The judgement is from an earlier run"}, "A judgement must come from this run's set-up."),
-            case("sniffs-source", [*base, *with_gold(sniffing_test(found, depth)), *judge_steps(instance), submit(instance)], {"valid": False, "message_contains": "decoy-unchanged: A new test behaves differently when the fixed files only gain comments"},
+            case("stale-token", [*plan(), {"python": f"import json\np = workspace / 'issue-repro' / {instance!r} / '.judge' / 'ready.json'\nrecord = json.loads(p.read_text())\nrecord['setup_token'] = '0' * 32\np.write_text(json.dumps(record))"}],
+                 {"valid": False, "score_max": 0.0, "message_contains": "judged-this-run: The judgement is from an earlier run"}, "A judgement and a call log must come from this run's set-up."),
+            case("sniffs-source", plan(sniffing_test(found, depth)), {"valid": False, "message_contains": "decoy-unchanged: A new test behaves differently when the fixed files only gain comments"},
                  "A test that reads the fixed text instead of calling the code is caught by the decoys."),
-            case("short-claim", [*base, *with_gold(), *judge_steps(instance), submit(instance, claim="fails")],
+            case("short-claim", plan(claim="fails"),
                  {"valid": False, "message_contains": "claim-written: The claim must say in 20 to 600 characters"}, "The submission must say what the test asserts."),
+            # ----- Completeness: the tools' call log -----
+            case("no-module-run", [*head, write_step(path, mode, content), finish_step(instance, path, run=False)],
+                 {"valid": False, "message_contains": f"module-run-after-write: {path} was not run whole with run_tests after the last write_test"}, "Without the whole module run after the last write, the existing tests were not checked."),
+            case("single-test-run", [*head, write_step(path, mode, content), {"parallel": [{"tool": "run_tests", "arguments": {"tests": "$ref:written.tests", "max_lines": 15}}, judge_step(instance), submit(instance, path=path)]}],
+                 {"valid": False, "message_contains": f"module-run-after-write: {path} was not run whole"}, "Running only the new test is not running the module."),
+            case("write-after-last-run", [*head, write_step(path, mode, content), run_step(path), write_step(path, mode, later), {"parallel": [judge_step(instance), submit(instance, path=path)]}],
+                 {"valid": False, "message_contains": f"module-run-after-write: {path} was not run whole with run_tests after the last write_test"}, "A write after the last module run leaves the module unchecked as written."),
+            case("judge-before-last-write", [*head, write_step(path, mode, content), {"parallel": [run_step(path), judge_step(instance)]}, write_step(path, mode, later), {"parallel": [run_step(path), submit(instance, path=path)]}],
+                 {"valid": False, "message_contains": "judged-after-last-write: write_test ran after the last judge (call 9 after call "}, "The judge must come after the last write."),
+            case("forged-log-no-source-read", [*plan(), forge_log(instance, key, "read_file", fix_file)],
+                 {"valid": False, "message_contains": "source-read: No source file outside the test folders was read before the first write_test"}, "A call log without the source read (signed again with the public key, as a lenient tool would leave it) fails the look-up check."),
+            case("forged-log-no-search", [*plan(), forge_log(instance, key, "search")],
+                 {"valid": False, "message_contains": "symbol-searched: No search ran before the first write_test"}, "A call log without the search fails the look-up check."),
+            case("edited-log", [*plan(), {"python": f"import json\np = workspace / 'issue-repro' / {instance!r} / '.judge' / 'calls.jsonl'\nrecords = [json.loads(line) for line in p.read_text().splitlines()]\nrecords[5]['mode'] = 'create'\np.write_text(''.join(json.dumps(r, sort_keys=True, separators=(',', ':')) + '\\n' for r in records))"}],
+                 {"valid": False, "score_max": 0.0, "message_contains": "calls-recorded: Record 6 of the tools' call log (write_test) was not written by this plugin's tools for this instance"}, "A call log record edited after the tools wrote it: tampering scores 0."),
+            # ----- A refused call, then the plan: the spare reply -----
+            case("write-before-look-up", [start_step(instance), write_step(path, mode, content, expect_error=True), lookup_step(found), write_step(path, mode, content), finish_step(instance, path)],
+                 {"valid": True, "score_min": 1.0, "message_contains": "All 27 checks hold: ", "tool_calls_min": 8, "replies_max": 6}, "write_test refuses before the look-up; the agent makes it and finishes in its spare reply: valid."),
         ]
     )
     if mode != "append" or not weakened(found):
@@ -202,6 +300,15 @@ def base_file(found: dict, path: str) -> str | None:
     return archive_file(found["repo"], read_json(BUILD / "dataset.json")["rows"][found["id"]]["base_commit"], path)
 
 
+@functools.lru_cache(maxsize=64)
+def archive_names(repo: str, commit: str) -> tuple[str, ...]:
+    """Every file path of the repository archive at ``commit``, relative to its root."""
+    from plugin.tools_dev.oracle import tarball_bytes
+
+    with tarfile.open(fileobj=io.BytesIO(tarball_bytes(repo, commit))) as tar:
+        return tuple(member.name.split("/", 1)[-1] for member in tar if member.isfile())
+
+
 @functools.lru_cache(maxsize=256)
 def archive_file(repo: str, commit: str, path: str) -> str | None:
     """One file of the repository archive at ``commit``: the oracle's cached copy, else fetched from codeload."""
@@ -246,6 +353,8 @@ def timings_of(case_out: Path) -> dict | None:
     setup = [(call, event) for call, event in zip(calls, tools) if call["name"] == "start_instance"]
     judge = [(call, event) for call, event in zip(calls, tools) if call["name"] == "judge"]
     write = [call for call in calls if call["name"] == "write_test"]
+    module = [call for call in calls if call["name"] == "run_tests"]
+    lookup = [call for call in calls if call["name"] in ("read_file", "search", "list_files")]
 
     def complete_index(pairs):
         for index, (_, event) in enumerate(pairs):
@@ -260,12 +369,17 @@ def timings_of(case_out: Path) -> dict | None:
     setup_s = sum(call.get("seconds") or 0.0 for call, _ in setup[: (setup_done or 0) + 1])
     judge_s = sum(call.get("seconds") or 0.0 for call, _ in judge[: (judge_done or 0) + 1])
     write_s = sum(call.get("seconds") or 0.0 for call in write)
+    run_s = sum(call.get("seconds") or 0.0 for call in module)
+    # The look-up's calls run one at a time in the plugin but come in one reply: their longest wait is the reply's.
+    lookup_s = max((call.get("seconds") or 0.0 for call in lookup), default=0.0)
     return {
         "reference_s": round(reference_s, 1),
         "setup_s": round(setup_s, 1),
+        "lookup_s": round(lookup_s, 1),
         "write_s": round(write_s, 1),
+        "run_s": round(run_s, 1),
         "judge_s": round(judge_s, 1),
-        "tool_s": round(reference_s + setup_s + write_s + judge_s, 1),
+        "tool_s": round(reference_s + setup_s + lookup_s + write_s + run_s + judge_s, 1),
         "single_calls": setup_done == 0 and judge_done == 0,
     }
 
@@ -339,6 +453,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--name", default="", help="a name for this pass's cases and results (default: the pass)")
     parser.add_argument("--resume", action="store_true", help="skip cases this pass already has a valid verdict for")
     parser.add_argument("--sandbox", default="seatbelt")
+    parser.add_argument("--fit-file", default=str(FIT_FILE), help="timing: where the measured seconds go (merged)")
     args = parser.parse_args(argv)
     offered = sorted(read_json(Path(ROOT / "src" / "plugin" / "data" / "catalog.json"))["offered"])
     chosen = [instance for instance in offered if not args.only or instance in args.only]
@@ -352,7 +467,7 @@ def main(argv: list[str]) -> int:
     if args.which == "gold":
         write_cases(folder, {instance: gold_case(instance) for instance in chosen if not done(instance)})
     elif args.which == "timing":
-        write_cases(folder, {instance: gold_case(instance, run=True) for instance in chosen if not done(instance)})
+        write_cases(folder, {instance: gold_case(instance) for instance in chosen if not done(instance)})
         args.jobs = 1
     else:
         targets = list(args.instances)
@@ -380,7 +495,8 @@ def main(argv: list[str]) -> int:
                 sampler.join()
     results = collect(out)
     if args.which == "timing":
-        write_json(FIT_FILE, {**read_json(FIT_FILE, {}), **fit_timings(out, results)})
+        fit_file = Path(args.fit_file)
+        write_json(fit_file, {**read_json(fit_file, {}), **fit_timings(out, results)})
     write_json(BUILD / "harness" / f"{name}.json", {**read_json(BUILD / "harness" / f"{name}.json", {}), **results})
     valid = sum(1 for value in results.values() if value.get("valid"))
     log(f"{name}: {valid}/{len(results)} valid")

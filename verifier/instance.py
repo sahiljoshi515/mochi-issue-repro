@@ -15,8 +15,8 @@ from .checks import (
     task_root,
 )
 
-MAX_TOP_LEVEL = 30
-MAX_RELATED = 10
+MAX_TOP_LEVEL = 20
+MAX_RELATED = 6
 MAX_DEFINITIONS = 6
 MAX_ISSUE = 4200
 
@@ -72,8 +72,8 @@ def verify_start_output(input_value, output_value, workspace):
         if not output_value.next.strip():
             return result(False, "an unfinished set-up must say what to do next")
         return result(True, "set-up continues on the next call", complete=False)
-    if output_value.next.strip():
-        return result(False, "a finished set-up has nothing to do next")
+    if not output_value.next.strip():
+        return result(False, "a finished set-up proposes the look-up to make next")
     if len(output_value.top_level) > MAX_TOP_LEVEL or len(output_value.related_tests) > MAX_RELATED or len(output_value.definitions) > MAX_DEFINITIONS:
         return result(False, f"at most {MAX_TOP_LEVEL} top-level entries, {MAX_RELATED} related tests and {MAX_DEFINITIONS} definitions")
     if any(path_problem(path) for path in output_value.related_tests):

@@ -13,7 +13,7 @@ import pytest
 from test_judge import GOOD, run_case
 
 ROOT = Path(__file__).resolve().parents[1]
-KIT = Path.home() / "mochi-dev" / "rushlab" / "nanoagent" / "src" / "nanoagent" / "plugin" / "page" / "kit"
+KIT = Path.home() / "mochi-dev" / "na07" / "nanoagent" / "src" / "nanoagent" / "plugin" / "v0001" / "page" / "kit"
 SHIM = Path.home() / "mochi-dev" / "harness" / "page" / "shim.mjs"
 DRAW = """
 import "./shim.mjs";
@@ -44,6 +44,7 @@ def test_the_checks_list_draws_each_verdict(tmp_path: Path, monkeypatch, content
     held = sum(entry["ok"] is True for entry in entries)
     words = [f"Checks: {held} of {len(entries)} hold", *(entry["constraint"] for entry in entries), *(entry["id"] for entry in entries)]
     words += [entry["message"] for entry in entries if entry["ok"] is not True]
+    words += [f"Tool calls: {verdict['details']['tool_calls']}", *(call.split(" ", 1)[1] for call in verdict["details"]["calls"])]
     for word in words:
         assert word in done.stdout, (word, done.stdout)
     shows_values = any(entry["ok"] is False and None not in (entry["expected"], entry["actual"]) for entry in entries)

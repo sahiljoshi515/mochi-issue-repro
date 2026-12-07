@@ -22,3 +22,4 @@
 .repro-diff .add { color: var(--ok); }
 .repro-diff .del { color: var(--bad); }
 .repro-source { margin: 0; overflow-wrap: anywhere; }
+.repro-calls { margin: 0; padding-left: 26px; display: grid; gap: 2px; font-family: var(--mono, monospace); font-size: 12px; overflow-wrap: anywhere; }

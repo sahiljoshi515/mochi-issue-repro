@@ -20,7 +20,7 @@ from pathlib import Path
 
 from slimconfig import build_output
 
-from contract import InstanceInput, ReproductionOutput
+from contract import InstanceInput, ListFilesInput, ReadFileInput, ReproductionOutput, RunTestsInput, SearchInput
 from plugin import catalog, upstream
 from plugin.common import RUNNERS_DIR, sha256_bytes
 
@@ -208,12 +208,36 @@ def arguments(instance: str = INSTANCE) -> InstanceInput:
     return build_output({"instance": instance}, InstanceInput)
 
 
-def make_instance(tmp_path: Path, monkeypatch, **options):
-    """Install everything and set the instance up as start_instance does; returns (workspace, layout, reference)."""
+def look_up(workspace: Path, module: str = "tests/test_calc.py", folder: str = "tests") -> None:
+    """The look-up reply write_test rests on: the source read, a search, the test module read, its folder listed."""
+    from plugin.files import list_files, read_file, search
+
+    read_file(ReadFileInput(path="calc/__init__.py", start_line=1, max_lines=20), workspace)
+    search(SearchInput(pattern=r"\badd\b", glob="tests/*.py", max_hits=10), workspace)
+    read_file(ReadFileInput(path=module, start_line=1, max_lines=20), workspace)
+    list_files(ListFilesInput(path=folder, max_entries=60), workspace)
+
+
+def run_module(workspace: Path) -> None:
+    """run_tests over every changed test file, whole: what module-run-after-write reads."""
+    from plugin.files import changed_tests
+    from plugin.testing import run_tests
+
+    layout = plugin_repo.layout_of(workspace, INSTANCE)
+    files = changed_tests(layout.repo, ("tests",))
+    if files:
+        run_tests(RunTestsInput(tests=files, max_lines=15), workspace)
+
+
+def make_instance(tmp_path: Path, monkeypatch, *, look: bool = True, **options):
+    """Install everything and set the instance up as start_instance does, then make the look-up (unless
+    ``look`` is false); returns (workspace, layout, reference)."""
     workspace, _ = install(tmp_path, monkeypatch, **options)
     reference = plugin_repo.pin_instance(arguments(), workspace)
     started = plugin_repo.start_instance(arguments(), workspace)
     assert started.complete, started
+    if look:
+        look_up(workspace)
     return workspace, plugin_repo.layout_of(workspace, INSTANCE), reference
 
 

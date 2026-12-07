@@ -1,8 +1,13 @@
-"""The reproduce-issue task's verdict: twenty constraints, checked in order on the judge's signed
-record, the workspace's copies of the judged files and the pinned reference. Each constraint is
-reported as ``{id, constraint, ok, expected, actual, message}``; ``ok`` is None when an earlier
-constraint it rests on did not hold, and its message names that constraint. Valid only when all
-hold; the score is the share that hold, below 1 unless valid.
+"""The reproduce-issue task's verdict: twenty-seven constraints, checked in order on the judge's
+signed record, the tools' signed call log, the workspace's copies of the judged files and the pinned
+reference. Each constraint is reported as ``{id, constraint, ok, expected, actual, message}``; ``ok``
+is None when an earlier constraint it rests on did not hold, and its message names that constraint.
+Valid only when all hold; the score is the share that hold, below 1 unless valid, and 0 when the
+judgement or the call log was not written by the plugin's tools (tampering).
+
+Completeness is read from the call log alone (what the tools recorded, never what the agent says):
+the look-up before the first write (a source read, a search, the folder listed and the module read),
+a run of each changed test file whole after the last write, and the judge after the last write.
 
 The unit is the test function (or method): ``write_test`` and ``judge`` list functions, ``minimal``
 counts them, and a parametrized function is judged as a whole. It reproduces the bug when, in both
@@ -10,7 +15,7 @@ runs on the buggy commit, the same non-empty set of its cases fails or errors an
 (cases that already pass on the buggy commit are controls), and every case passes in both runs with
 the fix. A function may have at most MAX_CASES cases."""
 
-from . import catalog, ids
+from . import calls, catalog, ids
 from .checks import (
     DIFF,
     JUDGEMENT,
@@ -36,6 +41,13 @@ CONSTRAINTS = (
     ("judged-this-run", "The judgement is from this run's set-up"),
     ("judgement-authentic", "The judgement was written by this plugin's judge for this instance and fix"),
     ("files-as-judged", "The test files are as the judge recorded them"),
+    ("calls-recorded", "The tools' call log is intact and from this run"),
+    ("source-read", "Before the first write_test, read_file read the code outside the test folders"),
+    ("symbol-searched", "Before the first write_test, a search ran"),
+    ("test-folder-listed", "Before each test file was first written, list_files listed its folder"),
+    ("test-module-read", "Before each test file was first written, read_file read it (a new file: a module beside it)"),
+    ("module-run-after-write", "After the last write_test, run_tests ran each changed test file whole, as written"),
+    ("judged-after-last-write", "The judgement came after the last write_test and judged the files it wrote"),
     ("submission-matches", "The submission lists exactly the new tests and files the judge found"),
     ("only-test-files", "Only test modules inside the test folders changed"),
     ("source-untouched", "The repository's code stayed at the buggy commit throughout"),
@@ -51,6 +63,8 @@ CONSTRAINTS = (
     ("existing-unaffected", "Existing tests in the changed files keep their outcomes"),
 )
 CLAIM = (20, 600)
+COMPLETENESS = ("source-read", "symbol-searched", "test-folder-listed", "test-module-read", "module-run-after-write", "judged-after-last-write")
+BREACHES = ("judgement-authentic", "calls-recorded")  # tampering: the score is 0
 FAILING = frozenset({"failed", "error"})
 SKIPPED = frozenset({"skipped", "xfailed", "xpassed"})
 FIX_RUNS = ("fixed_1", "fixed_2", "decoy", "decoy_fixed")  # the judge's runs that apply the fix or its lines
@@ -151,7 +165,7 @@ def verify_task(arguments, output, reference, workspace):
             wrong = [row for row in failed if row["ok"] is False]
             first = wrong[0] if wrong else failed[0]
             message = f"{first['id']}: {first['message'].removesuffix('.')}" + (f" (+{len(wrong) - 1} more)" if len(wrong) > 1 else "")
-            score = min(score, 0.99)
+            score = 0.0 if any(row["id"] in BREACHES for row in wrong) else min(score, 0.99)
         return result(valid, message, score=1.0 if valid else round(score, 4), instance=instance, constraints=table, **details)
 
     # 1. The instance is offered and the reference is its pin.
@@ -189,8 +203,13 @@ def verify_task(arguments, output, reference, workspace):
     claim = output.claim.strip() if output is not None else ""
     verdict.add("claim-written", CLAIM[0] <= len(claim) <= CLAIM[1], f"{CLAIM[0]}-{CLAIM[1]} characters", len(claim), f"The claim must say in {CLAIM[0]} to {CLAIM[1]} characters what the test asserts and how the bug makes it fail (it has {len(claim)})")
 
-    # 4. A complete judgement.
+    # 4. A complete judgement. (The call log is read first, so the details show the calls either way.)
     folder = judge_dir(workspace, instance)
+    ready = read_json(folder / READY)
+    token = ready.get("setup_token") if isinstance(ready, dict) else None
+    records, broken = calls.load(workspace, instance, reference.judge_key, token)
+    details["calls"] = [calls.brief(record) for record in records][:60]
+    details["tool_calls"] = len(records)
     raw = (folder / JUDGEMENT).read_bytes() if (folder / JUDGEMENT).is_file() else None
     record = read_json(folder / JUDGEMENT) if raw is not None else None
     finished = isinstance(record, dict) and record.get("version") == VERSION and record.get("complete") is True
@@ -199,8 +218,6 @@ def verify_task(arguments, output, reference, workspace):
         return finish()
 
     # 5. From this run.
-    ready = read_json(folder / READY)
-    token = ready.get("setup_token") if isinstance(ready, dict) else None
     fresh = sha256_bytes(raw) != reference.prior_judgement_sha256 and token is not None and record.get("setup_token") == token
     verdict.add("judged-this-run", fresh, "this run's set-up token", "this run's set-up token" if fresh else "an earlier judgement" if token is not None else "no set-up record", "The judgement is from an earlier run: call start_instance and judge in this run")
 
@@ -253,6 +270,42 @@ def verify_task(arguments, output, reference, workspace):
     verdict.add("files-as-judged", not problems, "the judged files", shown(problems) or "as judged", problems[0] + advice if problems else "")
     if diff is not None:
         details["tests_diff"] = "\n".join(line[:200] for line in diff.decode("utf-8", errors="replace").splitlines()[:DIFF_LINES])
+
+    # 8-14. Completeness, from the tools' call log.
+    if verdict.add("calls-recorded", not broken, "signed by the tools in this run", f"{len(records)} records" if not broken else "not the tools' log", broken):
+        judged_files = [item for item in changed if item.get("exists")]
+        source, searched, listed, read = calls.lookups(records, [(str(item.get("path")), bool(item.get("tracked"))) for item in judged_files], test_dirs)
+        start = calls.first_write(records)
+        earlier = calls.before(records, start) if start is not None else records
+        reads = [str(record.get("path")) for record in earlier if record.get("tool") == "read_file"]
+        verdict.add("source-read", not source, "a source file read before the first write_test", shown(reads) or "none", source[0] + ": read the code the report is about first" if source else "")
+        searches = [record for record in earlier if record.get("tool") == "search"]
+        verdict.add("symbol-searched", not searched, "a search before the first write_test", f"{len(searches)} searches", searched[0] + ": search for the name the report is about first" if searched else "")
+        folders = sorted({calls.folder_of(str(item.get("path"))) for item in judged_files})
+        listings = sorted({str(record.get("path")) for record in records if record.get("tool") == "list_files"})
+        verdict.add("test-folder-listed", not listed, folders, listings, listed[0] if listed else "")
+        verdict.add("test-module-read", not read, [str(item.get("path")) for item in judged_files], sorted(set(reads)) or "none", read[0] if read else "")
+        run_problems = calls.module_runs(records, [str(item.get("path")) for item in judged_files])
+        ran = sorted({str(target) for record in records if record.get("tool") == "run_tests" for target in record.get("targets", [])})
+        verdict.add(
+            "module-run-after-write",
+            not run_problems,
+            [str(item.get("path")) for item in judged_files],
+            ran or "no run_tests",
+            run_problems[0] + ": call run_tests with the whole test file after your last write_test" if run_problems else "",
+        )
+        order = calls.judged_after(records, [(str(item.get("path")), str(item.get("sha256"))) for item in judged_files], sha256_bytes(raw))
+        writes = [record["seq"] for record in records if record.get("tool") == "write_test"]
+        judges = [record["seq"] for record in records if record.get("tool") == "judge" and record.get("complete")]
+        verdict.add(
+            "judged-after-last-write",
+            not order,
+            f"a judge after call {writes[-1]}" if writes else "a judge after the last write_test",
+            f"last judge at call {judges[-1]}" if judges else "no finished judge",
+            order + ": call judge again after your last change" if order.startswith("write_test ran after") else order,
+        )
+    else:
+        verdict.skip(list(COMPLETENESS), "calls-recorded")
 
     # 8. The submission matches the judgement.
     paths = sorted(str(item.get("path")) for item in changed if item.get("exists"))
@@ -455,5 +508,5 @@ def verify_task(arguments, output, reference, workspace):
     passes = "passes" if len(new_tests) == 1 else "pass"
     return finish(
         f"{len(new_tests)} {reproduced} on the buggy commit and {passes} with the upstream fix in both runs; "
-        f"{len(baseline)} existing {'test' if len(baseline) == 1 else 'tests'} unaffected."
+        f"{len(baseline)} existing {'test' if len(baseline) == 1 else 'tests'} unaffected; {len(records)} tool calls."
     )

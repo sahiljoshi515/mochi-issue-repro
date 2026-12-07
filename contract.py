@@ -75,42 +75,35 @@ class StartOutput(Output):
     issue: Annotated[str, "The bug report, cut to 4000 characters (the whole report is in issue.md)"]
     test_dirs: Annotated[list[str], "Folders new tests may go in, relative to the repository root"]
     run_hint: Annotated[str, "How to name tests for run_tests and write_test"]
-    top_level: Annotated[list[str], "The repository's top-level entries, at most 30"]
+    top_level: Annotated[list[str], "The repository's top-level entries, at most 20"]
     definitions: Annotated[list[str], "At most 6 places (path:line: the line) defining names the report mentions"]
-    related_tests: Annotated[list[str], "Existing test modules whose names match words of the report, at most 10: a place to look, nothing more"]
-    related_head: Annotated[str, "The first lines of the first related test module, to see how its tests are written"]
+    related_tests: Annotated[list[str], "Existing test modules whose names match words of the report, at most 6: a place to look, nothing more"]
     fit: Annotated[str, "hosted or local"]
     fit_note: Annotated[str, "Whether a hosted run has the time this instance needs, in plain words"]
     complete: Annotated[bool, "Whether set-up finished; when false, call again with the same instance to continue"]
-    next: Annotated[str, "What to do when complete is false; empty otherwise"]
+    next: Annotated[str, "What to do next: call again while complete is false; once complete, the four look-up calls to make together in your next reply"]
 
 
 @dataclass
 class ListFilesInput(Output):
     path: Annotated[str, "A folder relative to the repository root; '' for the root itself"]
-    max_entries: Annotated[int, "Entries to return, 1 to 500"]
-
-
-@dataclass
-class Entry(Output):
-    name: str
-    kind: Annotated[str, "file or dir"]
-    size: Annotated[int, "Bytes for a file, entries for a folder"]
+    max_entries: Annotated[int, "Entries to return, 1 to 200"]
 
 
 @dataclass
 class ListFilesOutput(Output):
-    path: str
-    entries: list[Entry]
+    path: Annotated[str, "The folder listed, relative to the repository root ('' for the root)"]
+    entries: Annotated[list[str], "Its entries, folders first, each folder's name ending in /"]
     total: int
     truncated: bool
+    next: Annotated[str, "Once the look-up write_test needs is done, that it is time to write the test; empty before"]
 
 
 @dataclass
 class ReadFileInput(Output):
     path: Annotated[str, PATH]
     start_line: Annotated[int, "The first line to return, from 1"]
-    max_lines: Annotated[int, "Lines to return, 1 to 200"]
+    max_lines: Annotated[int, "Lines to return, 1 to 120"]
 
 
 @dataclass
@@ -121,6 +114,7 @@ class ReadFileOutput(Output):
     total_lines: int
     content: Annotated[str, "The lines start_line to end_line"]
     truncated: Annotated[bool, "Whether lines after end_line exist"]
+    next: Annotated[str, "Once the look-up write_test needs is done, that it is time to write the test; empty before"]
 
 
 @dataclass
@@ -131,18 +125,12 @@ class SearchInput(Output):
 
 
 @dataclass
-class Hit(Output):
-    path: str
-    line: int
-    text: str
-
-
-@dataclass
 class SearchOutput(Output):
     pattern: str
-    hits: list[Hit]
+    hits: Annotated[list[str], "Matching lines as path:line: text"]
     total: Annotated[int, "Hits found, up to 1000"]
     truncated: bool
+    next: Annotated[str, "Once the look-up write_test needs is done, that it is time to write the test; empty before"]
 
 
 @dataclass
@@ -162,7 +150,10 @@ class RunSummary(Output):
 @dataclass
 class WriteTestInput(Output):
     path: Annotated[str, "A test file inside a test folder: test*.py or tests.py; never conftest.py, __init__.py or configuration"]
-    mode: Annotated[WriteMode, "create a new file, append to an existing file, or replace it whole"]
+    mode: Annotated[
+        WriteMode,
+        "create: a new file; append: the module as committed with content added at its end (replacing what an earlier write_test appended to it); replace: the whole file",
+    ]
     content: Annotated[str, "Python source, at most 64 KB"]
     run: Annotated[bool, "Run the file's new tests on the buggy checkout right after writing"]
 
@@ -175,6 +166,7 @@ class WriteTestOutput(Output):
     tests: Annotated[list[str], "The file's new test functions, as test ids (path::Class::name)"]
     run: Annotated[RunSummary | None, "The run of those tests on the buggy checkout, when run was true"]
     not_collected: Annotated[list[str], "Of those, the ones the run did not collect, so they are not tests there (empty unless run was true)"]
+    next: Annotated[str, "What to do next, from what the run showed"]
 
 
 @dataclass

@@ -13,10 +13,20 @@ import pytest
 from slimconfig import build_output
 
 import verifier
-from contract import InstanceInput, ReproductionOutput, WriteMode, WriteTestInput
+from contract import (
+    InstanceInput,
+    ListFilesInput,
+    ReadFileInput,
+    ReproductionOutput,
+    RunTestsInput,
+    SearchInput,
+    WriteMode,
+    WriteTestInput,
+)
 from plugin import catalog, upstream
-from plugin.files import write_test
+from plugin.files import list_files, read_file, search, write_test
 from plugin.judge import judge
+from plugin.testing import run_tests
 
 plugin_repo = importlib.import_module("plugin.repo")
 INSTANCE = "pallets__flask-5014"
@@ -41,8 +51,16 @@ def test_flask_5014_end_to_end(tmp_path: Path, monkeypatch) -> None:
             break
         started = plugin_repo.start_instance(given, workspace)
     assert started.complete and started.instance == INSTANCE and "Blueprint" in started.issue
+    assert started.related_tests[0] == "tests/test_blueprints.py" and started.definitions[0].startswith("src/flask/blueprints.py:")
+    # The look-up the task's reply 2 makes, then the write, the module run and the judge.
+    read_file(build_output({"path": "src/flask/blueprints.py", "start_line": 112, "max_lines": 80}, ReadFileInput), workspace)
+    search(build_output({"pattern": r"\bBlueprint\b", "glob": "tests/*.py", "max_hits": 10}, SearchInput), workspace)
+    read_file(build_output({"path": "tests/test_blueprints.py", "start_line": 1, "max_lines": 60}, ReadFileInput), workspace)
+    list_files(build_output({"path": "tests", "max_entries": 60}, ListFilesInput), workspace)
     made = write_test(WriteTestInput(path="tests/test_blueprints.py", mode=WriteMode.APPEND, content=GOLD, run=True), workspace)
     assert made.run.failed == 1 and made.tests == ["tests/test_blueprints.py::test_empty_name_not_allowed"]
+    ran = run_tests(build_output({"tests": ["tests/test_blueprints.py"], "max_lines": 15}, RunTestsInput), workspace)
+    assert ran.failed == 1 and ran.passed > 50
     judged = judge(given, workspace)
     assert judged.complete and judged.new_tests == made.tests
     output = build_output({"instance": INSTANCE, "tests": judged.new_tests, "files": judged.changed_files, "claim": "Blueprint('', __name__) must raise ValueError; on the buggy commit it does not."}, ReproductionOutput)

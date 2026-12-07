@@ -1,6 +1,7 @@
 // How this plugin's page draws the reproduce-issue task's output, a ReproductionOutput: the issue and
-// the agent's claim, then the verdict's own record (verdict.details): the twenty checks, each new test's
-// outcome in every judged run, the test diff, and where the bug report and the fix came from.
+// the agent's claim, then the verdict's own record (verdict.details): the twenty-seven checks, the tool
+// calls the plugin's tools recorded (in the order they ran), each new test's outcome in every judged run,
+// the test diff, and where the bug report and the fix came from.
 import { dataTable, disclosure, h, icon, plural, statusPill } from "./kit/components.js";
 
 const RUNS = [
@@ -73,6 +74,17 @@ function checksList(verdict) {
   );
 }
 
+/** The tool calls as the tools recorded them in the run's call log, in the order they ran ("read_file x:1-60"). */
+function callsList(details) {
+  const calls = Array.isArray(details?.calls) ? details.calls : [];
+  if (!calls.length) return null;
+  const total = Number.isInteger(details.tool_calls) ? details.tool_calls : calls.length;
+  return disclosure(
+    { summary: `Tool calls: ${total}`, hint: "as the plugin's tools recorded them" },
+    h("ol", { class: "repro-calls" }, calls.map((text) => h("li", { text: String(text).replace(/^\d+ /, "") }))),
+  );
+}
+
 function testsTable(tests) {
   return dataTable({
     caption: "New tests in every judged run",
@@ -125,6 +137,7 @@ function reproduction(output, { verdict } = {}) {
     h("p", { class: "repro-claim", text: output.claim }),
     h("p", { class: "small-text" }, `${plural(output.tests.length, "new test")} in ${output.files.join(", ") || "no file"}.`),
     checksList(verdict),
+    callsList(details),
     tests.length ? testsTable(tests) : null,
     details.tests_diff ? disclosure({ summary: "The test as judged" }, diffView(details.tests_diff)) : null,
     provenance(details),

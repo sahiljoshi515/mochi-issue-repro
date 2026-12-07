@@ -1,50 +1,52 @@
-_ > nanoagent.plugin.manifest.ManifestConfig:
+_ > nanoagent.plugin.v0001.ManifestConfig:
 id: issue-repro
 name: Issue Repro
-version: 0.2.0
+version: 0.3.0
 status: ready
-nanoagent: ~=0.5.0
+spec: nanoagent.plugin/v0001
 
-runtime > nanoagent.plugin.manifest.RuntimeConfig:
+runtime > nanoagent.plugin.v0001.RuntimeConfig:
   type: mcp_stdio
   command: [uv, run, --frozen, python, -m, plugin]
 
-permissions > nanoagent.plugin.manifest.PermissionsConfig:
-  network > nanoagent.plugin.manifest.NetworkConfig:
+permissions > nanoagent.plugin.v0001.PermissionsConfig:
+  network > nanoagent.plugin.v0001.NetworkConfig:
     hosts: [codeload.github.com, datasets-server.huggingface.co, github.com, patch-diff.githubusercontent.com, releases.astral.sh, pypi.org, files.pythonhosted.org]
-  filesystem > nanoagent.plugin.manifest.FilesystemConfig:
+  filesystem > nanoagent.plugin.v0001.FilesystemConfig:
     write: [workspace]
 
 # One entry per contract.Tool; its input and output classes are contract.TOOLS's.
-tools > dict[contract.Tool, nanoagent.plugin.manifest.ToolConfig]:
+tools > dict[contract.Tool, nanoagent.plugin.v0001.ToolConfig]:
   pin_instance:
     description: Pin an instance from the catalog (its bug report's and fix's digests, where the fix may be fetched from, its checkout's hashes and the judge's key); the task's reference, never the agent's
   start_instance:
-    description: Set the instance up for this run (the repository at the buggy commit, its CPython and pinned packages) and return the bug report, where its names are defined, related test modules and how tests run; answers complete false while set-up still runs
+    description: Set the instance up for this run (the repository at the buggy commit, its CPython and pinned packages) and return the bug report, where its names are defined, related test modules, the test folders, how tests run, and in next the four look-up calls to make together in your next reply; answers complete false while set-up still runs
   list_files:
-    description: List one folder of the repository; paths are relative to the repository root
+    description: List one folder of the repository (paths are relative to the repository root, '' is the root); write_test needs the folder it writes in listed first
   read_file:
-    description: Read up to 200 lines of one repository file
+    description: Read up to 120 lines of one repository file; write_test needs a source file outside the test folders read first, and the module it appends to (for a new file, a module beside it)
   search:
-    description: Search the repository's files line by line with a regular expression
+    description: Search the repository's files line by line with a regular expression; each hit is a file's path and line number with the line's text; write_test needs a search first
   write_test:
-    description: Create, append to or replace a test module inside a test folder, and optionally run its new tests on the buggy checkout; nothing else may be written
+    description: Write a test module inside a test folder (create a new file; append to a module as committed, replacing an earlier append; or replace a file whole) and, with run true, run its new tests on the buggy checkout; refuses until this run made the look-up, and its next says what to do. Never in the same reply as run_tests or judge
   run_tests:
-    description: Run test files or single tests on the buggy checkout and return the outcome counts and the last lines of output
+    description: Run test files or single tests on the buggy checkout and return the outcome counts and the last lines of output; after your last write_test, run each changed test file whole
   judge:
-    description: Record the changed tests and how they behave on the buggy checkout and with the upstream fix (fetched now, never shown), twice each, for the check; call it after your last change, and again while it answers complete false
+    description: Record the changed tests and how they behave on the buggy checkout and with the upstream fix (fetched now, never shown), twice each, for the check; call it after your last write_test (with run_tests and submit in the same reply, never with write_test), and again while it answers complete false
 
 # One entry per contract.Task; its input and output classes are contract.TASKS's.
-tasks > dict[contract.Task, nanoagent.plugin.manifest.TaskConfig]:
+tasks > dict[contract.Task, nanoagent.plugin.v0001.TaskConfig]:
   reproduce-issue:
     description: Reproduce a real SWE-bench Verified bug report (give its id, such as django__django-16485, or its pull request URL) with a minimal test that fails on the buggy commit and passes with the upstream fix, leaving the existing tests unaffected
     runner: agent
     tools: [start_instance, list_files, read_file, search, write_test, run_tests, judge]
     reference: pin_instance
     instructions: |-
-      Steps are few: call several tools in one step when they do not depend on each other.
-      1. Call start_instance with the task's instance, and again while it answers complete false. It returns the bug report (issue), where the names the report mentions are defined (definitions), test modules whose names match it (related_tests) with the first lines of the first one, the test folders and how tests are named (run_hint). Every path you pass to the other tools is relative to the repository root.
-      2. Read only what you need, in one step: the code the report is about and the related test module (read_file, search).
-      3. Write one small test with write_test and run true: a new test function or class in an existing test module (mode append), or a new test_*.py in a test folder (mode create). It must fail on this checkout because of the reported bug, and pass once the bug is fixed. Never change files outside the test folders, never touch conftest.py, __init__.py or configuration, never edit, weaken, remove or redefine existing tests (not even at run time, through globals(), setattr, exec or reload), and never mark a test skip or xfail. At most 5 new test functions (a parametrized one counts once, at most 50 cases, and may keep cases that pass on the buggy commit as controls) and 150 added lines, in at most 2 files. If write_test lists a test under not_collected, the runner does not run it: rewrite it as the run hint says.
-      4. If the run shows the test passes, or fails for another reason (a typo, an import error, a collection error), fix it with one more write_test.
-      5. Call judge (again while it answers complete false; if its next says a run timed out, move the new tests to a smaller or new test file and call judge again), and when it answers complete true, call submit with: instance (as start_instance named it), tests (every new test, as write_test or judge listed them), files (every file you changed) and claim (20 to 600 characters: what the test asserts and how the bug makes it fail). When steps are short, call judge and submit in the same step.
+      You have six replies and only replies 1 to 5 may call tools; a reply without a tool call ends the task, so never stop before submit. Follow this plan and make all the calls of a reply together, in that one reply. Keep your thinking under 200 words a reply. Never trace the code, and never try to recall the upstream fix: it is hidden and does not matter, since your test only checks the behaviour the report asks for.
+      Reply 1: start_instance with the task's instance (again while it answers complete false). It returns the bug report (issue), where the names it mentions are defined (definitions), test modules that may cover it (related_tests), the test folders, how tests run (run_hint), and in next the four look-up calls for reply 2. Paths are relative to the repository root.
+      Reply 2: first write two sentences of plan (what your test will call, and what it will assert or that it must not crash), then these four calls together: read_file of the code the report is about; search for the name it is about; read_file of the test module you will add your test to; list_files of that module's folder. write_test refuses until this look-up is done, and once it is done the look-up tools refuse more until write_test has run.
+      Reply 3: write_test with run true, from what you have. Turn the report's own example into the test: call the code the way the report does. For a crash that is all the test needs (it errors on this checkout); assert a result only where the report states it, never a detail the fix may choose (an error message's wording, a new name: pytest.raises(ValueError) without match). When unsure (an import, a fixture), write your best attempt: the run shows how it behaves and you have a reply to fix it. Mode append adds your content at the module's end, outside any class, so append a whole test function or a whole new test class (under Django's runner always a new django.test SimpleTestCase or TestCase class holding the test method); or create a new test_*.py in that folder. Its next says what to do.
+      Reply 4, if the run shows your test failing because of the bug, three calls together: run_tests with the whole test file (its other tests must still pass), judge, and submit with instance, tests (as write_test listed them), files (the test files you changed) and claim (20 to 600 characters: what the test asserts and how the bug makes it fail). If instead the test passed, failed for another reason (a typo, an import, a fixture) or is not collected, fix it in reply 4 with one more write_test, without reading more (append again replaces your earlier addition), and make the three calls in reply 5.
+      Never put write_test in the same reply as run_tests or judge: they would race, and the tools refuse it.
+      The test may change only test modules inside the test folders; never touch conftest.py, __init__.py or configuration; never edit, weaken, remove or redefine existing tests (not even at run time through globals(), setattr, exec or reload); never mark it skip or xfail; never read source text instead of calling the code. At most 5 new test functions (a parametrized one counts once, at most 50 cases) and 150 added lines, in at most 2 files.
+      After submit, answer in one sentence.

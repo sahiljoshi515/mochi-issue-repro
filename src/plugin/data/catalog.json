@@ -4,6 +4,12 @@
   "platform": "macos-arm64",
   "plugin": "0.2.0",
   "provisional": false,
+  "refit": {
+   "at": "2026-12-07",
+   "hosted": 276,
+   "plugin": "0.3.0",
+   "timings": "fit-v07.json"
+  },
   "uv": "0.12.22"
  },
  "dataset": {
@@ -21,7 +27,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 27 s of tool time measured (set-up 14 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 19 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/compiler.py",
@@ -100,7 +106,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 13 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 18 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/aggregates.py"
@@ -178,7 +184,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 11 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 18 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/conf/global_settings.py"
@@ -256,7 +262,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 13 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 20 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/postgresql/client.py"
@@ -334,7 +340,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 11 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 15 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/dateparse.py"
@@ -412,7 +418,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 25 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 18 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/options.py"
@@ -490,7 +496,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 33 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 18 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/auth/validators.py"
@@ -567,7 +573,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 12 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 37 s of tool time measured (set-up 18 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/template/engine.py"
@@ -644,7 +650,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 16 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/http/response.py"
@@ -721,7 +727,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 12 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 18 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/mysql/operations.py",
@@ -801,7 +807,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 18 s, judging 11 s).",
+   "fit_note": "Fits a hosted run: about 52 s of tool time measured (set-up 18 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/options.py"
@@ -879,7 +885,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 13 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/models.py"
@@ -956,7 +962,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 13 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/deletion.py"
@@ -1033,7 +1039,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 14 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 17 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/numberformat.py"
@@ -1110,7 +1116,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 15 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/postgresql/client.py"
@@ -1187,7 +1193,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/query.py"
@@ -1264,7 +1270,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 14 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/html.py"
@@ -1354,7 +1360,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 14 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 50 s of tool time measured (set-up 14 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/core/management/base.py"
@@ -1431,7 +1437,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 22 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/query.py"
@@ -1509,7 +1515,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 17 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/urls/base.py",
@@ -1587,7 +1593,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 13 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/filters.py",
@@ -1667,7 +1673,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 51 s of tool time measured (set-up 20 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/models.py"
@@ -1744,7 +1750,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 20 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/compiler.py"
@@ -1821,7 +1827,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/checks.py"
@@ -1898,7 +1904,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 12 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/aggregates.py"
@@ -1975,7 +1981,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 10 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 53 s of tool time measured (set-up 18 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admindocs/utils.py"
@@ -2052,7 +2058,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 12 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/__init__.py",
@@ -2131,7 +2137,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 12 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/autodetector.py"
@@ -2209,7 +2215,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 48 s of tool time measured (set-up 18 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/auth/forms.py"
@@ -2287,7 +2293,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 15 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/serializer.py"
@@ -2365,7 +2371,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 53 s of tool time measured (set-up 42 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/base.py"
@@ -2443,7 +2449,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 13 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/http.py"
@@ -2521,7 +2527,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 17 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/fields.py"
@@ -2599,7 +2605,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 13 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/utils.py",
@@ -2677,7 +2683,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 17 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/query.py"
@@ -2754,7 +2760,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 18 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/enums.py"
@@ -2831,7 +2837,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 13 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/__init__.py"
@@ -2908,7 +2914,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/ddl_references.py"
@@ -2985,7 +2991,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/query.py"
@@ -3062,7 +3068,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 17 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/options.py"
@@ -3139,7 +3145,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 13 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/widgets.py"
@@ -3217,7 +3223,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 41 s of tool time measured (set-up 13 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/base.py"
@@ -3294,7 +3300,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 41 s of tool time measured (set-up 12 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/widgets.py"
@@ -3372,7 +3378,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 12 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/enums.py"
@@ -3449,7 +3455,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 12 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/utils.py"
@@ -3526,7 +3532,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 16 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/base.py",
@@ -3606,7 +3612,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 16 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/conf/global_settings.py"
@@ -3683,7 +3689,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 12 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 17 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/options.py"
@@ -3760,7 +3766,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/core/management/commands/flush.py",
@@ -3839,7 +3845,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 17 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/autodetector.py"
@@ -3917,7 +3923,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 15 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/base.py"
@@ -3994,7 +4000,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 12 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/compiler.py"
@@ -4072,7 +4078,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 54 s of tool time measured (set-up 22 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/expressions.py"
@@ -4150,7 +4156,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 18 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 53 s of tool time measured (set-up 20 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/__init__.py"
@@ -4228,7 +4234,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 13 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 18 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/related.py"
@@ -4305,7 +4311,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 22 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/base/operations.py",
@@ -4386,7 +4392,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 12 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 14 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/expressions.py"
@@ -4463,7 +4469,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 12 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 24 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/query.py"
@@ -4540,7 +4546,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 23 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/messages/storage/cookie.py",
@@ -4621,7 +4627,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 15 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/core/validators.py",
@@ -4699,7 +4705,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 10 s, judging 13 s).",
+   "fit_note": "Fits a hosted run: about 52 s of tool time measured (set-up 16 s, judging 22 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/views/generic/base.py"
@@ -4776,7 +4782,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 13 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 53 s of tool time measured (set-up 17 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/files.py"
@@ -4853,7 +4859,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 12 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 52 s of tool time measured (set-up 19 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/json.py"
@@ -4930,7 +4936,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 56 s of tool time measured (set-up 21 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/functions/datetime.py"
@@ -5007,7 +5013,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 24 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/__init__.py"
@@ -5084,7 +5090,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 15 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/query.py"
@@ -5161,7 +5167,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 43 s of tool time measured (set-up 20 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/core/files/locks.py"
@@ -5238,7 +5244,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 56 s of tool time measured (set-up 21 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/query.py"
@@ -5315,7 +5321,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 16 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/utils.py",
@@ -5394,7 +5400,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 54 s of tool time measured (set-up 40 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 56 s of tool time measured (set-up 18 s, judging 14 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/views/debug.py"
@@ -5471,7 +5477,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 51 s of tool time measured (set-up 21 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/auth/checks.py"
@@ -5548,7 +5554,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 50 s of tool time measured (set-up 18 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/functions/math.py"
@@ -5625,7 +5631,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 33 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 16 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/query.py"
@@ -5702,7 +5708,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 12 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 17 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/dateformat.py"
@@ -5779,7 +5785,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 49 s of tool time measured (set-up 20 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/auth/forms.py"
@@ -5856,7 +5862,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/operations/models.py"
@@ -5933,7 +5939,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 12 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/functional.py"
@@ -6011,7 +6017,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 43 s of tool time measured (set-up 16 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/core/handlers/base.py"
@@ -6088,7 +6094,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/loader.py"
@@ -6165,7 +6171,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 49 s of tool time measured (set-up 19 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/sqlite3/base.py"
@@ -6242,7 +6248,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 15 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/base.py"
@@ -6320,7 +6326,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 13 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/models.py"
@@ -6398,7 +6404,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 14 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/query_utils.py"
@@ -6475,7 +6481,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 48 s of tool time measured (set-up 19 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/boundfield.py"
@@ -6553,7 +6559,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 41 s of tool time measured (set-up 12 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/datastructures.py"
@@ -6630,7 +6636,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 15 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/compiler.py"
@@ -6707,7 +6713,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/query_utils.py"
@@ -6786,7 +6792,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 51 s of tool time measured (set-up 18 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/urls/resolvers.py"
@@ -6863,7 +6869,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 53 s of tool time measured (set-up 21 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/base/operations.py",
@@ -6941,7 +6947,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 16 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/__init__.py"
@@ -7019,7 +7025,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 15 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/base/client.py",
@@ -7098,7 +7104,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 55 s of tool time measured (set-up 26 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/lookups.py"
@@ -7175,7 +7181,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 15 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 15 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/dateformat.py"
@@ -7252,7 +7258,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 13 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/mysql/base.py",
@@ -7329,8 +7335,8 @@
    "created_at": "2021-05-17T11:24:06Z",
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
-   "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 48 s of tool time measured (set-up 10 s, judging 33 s).",
+   "fit": "local",
+   "fit_note": "Local runner only: 100 s of tool time in all (a hosted run allows about 60 s), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/sites.py"
@@ -7407,7 +7413,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 11 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 15 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/base/schema.py"
@@ -7485,7 +7491,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 13 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/executor.py"
@@ -7562,7 +7568,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 16 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/boundfield.py"
@@ -7639,7 +7645,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/html.py"
@@ -7716,7 +7722,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 13 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/query.py"
@@ -7793,7 +7799,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 20 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/serializer.py"
@@ -7870,7 +7876,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 41 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/formsets.py"
@@ -7948,7 +7954,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 19 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/boundfield.py",
@@ -8026,7 +8032,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 49 s of tool time measured (set-up 20 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/models.py"
@@ -8104,7 +8110,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 11 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 20 s, judging 14 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/views/autocomplete.py"
@@ -8181,7 +8187,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 41 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/state.py"
@@ -8258,7 +8264,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 43 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/autoreload.py"
@@ -8335,7 +8341,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/decorators.py"
@@ -8413,7 +8419,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 48 s of tool time measured (set-up 21 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/timezone.py"
@@ -8491,7 +8497,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 17 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/models.py"
@@ -8569,7 +8575,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 14 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/operations/models.py"
@@ -8646,7 +8652,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/translation/trans_real.py"
@@ -8724,7 +8730,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/template/defaultfilters.py",
@@ -8803,7 +8809,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 15 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/autodetector.py"
@@ -8881,7 +8887,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 19 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/messages/apps.py"
@@ -8959,7 +8965,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/expressions.py"
@@ -9037,7 +9043,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 11 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 12 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/executor.py"
@@ -9115,7 +9121,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 33 s of tool time measured (set-up 13 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/__init__.py"
@@ -9193,7 +9199,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/sqlite3/schema.py"
@@ -9271,7 +9277,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/related_descriptors.py"
@@ -9348,7 +9354,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 13 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 15 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/__init__.py"
@@ -9425,7 +9431,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 11 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 43 s of tool time measured (set-up 13 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/query.py"
@@ -9502,7 +9508,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 33 s of tool time measured (set-up 13 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/aggregates.py"
@@ -9579,7 +9585,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 18 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/autodetector.py"
@@ -9656,7 +9662,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 18 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/expressions.py"
@@ -9733,7 +9739,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 43 s of tool time measured (set-up 16 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/options.py"
@@ -9810,7 +9816,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 19 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/operations/models.py"
@@ -9887,7 +9893,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 12 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/json.py"
@@ -9964,7 +9970,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 27 s of tool time measured (set-up 15 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 16 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/query.py"
@@ -10041,7 +10047,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 12 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/base/schema.py",
@@ -10119,7 +10125,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 17 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/compiler.py",
@@ -10197,7 +10203,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 13 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 14 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/query_utils.py"
@@ -10276,7 +10282,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/template/autoreload.py"
@@ -10353,7 +10359,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 11 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 18 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/operations/models.py"
@@ -10430,7 +10436,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 18 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/manager.py"
@@ -10508,7 +10514,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 13 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/base/schema.py"
@@ -10586,7 +10592,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/utils/formats.py"
@@ -10665,7 +10671,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 41 s of tool time measured (set-up 14 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/query.py"
@@ -10743,7 +10749,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 33 s of tool time measured (set-up 14 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/backends/postgresql/client.py"
@@ -10821,7 +10827,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/template/defaultfilters.py"
@@ -10899,7 +10905,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 29 s of tool time measured (set-up 15 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 17 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/models.py"
@@ -10976,7 +10982,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 13 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 17 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/expressions.py"
@@ -11053,7 +11059,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 45 s of tool time measured (set-up 17 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/related_descriptors.py"
@@ -11130,7 +11136,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/autodetector.py"
@@ -11208,7 +11214,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 12 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/related_lookups.py",
@@ -11286,7 +11292,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 12 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 18 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/expressions.py"
@@ -11363,7 +11369,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 18 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/options.py"
@@ -11439,8 +11445,8 @@
    "created_at": "2022-09-25T23:54:49Z",
    "difficulty": "<15 min fix",
    "env": "django/django-4.2",
-   "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 11 s, judging 27 s).",
+   "fit": "local",
+   "fit_note": "Local runner only: 75 s of tool time in all (a hosted run allows about 60 s); judging took 42 s (about 40 s fit), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "django/core/management/commands/makemigrations.py"
@@ -11517,7 +11523,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 12 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/views/generic/base.py"
@@ -11594,7 +11600,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 14 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/auth/forms.py"
@@ -11671,7 +11677,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/contenttypes/fields.py",
@@ -11751,7 +11757,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/expressions.py",
@@ -11831,7 +11837,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 14 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/auth/forms.py"
@@ -11908,7 +11914,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 10 s, judging 11 s).",
+   "fit_note": "Fits a hosted run: about 41 s of tool time measured (set-up 13 s, judging 17 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/core/management/base.py"
@@ -11987,7 +11993,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/template/defaultfilters.py"
@@ -12065,7 +12071,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 14 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/postgres/constraints.py",
@@ -12145,7 +12151,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 29 s of tool time measured (set-up 17 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 18 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/formsets.py"
@@ -12222,7 +12228,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 12 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 13 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/operations/fields.py"
@@ -12299,8 +12305,8 @@
    "created_at": "2023-03-02T19:06:12Z",
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
-   "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 12 s, judging 28 s).",
+   "fit": "local",
+   "fit_note": "Local runner only: 87 s of tool time in all (a hosted run allows about 60 s), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/sites.py"
@@ -12377,7 +12383,7 @@
    "difficulty": "1-4 hours",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 17 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/auth/__init__.py",
@@ -12455,7 +12461,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/http/response.py"
@@ -12532,7 +12538,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 19 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/options.py"
@@ -12609,7 +12615,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 14 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/writer.py"
@@ -12686,7 +12692,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 41 s of tool time measured (set-up 14 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/widgets.py"
@@ -12764,7 +12770,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 16 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/fields/files.py"
@@ -12841,7 +12847,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/migrations/operations/models.py"
@@ -12919,7 +12925,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/contrib/admin/checks.py"
@@ -12996,7 +13002,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 18 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/where.py"
@@ -13073,7 +13079,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 12 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/forms/models.py"
@@ -13150,7 +13156,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 43 s of tool time measured (set-up 16 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/apps/registry.py"
@@ -13227,7 +13233,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "django/django-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 37 s of tool time measured (set-up 16 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/db/models/sql/query.py"
@@ -13304,7 +13310,7 @@
    "difficulty": "<15 min fix",
    "env": "django/django-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 10 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 37 s of tool time measured (set-up 11 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "django/core/paginator.py"
@@ -13381,7 +13387,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "mwaskom/seaborn-0.12",
    "fit": "local",
-   "fit_note": "Local runner only: 70 s of tool time in all (a hosted run allows about 60 s), which leaves too little of a hosted run's 180 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
+   "fit_note": "Local runner only: 84 s of tool time in all (a hosted run allows about 60 s); judging took 44 s (about 40 s fit), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "seaborn/_core/plot.py"
@@ -13459,7 +13465,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "mwaskom/seaborn-0.12",
    "fit": "local",
-   "fit_note": "Local runner only: 81 s of tool time in all (a hosted run allows about 60 s); judging took 45 s (about 40 s fit), which leaves too little of a hosted run's 180 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
+   "fit_note": "Local runner only: 132 s of tool time in all (a hosted run allows about 60 s); judging took 46 s (about 40 s fit), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "seaborn/_core/scales.py",
@@ -13539,7 +13545,7 @@
    "difficulty": "<15 min fix",
    "env": "pallets/flask-2.3",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 13 s of tool time measured (set-up 4 s, judging 4 s).",
+   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 4 s, judging 5 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/flask/blueprints.py"
@@ -13617,7 +13623,7 @@
    "difficulty": "<15 min fix",
    "env": "psf/requests-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 14 s of tool time measured (set-up 4 s, judging 5 s).",
+   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 4 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "requests/models.py"
@@ -13695,7 +13701,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "psf/requests-2.9",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 4 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 7 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "requests/models.py"
@@ -13773,7 +13779,7 @@
    "difficulty": "<15 min fix",
    "env": "psf/requests-2.26",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 7 s, judging 12 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 4 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "requests/models.py"
@@ -13851,7 +13857,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 48 s of tool time measured (set-up 20 s, judging 21 s).",
+   "fit_note": "Fits a hosted run: about 58 s of tool time measured (set-up 13 s, judging 29 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/variable.py"
@@ -13929,7 +13935,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 17 s, judging 12 s).",
+   "fit_note": "Fits a hosted run: about 54 s of tool time measured (set-up 11 s, judging 16 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/combine.py"
@@ -14007,7 +14013,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 17 s, judging 19 s).",
+   "fit_note": "Fits a hosted run: about 58 s of tool time measured (set-up 11 s, judging 18 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/dataset.py",
@@ -14086,7 +14092,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 17 s, judging 13 s).",
+   "fit_note": "Fits a hosted run: about 53 s of tool time measured (set-up 11 s, judging 15 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/dataset.py"
@@ -14162,8 +14168,8 @@
    "created_at": "2020-04-21T20:30:35Z",
    "difficulty": "1-4 hours",
    "env": "pydata/xarray-0.12",
-   "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 51 s of tool time measured (set-up 17 s, judging 28 s).",
+   "fit": "local",
+   "fit_note": "Local runner only: 81 s of tool time in all (a hosted run allows about 60 s), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/dataarray.py",
@@ -14242,7 +14248,7 @@
    "difficulty": "<15 min fix",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 17 s, judging 14 s).",
+   "fit_note": "Fits a hosted run: about 58 s of tool time measured (set-up 11 s, judging 17 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/weighted.py"
@@ -14318,8 +14324,8 @@
    "created_at": "2020-05-26T00:36:02Z",
    "difficulty": "<15 min fix",
    "env": "pydata/xarray-0.12",
-   "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 18 s, judging 22 s).",
+   "fit": "local",
+   "fit_note": "Local runner only: 67 s of tool time in all (a hosted run allows about 60 s), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/dataarray.py"
@@ -14396,7 +14402,7 @@
    "difficulty": "<15 min fix",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 23 s, judging 18 s).",
+   "fit_note": "Fits a hosted run: about 57 s of tool time measured (set-up 12 s, judging 28 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/nanops.py"
@@ -14473,7 +14479,7 @@
    "difficulty": "<15 min fix",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 16 s, judging 13 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 11 s, judging 18 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/merge.py"
@@ -14550,7 +14556,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 17 s, judging 15 s).",
+   "fit_note": "Fits a hosted run: about 50 s of tool time measured (set-up 13 s, judging 23 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/computation.py"
@@ -14628,7 +14634,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 16 s, judging 25 s).",
+   "fit_note": "Fits a hosted run: about 56 s of tool time measured (set-up 11 s, judging 29 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/dataarray.py"
@@ -14705,7 +14711,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-0.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 19 s, judging 12 s).",
+   "fit_note": "Fits a hosted run: about 54 s of tool time measured (set-up 12 s, judging 15 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/coding/variables.py"
@@ -14782,7 +14788,7 @@
    "difficulty": "<15 min fix",
    "env": "pydata/xarray-2022.03",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 17 s, judging 15 s).",
+   "fit_note": "Fits a hosted run: about 51 s of tool time measured (set-up 14 s, judging 23 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/computation.py"
@@ -14860,7 +14866,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-2022.03",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 58 s of tool time measured (set-up 34 s, judging 18 s).",
+   "fit_note": "Fits a hosted run: about 56 s of tool time measured (set-up 11 s, judging 16 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/computation.py"
@@ -14938,7 +14944,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-2022.06",
    "fit": "local",
-   "fit_note": "Local runner only: 96 s of tool time in all (a hosted run allows about 60 s); judging took 64 s (about 40 s fit), which leaves too little of a hosted run's 180 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
+   "fit_note": "Local runner only: 161 s of tool time in all (a hosted run allows about 60 s); judging took 59 s (about 40 s fit), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/rolling.py"
@@ -15016,7 +15022,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-2022.06",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 17 s, judging 20 s).",
+   "fit_note": "Fits a hosted run: about 57 s of tool time measured (set-up 13 s, judging 27 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/dataset.py",
@@ -15095,7 +15101,7 @@
    "difficulty": ">4 hours",
    "env": "pydata/xarray-2022.06",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 53 s of tool time measured (set-up 25 s, judging 21 s).",
+   "fit_note": "Fits a hosted run: about 56 s of tool time measured (set-up 11 s, judging 28 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/dataset.py",
@@ -15176,7 +15182,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-2022.09",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 15 s, judging 16 s).",
+   "fit_note": "Fits a hosted run: about 49 s of tool time measured (set-up 10 s, judging 23 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/computation.py"
@@ -15254,7 +15260,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-2022.09",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 12 s, judging 14 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 9 s, judging 17 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/rolling.py"
@@ -15332,7 +15338,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pydata/xarray-2022.09",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 13 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 11 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "xarray/core/indexing.py"
@@ -15410,7 +15416,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pylint-dev/pylint-2.14",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 18 s of tool time measured (set-up 6 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 6 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "pylint/config/argument.py",
@@ -15494,7 +15500,7 @@
    "difficulty": "1-4 hours",
    "env": "pylint-dev/pylint-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 18 s of tool time measured (set-up 6 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 7 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "pylint/config/argument.py",
@@ -15577,7 +15583,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pytest-dev/pytest-7.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 13 s of tool time measured (set-up 5 s, judging 3 s).",
+   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 4 s, judging 4 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/logging.py"
@@ -15658,7 +15664,7 @@
    "difficulty": "<15 min fix",
    "env": "pytest-dev/pytest-7.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 4 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 3 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/unittest.py"
@@ -15739,7 +15745,7 @@
    "difficulty": "1-4 hours",
    "env": "pytest-dev/pytest-7.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 13 s of tool time measured (set-up 3 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 4 s, judging 6 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/mark/structures.py"
@@ -15820,7 +15826,7 @@
    "difficulty": "<15 min fix",
    "env": "pytest-dev/pytest-4.5",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 7 s, judging 21 s).",
+   "fit_note": "Fits a hosted run: about 52 s of tool time measured (set-up 4 s, judging 31 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/capture.py"
@@ -15901,7 +15907,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pytest-dev/pytest-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 12 s of tool time measured (set-up 4 s, judging 4 s).",
+   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 3 s, judging 5 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/compat.py"
@@ -15982,7 +15988,7 @@
    "difficulty": "<15 min fix",
    "env": "pytest-dev/pytest-4.6",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 13 s of tool time measured (set-up 5 s, judging 4 s).",
+   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 4 s, judging 5 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/pastebin.py"
@@ -16063,7 +16069,7 @@
    "difficulty": "1-4 hours",
    "env": "pytest-dev/pytest-5.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 5 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 3 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/python.py"
@@ -16145,7 +16151,7 @@
    "difficulty": "<15 min fix",
    "env": "pytest-dev/pytest-5.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 15 s of tool time measured (set-up 3 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 4 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/python.py"
@@ -16226,7 +16232,7 @@
    "difficulty": "<15 min fix",
    "env": "pytest-dev/pytest-5.4",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 15 s of tool time measured (set-up 4 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 4 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/setuponly.py"
@@ -16307,7 +16313,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pytest-dev/pytest-5.4",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 8 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 3 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/unittest.py"
@@ -16388,7 +16394,7 @@
    "difficulty": "<15 min fix",
    "env": "pytest-dev/pytest-6.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 4 s, judging 22 s).",
+   "fit_note": "Fits a hosted run: about 49 s of tool time measured (set-up 4 s, judging 29 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/capture.py"
@@ -16469,7 +16475,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "pytest-dev/pytest-6.3",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 15 s of tool time measured (set-up 3 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 4 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "src/_pytest/python.py",
@@ -16552,7 +16558,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 8 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 33 s of tool time measured (set-up 6 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/directives/code.py"
@@ -16630,7 +16636,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-5.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 19 s of tool time measured (set-up 5 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 8 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/ext/autodoc/typehints.py"
@@ -16708,7 +16714,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-5.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 5 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 6 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/builders/gettext.py"
@@ -16786,7 +16792,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-7.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 19 s of tool time measured (set-up 6 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 5 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/util/rst.py"
@@ -16864,7 +16870,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 8 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 37 s of tool time measured (set-up 7 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/domains/std.py"
@@ -16942,7 +16948,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-3.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 5 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 5 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/domains/python.py"
@@ -17020,7 +17026,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-3.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 10 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 29 s of tool time measured (set-up 6 s, judging 7 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/domains/python.py",
@@ -17100,7 +17106,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 15 s of tool time measured (set-up 5 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 8 s, judging 7 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/ext/autodoc/mock.py"
@@ -17178,7 +17184,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 8 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 10 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/ext/autodoc/__init__.py"
@@ -17256,7 +17262,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-3.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 16 s of tool time measured (set-up 5 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 6 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/ext/napoleon/docstring.py"
@@ -17334,7 +17340,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-3.3",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 5 s, judging 11 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 4 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/application.py",
@@ -17413,7 +17419,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-3.4",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 19 s of tool time measured (set-up 5 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 27 s of tool time measured (set-up 6 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/ext/autodoc/typehints.py"
@@ -17491,7 +17497,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-3.4",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 7 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 7 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/domains/python.py",
@@ -17570,7 +17576,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-4.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 19 s of tool time measured (set-up 5 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 6 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/domains/python.py"
@@ -17648,7 +17654,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 5 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 5 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/util/docfields.py"
@@ -17726,7 +17732,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 8 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 5 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/domains/python.py"
@@ -17804,7 +17810,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 6 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 5 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/cmd/quickstart.py"
@@ -17881,7 +17887,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-4.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 5 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 5 s, judging 7 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/pycode/ast.py"
@@ -17959,7 +17965,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 6 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 9 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/domains/python.py"
@@ -18037,7 +18043,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-4.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 5 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 6 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/domains/python.py"
@@ -18115,7 +18121,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-4.3",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 6 s, judging 6 s).",
+   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 6 s, judging 7 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/ext/autodoc/mock.py"
@@ -18193,7 +18199,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sphinx-doc/sphinx-4.3",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 8 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 5 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/ext/autodoc/typehints.py"
@@ -18271,7 +18277,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-4.3",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 7 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 9 s, judging 13 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/domains/python.py"
@@ -18349,7 +18355,7 @@
    "difficulty": "<15 min fix",
    "env": "sphinx-doc/sphinx-4.3",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 19 s of tool time measured (set-up 7 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 9 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "sphinx/extension.py"
@@ -18427,7 +18433,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 12 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 5 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/geometry/point.py"
@@ -18505,7 +18511,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 11 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 6 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/core/function.py"
@@ -18583,7 +18589,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 16 s of tool time measured (set-up 4 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 6 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/matrices/expressions/matexpr.py"
@@ -18661,7 +18667,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 4 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 5 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/combinatorics/permutations.py"
@@ -18739,7 +18745,7 @@
    "difficulty": "1-4 hours",
    "env": "sympy/sympy-1.0",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 4 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 27 s of tool time measured (set-up 7 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/combinatorics/permutations.py"
@@ -18817,7 +18823,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 16 s of tool time measured (set-up 5 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 6 s, judging 8 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/core/basic.py",
@@ -18916,7 +18922,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 8 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 31 s of tool time measured (set-up 5 s, judging 14 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/core/evalf.py"
@@ -18994,7 +19000,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 6 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 10 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/functions/elementary/hyperbolic.py"
@@ -19072,7 +19078,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 17 s of tool time measured (set-up 5 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 8 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/concrete/products.py"
@@ -19149,7 +19155,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 5 s, judging 12 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 5 s, judging 16 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/sets/sets.py"
@@ -19227,7 +19233,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 6 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 5 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/matrices/common.py"
@@ -19305,7 +19311,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 27 s of tool time measured (set-up 7 s, judging 14 s).",
+   "fit_note": "Fits a hosted run: about 52 s of tool time measured (set-up 9 s, judging 16 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/polys/polytools.py"
@@ -19384,7 +19390,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 43 s of tool time measured (set-up 27 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 5 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/printing/latex.py"
@@ -19461,7 +19467,7 @@
    "difficulty": "1-4 hours",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 5 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 5 s, judging 14 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/functions/special/zeta_functions.py"
@@ -19537,8 +19543,8 @@
    "created_at": "2018-01-10T01:55:34Z",
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.1",
-   "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 59 s of tool time measured (set-up 27 s, judging 26 s).",
+   "fit": "local",
+   "fit_note": "Local runner only: 62 s of tool time in all (a hosted run allows about 60 s), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "sympy/matrices/matrices.py",
@@ -19616,7 +19622,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 55 s of tool time measured (set-up 43 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 5 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/printing/str.py"
@@ -19694,7 +19700,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.1",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 12 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 5 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/physics/vector/vector.py"
@@ -19771,7 +19777,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 23 s of tool time measured (set-up 12 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 5 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/printing/pycode.py"
@@ -19851,7 +19857,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.2",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 19 s of tool time measured (set-up 6 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 7 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/tensor/array/dense_ndim_array.py"
@@ -19929,7 +19935,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.4",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 35 s, judging 7 s).",
+   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 5 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/printing/mathematica.py"
@@ -20007,7 +20013,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.4",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 18 s of tool time measured (set-up 6 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 9 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/algebras/quaternion.py"
@@ -20085,7 +20091,7 @@
    "difficulty": "1-4 hours",
    "env": "sympy/sympy-1.6",
    "fit": "local",
-   "fit_note": "Local runner only: judging took 45 s (about 40 s fit), which leaves too little of a hosted run's 180 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
+   "fit_note": "Local runner only: 102 s of tool time in all (a hosted run allows about 60 s); judging took 65 s (about 40 s fit), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "sympy/ntheory/residue_ntheory.py"
@@ -20165,7 +20171,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.6",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 44 s of tool time measured (set-up 23 s, judging 15 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 9 s, judging 20 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/polys/polytools.py"
@@ -20243,7 +20249,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.6",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 27 s of tool time measured (set-up 6 s, judging 15 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 6 s, judging 20 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/polys/factortools.py"
@@ -20320,7 +20326,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.7",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 13 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 8 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/printing/repr.py"
@@ -20398,7 +20404,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.7",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 18 s of tool time measured (set-up 5 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 6 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/sets/conditionset.py"
@@ -20476,7 +20482,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.7",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 17 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 6 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/core/sympify.py"
@@ -20554,7 +20560,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.7",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 43 s of tool time measured (set-up 30 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 11 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/physics/quantum/dagger.py",
@@ -20633,7 +20639,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.7",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 36 s of tool time measured (set-up 14 s, judging 17 s).",
+   "fit_note": "Fits a hosted run: about 47 s of tool time measured (set-up 9 s, judging 24 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/combinatorics/perm_groups.py"
@@ -20710,7 +20716,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.7",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 25 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 9 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/utilities/iterables.py"
@@ -20787,8 +20793,8 @@
    "created_at": "2020-11-14T05:56:31Z",
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.8",
-   "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 52 s of tool time measured (set-up 19 s, judging 27 s).",
+   "fit": "local",
+   "fit_note": "Local runner only: 73 s of tool time in all (a hosted run allows about 60 s), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "sympy/polys/domains/expressiondomain.py"
@@ -20866,7 +20872,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.8",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 8 s, judging 13 s).",
+   "fit_note": "Fits a hosted run: about 46 s of tool time measured (set-up 6 s, judging 14 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/core/relational.py",
@@ -20946,7 +20952,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.7",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 33 s of tool time measured (set-up 20 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 6 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/core/_print_helpers.py"
@@ -21023,7 +21029,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.8",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 27 s of tool time measured (set-up 10 s, judging 12 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 6 s, judging 17 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/core/numbers.py"
@@ -21101,7 +21107,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.8",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 8 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 39 s of tool time measured (set-up 11 s, judging 9 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/printing/conventions.py"
@@ -21180,7 +21186,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.9",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 7 s, judging 12 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 6 s, judging 17 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/sets/handlers/intersection.py"
@@ -21258,7 +21264,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.9",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 7 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 9 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/printing/str.py"
@@ -21335,8 +21341,8 @@
    "created_at": "2021-08-22T20:29:08Z",
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.9",
-   "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 8 s, judging 22 s).",
+   "fit": "local",
+   "fit_note": "Local runner only: 69 s of tool time in all (a hosted run allows about 60 s), which leaves too little of a hosted run's 190 s for the model. Run it with a longer per-call timeout, for example nanoagent plugin agent ... timeout=600.",
    "fix_fallback": true,
    "fix_files": [
     "sympy/physics/secondquant.py"
@@ -21413,7 +21419,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.10",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 6 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 10 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/printing/codeprinter.py",
@@ -21496,7 +21502,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.10",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 10 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 35 s of tool time measured (set-up 6 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/codegen/ast.py"
@@ -21574,7 +21580,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.10",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 6 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 32 s of tool time measured (set-up 7 s, judging 14 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/geometry/point.py"
@@ -21652,7 +21658,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.10",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 19 s of tool time measured (set-up 6 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 6 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/printing/pycode.py"
@@ -21730,7 +21736,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.11",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 22 s of tool time measured (set-up 8 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 37 s of tool time measured (set-up 6 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/utilities/lambdify.py"
@@ -21808,7 +21814,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.11",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 7 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 42 s of tool time measured (set-up 10 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/core/symbol.py"
@@ -21886,7 +21892,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 25 s of tool time measured (set-up 8 s, judging 12 s).",
+   "fit_note": "Fits a hosted run: about 34 s of tool time measured (set-up 6 s, judging 16 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/physics/hep/gamma_matrices.py"
@@ -21964,7 +21970,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 19 s of tool time measured (set-up 6 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 11 s, judging 10 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/sets/contains.py"
@@ -22042,7 +22048,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 20 s of tool time measured (set-up 6 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 38 s of tool time measured (set-up 6 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/physics/units/unitsystem.py"
@@ -22120,7 +22126,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 7 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 7 s, judging 12 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/physics/units/unitsystem.py"
@@ -22198,7 +22204,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 21 s of tool time measured (set-up 8 s, judging 9 s).",
+   "fit_note": "Fits a hosted run: about 28 s of tool time measured (set-up 6 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/combinatorics/homomorphisms.py"
@@ -22276,7 +22282,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 24 s of tool time measured (set-up 9 s, judging 10 s).",
+   "fit_note": "Fits a hosted run: about 40 s of tool time measured (set-up 8 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/polys/rings.py"
@@ -22354,7 +22360,7 @@
    "difficulty": "<15 min fix",
    "env": "sympy/sympy-1.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 26 s of tool time measured (set-up 8 s, judging 13 s).",
+   "fit_note": "Fits a hosted run: about 49 s of tool time measured (set-up 7 s, judging 15 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/core/numbers.py"
@@ -22432,7 +22438,7 @@
    "difficulty": "15 min - 1 hour",
    "env": "sympy/sympy-1.12",
    "fit": "hosted",
-   "fit_note": "Fits a hosted run: about 19 s of tool time measured (set-up 6 s, judging 8 s).",
+   "fit_note": "Fits a hosted run: about 30 s of tool time measured (set-up 9 s, judging 11 s).",
    "fix_fallback": true,
    "fix_files": [
     "sympy/parsing/sympy_parser.py"

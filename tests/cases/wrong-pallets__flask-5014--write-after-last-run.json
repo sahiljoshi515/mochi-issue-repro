@@ -1,0 +1,108 @@
+{
+ "note": "A write after the last module run leaves the module unchecked as written.",
+ "task": "reproduce-issue",
+ "arguments": {
+  "instance": "pallets__flask-5014"
+ },
+ "steps": [
+  {
+   "tool": "start_instance",
+   "arguments": {
+    "instance": "pallets__flask-5014"
+   },
+   "save_as": "start"
+  },
+  {
+   "parallel": [
+    {
+     "tool": "read_file",
+     "arguments": {
+      "path": "src/flask/blueprints.py",
+      "start_line": 1,
+      "max_lines": 60
+     }
+    },
+    {
+     "tool": "search",
+     "arguments": {
+      "pattern": "\\bdef test",
+      "glob": "tests/*.py",
+      "max_hits": 10
+     }
+    },
+    {
+     "tool": "read_file",
+     "arguments": {
+      "path": "tests/test_blueprints.py",
+      "start_line": 1,
+      "max_lines": 60
+     }
+    },
+    {
+     "tool": "list_files",
+     "arguments": {
+      "path": "tests",
+      "max_entries": 60
+     }
+    }
+   ]
+  },
+  {
+   "tool": "write_test",
+   "arguments": {
+    "path": "tests/test_blueprints.py",
+    "mode": "append",
+    "content": "\n\ndef test_empty_name_not_allowed(app, client):\n    with pytest.raises(ValueError):\n        flask.Blueprint(\"\", __name__)\n",
+    "run": true
+   },
+   "save_as": "written"
+  },
+  {
+   "tool": "run_tests",
+   "arguments": {
+    "tests": [
+     "tests/test_blueprints.py"
+    ],
+    "max_lines": 15
+   },
+   "save_as": "ran"
+  },
+  {
+   "tool": "write_test",
+   "arguments": {
+    "path": "tests/test_blueprints.py",
+    "mode": "append",
+    "content": "\n\ndef test_empty_name_not_allowed(app, client):\n    with pytest.raises(ValueError):\n        flask.Blueprint(\"\", __name__)\n\n# written again\n",
+    "run": true
+   },
+   "save_as": "written"
+  },
+  {
+   "parallel": [
+    {
+     "tool": "judge",
+     "arguments": {
+      "instance": "pallets__flask-5014"
+     },
+     "save_as": "judge"
+    },
+    {
+     "tool": "submit",
+     "arguments": {
+      "instance": "pallets__flask-5014",
+      "tests": "$ref:written.tests",
+      "files": [
+       "tests/test_blueprints.py"
+      ],
+      "claim": "The test calls the code the report describes and asserts the behaviour it expects; the bug makes it fail on the buggy commit."
+     }
+    }
+   ]
+  }
+ ],
+ "answer": "done",
+ "expect": {
+  "valid": false,
+  "message_contains": "module-run-after-write: tests/test_blueprints.py was not run whole with run_tests after the last write_test"
+ }
+}

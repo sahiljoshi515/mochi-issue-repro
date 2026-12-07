@@ -25,7 +25,7 @@ def verify_input(value):
 
 
 def verify_output(input_value, output_value, workspace):
-    path = input_value.path.strip().strip("/")
+    path = str(PurePosixPath(input_value.path.strip().strip("/")))
     if output_value.path != path:
         return result(False, "the output names another path")
     if output_value.bytes < len(input_value.content.encode("utf-8")) or output_value.bytes < 1:
@@ -40,4 +40,6 @@ def verify_output(input_value, output_value, workspace):
         problem = summary_problem(output_value.run, 30)
         if problem:
             return result(False, problem)
+    if not output_value.next.strip():
+        return result(False, "write_test says what to do next")
     return result(True, "the test file is written", tests=len(output_value.tests))
